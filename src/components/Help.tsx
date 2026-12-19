@@ -1,0 +1,26 @@
+import { X } from 'lucide-react';
+import { useStore } from '../store';
+
+const CODES: [string, string][] = [
+  ['NVDA', 'Open a symbol (chart, card, news)'], ['HMAP', '3D market map'], ['YC', 'Treasury yield curve surface'], ['WEI', 'World markets, open sessions'],
+  ['show me banks', 'Highlight a sector'], ['top losers', 'Highlight the biggest moves'], ['compare aapl msft', 'Overlay % change'],
+  ['alert btc above 100k', 'Price alert with notification'], ['add shop', 'Add to watchlist'], ['1y', 'Chart range'], ['cb', 'Colour-blind palette'],
+];
+const KEYS: [string, string][] = [['/  or  ⌘K', 'Command bar'], ['Any letter', 'Start typing a command'], ['↑ ↓', 'Move through watchlist'], ['Esc', 'Reset view and filters'], ['?', 'This sheet'], ['Drag · Scroll', 'Orbit · Zoom the 3D view']];
+
+export function Help() {
+  const open = useStore((s) => s.helpOpen);
+  const set = useStore((s) => s.set);
+  if (!open) return null;
+  return (
+    <div className="cmd-wrap" onMouseDown={() => set({ helpOpen: false })}>
+      <div className="help" onMouseDown={(e) => e.stopPropagation()} role="dialog" aria-label="Shortcuts">
+        <button className="icon-btn close" onClick={() => set({ helpOpen: false })} aria-label="Close"><X size={16} /></button>
+        <h3>Type anything</h3>
+        <dl>{CODES.map(([k, v]) => <div key={k}><dt><code>{k}</code></dt><dd>{v}</dd></div>)}</dl>
+        <h3>Keys</h3>
+        <dl>{KEYS.map(([k, v]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{v}</dd></div>)}</dl>
+      </div>
+    </div>
+  );
+}

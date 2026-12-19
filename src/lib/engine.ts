@@ -1,0 +1,130 @@
+// The data engine: polls the proxy, falls back to demo data, runs alerts and movement signals.
+import { useEffect } from 'react';
+import { useStore } from '../store';
+import { api, isProxyDown } from './api';
+import type { CalEvent, NewsItem, Quote, YieldGrid } from './types';
+import { demoNews, demoQuotes, demoYields, seedCalendar, tickDemo } from '../data/demo';
+import { MACRO, MARKETS, SECTORS, STOCKS, nameOf } from '../data/universe';
+import { isOpen } from './sessions';
+
+const ALL = [...MACRO.map((m) => m.s), ...SECTORS.map((s) => s.etf), ...STOCKS.map((s) => s.s), ...MARKETS.map((m) => m.s)];
+
+async function refreshQuotes(first: boolean) {
+  const st = useStore.getState();
+  const base = Object.keys(st.quotes).length ? st.quotes : demoQuotes();
+  const extra = st.watchlist.filter((s) => !ALL.includes(s));
+  const spark = [...new Set([...MACRO.map((m) => m.s), ...st.watchlist, st.symbol])];
+  const res = await api<Record<string, Quote>>(`quotes?symbols=${encodeURIComponent([...ALL, ...extra].join(','))}&spark=${encodeURIComponent(spark.join(','))}`, first ? 45000 : 30000);
+  if (res && Object.keys(res.data).length > 0) {
+    const merged: Record<string, Quote> = { ...base };
+    for (const [k, v] of Object.entries(res.data)) merged[k] = { ...v, live: true, name: v.name ?? nameOf(k) };
+    const liveCount = Object.keys(res.data).length;
+    st.set({ quotes: merged });
+    st.setSource('quotes', { live: true, src: res.src, t: Date.now(), note: `${liveCount}/${ALL.length + extra.length} live` });
+  } else {
+    st.set({ quotes: base });
+    st.setSource('quotes', { live: false, src: 'Demo generator', t: Date.now(), note: isProxyDown() ? 'proxy offline' : 'live source unavailable' });
+  }
+}
+
+async function refreshNews() {
+  const st = useStore.getState();
+  const res = await api<NewsItem[]>(`news?symbols=${encodeURIComponent(st.watchlist.slice(0, 12).join(','))}`);
+  if (res && res.data.length) {
+    st.set({ news: mergeSignals(res.data) });
+    st.setSource('news', { live: true, src: res.src, t: Date.now() });
+  } else {
+    st.set({ news: mergeSignals(demoNews(st.quotes)) });
+    st.setSource('news', { live: false, src: 'Demo feed', t: Date.now() });
+  }
+}
+
+function mergeSignals(items: NewsItem[]) {
+  const keep = useStore.getState().news.filter((n) => n.kind === 'alert');
+  return [...keep, ...items].sort((a, b) => b.t - a.t).slice(0, 80);
+}
+
+async function refreshCalendar() {
+  const st = useStore.getState();
+  const res = await api<CalEvent[]>('calendar');
+  const seed = seedCalendar();
+  if (res && res.data.length) {
+    const byId = new Map([...seed, ...res.data].map((e) => [e.title + new Date(e.t).toISOString().slice(0, 10), e]));
+    st.set({ calendar: [...byId.values()].filter((e) => e.t > Date.now() - 3 * 3600_000).sort((a, b) => a.t - b.t) });
+    st.setSource('calendar', { live: true, src: res.src, t: Date.now() });
+  } else {
+    st.set({ calendar: seed });
+    st.setSource('calendar', { live: false, src: 'Official 2027 dates (built in)', t: Date.now() });
+  }
+}
+
+async function refreshYields() {
+  const st = useStore.getState();
+  const res = await api<YieldGrid>('yields');
+  if (res && res.data.dates.length > 5) {
+    st.set({ yields: res.data });
+    st.setSource('yields', { live: true, src: res.src, t: Date.now() });
+  } else {
+    st.set({ yields: demoYields() });
+    st.setSource('yields', { live: false, src: 'Demo curve', t: Date.now() });
+  }
+}
+
+const announced = new Set<string>();
+function checkAlerts(prev: Record<string, Quote>) {
+  const st = useStore.getState();
+  let changed = false;
+  const alerts = st.alerts.map((a) => {
+    const q = st.quotes[a.s];
+    if (a.fired || !q) return a;
+    const hit = a.op === '>' ? q.price >= a.px : q.price <= a.px;
+    if (!hit) return a;
+    changed = true;
+    const title = `${a.s} ${a.op === '>' ? 'crossed above' : 'fell below'} ${a.px}`;
+    st.toast({ title, body: `Now ${q.price.toFixed(2)}`, tone: a.op === '>' ? 'pos' : 'neg', sym: a.s });
+    st.set({ news: [{ id: `alert-${a.id}`, title, src: 'Your alert', t: Date.now(), syms: [a.s], tone: a.op === '>' ? 'pos' : 'neg', kind: 'alert' as const }, ...st.news] });
+    try { if (Notification.permission === 'granted') new Notification('Mini Bloomberg', { body: title }); } catch { /* unsupported */ }
+    return { ...a, fired: Date.now() };
+  });
+  if (changed) { st.set({ alerts }); localStorage.setItem('mb:alerts', JSON.stringify(alerts)); }
+  // Unusual moves on the watchlist become signals once per symbol per day.
+  if (!st.sources.quotes?.live) return; // demo ticks are noise, not signals
+  for (const s of st.watchlist) {
+    const q = st.quotes[s], p = prev[s];
+    if (!q || !p) continue;
+    const crossed = [2, 4, 6].find((lvl) => Math.abs(p.pct) < lvl && Math.abs(q.pct) >= lvl);
+    if (crossed && !announced.has(`${s}:${crossed}`)) {
+      announced.add(`${s}:${crossed}`);
+      st.toast({ title: `${s} ${q.pct > 0 ? 'up' : 'down'} ${Math.abs(q.pct).toFixed(1)}% today`, tone: q.pct > 0 ? 'pos' : 'neg', sym: s });
+    }
+  }
+}
+
+export function useDataEngine() {
+  useEffect(() => {
+    let alive = true;
+    const st = useStore.getState();
+    st.set({ quotes: demoQuotes() });
+    (async () => {
+      await api('health', 3000);
+      if (!alive) return;
+      await Promise.all([refreshQuotes(true), refreshYields(), refreshCalendar()]);
+      await refreshNews();
+      if (!localStorage.getItem('mb:seen') && !matchMedia('(pointer: coarse), (max-width: 640px)').matches) {
+        localStorage.setItem('mb:seen', '1');
+        setTimeout(() => useStore.getState().toast({ title: 'Just start typing', body: 'Try "show me banks", "yield curve" or "alert btc above 100k"', tone: 'neu' }), 1500);
+      }
+    })();
+    const qT = setInterval(() => { const prev = useStore.getState().quotes; refreshQuotes(false).then(() => checkAlerts(prev)); }, 30_000);
+    const tick = setInterval(() => {
+      const s = useStore.getState();
+      if (s.sources.quotes?.live) return;
+      const prev = s.quotes;
+      s.set({ quotes: tickDemo(prev, isOpen(MARKETS[0])) });
+      checkAlerts(prev);
+    }, 2500);
+    const nT = setInterval(refreshNews, 120_000);
+    const cT = setInterval(refreshCalendar, 3600_000);
+    return () => { alive = false; clearInterval(qT); clearInterval(tick); clearInterval(nT); clearInterval(cT); };
+  }, []);
+}

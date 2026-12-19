@@ -1,0 +1,21 @@
+export type Quote = {
+  s: string;
+  price: number;
+  prev: number;
+  pct: number; // % change vs previous close
+  spark: number[]; // intraday closes, oldest first
+  cap?: number; // USD bn
+  name?: string;
+  vol?: number;
+  live?: boolean;
+  earn?: number; // next earnings date (ms), when the source gives one
+};
+export type Candle = { time: number; open: number; high: number; low: number; close: number; volume: number };
+export type Tone = 'pos' | 'neg' | 'neu';
+export type NewsItem = { id: string; title: string; src: string; url?: string; t: number; syms: string[]; tone: Tone; kind: 'news' | 'macro' | 'filing' | 'signal' | 'alert'; demo?: boolean };
+export type CalEvent = { id: string; t: number; title: string; country: string; impact: 1 | 2 | 3; src: string };
+export type YieldGrid = { dates: string[]; tenors: string[]; grid: (number | null)[][] }; // grid[dateIdx][tenorIdx]
+export type Feed<T> = { data: T; live: boolean; src: string; t: number; note?: string };
+export type View = 'map' | 'curve' | 'globe';
+export type Range = '1D' | '5D' | '1M' | '6M' | '1Y' | '5Y';
+export type Alert = { id: string; s: string; op: '>' | '<'; px: number; created: number; fired?: number };

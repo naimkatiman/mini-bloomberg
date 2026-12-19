@@ -1,0 +1,258 @@
+// Free, no-key data sources behind one small cache and rate limiter.
+// Terms matter: Yahoo endpoints are unofficial (personal use), SEC asks for a contact User-Agent and ≤10 req/s,
+// RSS publishers allow headline + link. We only ever show headline, source and link.
+import YahooFinance from 'yahoo-finance2';
+import { XMLParser } from 'fast-xml-parser';
+
+const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'], validation: { logErrors: false, logOptionsErrors: false } });
+const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true, attributeNamePrefix: '' });
+const UA = 'Mini-Bloomberg/0.1 (+https://github.com/; open source market terminal)';
+const SEC_UA = process.env.SEC_USER_AGENT || '';
+
+// ---------- tiny cache + limiter ----------
+const cache = new Map();
+async function cached(key, ttlMs, fn) {
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.t < ttlMs) return hit.v;
+  if (hit?.p) return hit.p;
+  const p = fn().then((v) => { cache.set(key, { t: Date.now(), v }); return v; }).catch((e) => { if (hit?.v) { cache.set(key, hit); return hit.v; } cache.delete(key); throw e; });
+  cache.set(key, { ...(hit || {}), p });
+  return p;
+}
+function limiter(perSecond) {
+  let next = 0;
+  return async (fn) => {
+    const now = Date.now();
+    const wait = Math.max(0, next - now);
+    next = Math.max(now, next) + 1000 / perSecond;
+    if (wait) await new Promise((r) => setTimeout(r, wait));
+    return fn();
+  };
+}
+const yLimit = limiter(2); // stay well under Yahoo's informal limits
+const secLimit = limiter(8);
+
+async function get(url, { headers = {}, timeout = 10000, type = 'text' } = {}) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const res = await fetch(url, { headers: { 'user-agent': UA, ...headers }, signal: ctl.signal });
+    if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
+    return type === 'json' ? res.json() : res.text();
+  } finally { clearTimeout(t); }
+}
+
+// ---------- quotes ----------
+const toQuote = (r) => {
+  const price = r.regularMarketPrice ?? r.postMarketPrice;
+  const prev = r.regularMarketPreviousClose ?? r.previousClose ?? price;
+  if (price == null || !prev) return null;
+  const earn = r.earningsTimestamp ? new Date(r.earningsTimestamp).getTime() : undefined;
+  return { s: r.symbol, price, prev, pct: ((price - prev) / prev) * 100, spark: [prev, price], cap: r.marketCap ? r.marketCap / 1e9 : undefined, name: r.shortName || r.longName, vol: r.regularMarketVolume, earn };
+};
+
+async function yahooQuotes(symbols) {
+  const out = {};
+  for (let i = 0; i < symbols.length; i += 50) {
+    const chunk = symbols.slice(i, i + 50);
+    const rows = await yLimit(() => yf.quote(chunk, {}, { validateResult: false }));
+    for (const r of [].concat(rows || [])) { const q = toQuote(r); if (q) out[q.s] = q; }
+  }
+  return out;
+}
+
+async function yahooSpark(sym) {
+  return cached(`spark:${sym}`, 120_000, async () => {
+    const res = await yLimit(() => yf.chart(sym, { period1: new Date(Date.now() - 4 * 86400_000), interval: '5m' }, { validateResult: false }));
+    const q = (res?.quotes || []).filter((x) => x.close != null);
+    if (!q.length) return null;
+    const lastDay = new Date(q[q.length - 1].date).toISOString().slice(0, 10);
+    return q.filter((x) => new Date(x.date).toISOString().slice(0, 10) === lastDay).map((x) => x.close);
+  });
+}
+
+const BINANCE = { 'BTC-USD': 'BTCUSDT', 'ETH-USD': 'ETHUSDT' };
+async function binanceQuotes() {
+  const rows = await get(`https://data-api.binance.vision/api/v3/ticker/24hr?symbols=${encodeURIComponent(JSON.stringify(Object.values(BINANCE)))}`, { type: 'json' });
+  const out = {};
+  for (const [s, b] of Object.entries(BINANCE)) {
+    const r = rows.find((x) => x.symbol === b);
+    if (r) { const price = +r.lastPrice, prev = +r.openPrice; out[s] = { s, price, prev, pct: ((price - prev) / prev) * 100, spark: [prev, price] }; }
+  }
+  return out;
+}
+
+async function openbbQuotes(symbols) {
+  const base = process.env.OPENBB_API_URL;
+  if (!base) return {};
+  const data = await get(`${base.replace(/\/$/, '')}/api/v1/equity/price/quote?symbol=${encodeURIComponent(symbols.join(','))}&provider=yfinance`, { type: 'json', timeout: 15000 });
+  const out = {};
+  for (const r of data?.results || []) {
+    const price = r.last_price ?? r.close, prev = r.prev_close ?? price;
+    if (price && prev) out[r.symbol] = { s: r.symbol, price, prev, pct: ((price - prev) / prev) * 100, spark: [prev, price], name: r.name };
+  }
+  return out;
+}
+
+async function quotes({ symbols = '', spark = '' }) {
+  const list = [...new Set(symbols.split(',').map((s) => s.trim()).filter(Boolean))].slice(0, 300);
+  const sparkList = spark.split(',').filter(Boolean).slice(0, 40);
+  let src = 'Yahoo Finance (unofficial, delayed)';
+  let data = {};
+  try { data = await cached(`q:${list.join(',')}`, 25_000, () => yahooQuotes(list)); } catch (e) { src = `fallback (${e.message})`; }
+  if (Object.keys(data).length < list.length / 3 && process.env.OPENBB_API_URL) {
+    try { Object.assign(data, await cached(`obb:${list.join(',')}`, 30_000, () => openbbQuotes(list))); src = 'OpenBB'; } catch { /* optional */ }
+  }
+  try { const b = await cached('binance', 15_000, binanceQuotes); for (const [k, v] of Object.entries(b)) if (!data[k] || src.startsWith('fallback')) data[k] = v; } catch { /* optional */ }
+  await Promise.all(sparkList.map(async (s) => {
+    if (!data[s]) return;
+    try { const sp = await yahooSpark(s); if (sp?.length > 3) data[s].spark = sp; } catch { /* keep 2-point spark */ }
+  }));
+  if (!Object.keys(data).length) throw new Error('no live quotes');
+  return { src: Object.keys(data).length ? src : 'none', data };
+}
+
+// ---------- history ----------
+const RANGE = {
+  '1D': { days: 4, interval: '5m', lastDay: true }, '5D': { days: 7, interval: '30m' }, '1M': { days: 31, interval: '1d' },
+  '6M': { days: 183, interval: '1d' }, '1Y': { days: 366, interval: '1d' }, '5Y': { days: 1830, interval: '1wk' },
+};
+async function history({ symbol, range = '6M' }) {
+  if (!symbol) throw new Error('symbol required');
+  const cfg = RANGE[range] || RANGE['6M'];
+  const data = await cached(`h:${symbol}:${range}`, range === '1D' ? 60_000 : 600_000, async () => {
+    const res = await yLimit(() => yf.chart(symbol, { period1: new Date(Date.now() - cfg.days * 86400_000), interval: cfg.interval }, { validateResult: false }));
+    let rows = (res?.quotes || []).filter((q) => q.open != null && q.close != null);
+    if (cfg.lastDay && rows.length) { const d = new Date(rows[rows.length - 1].date).toISOString().slice(0, 10); rows = rows.filter((q) => new Date(q.date).toISOString().slice(0, 10) === d); }
+    return rows.map((q) => ({ time: Math.floor(new Date(q.date).getTime() / 1000), open: q.open, high: q.high, low: q.low, close: q.close, volume: q.volume || 0 }));
+  });
+  return { src: 'Yahoo Finance (unofficial, delayed)', data };
+}
+
+// ---------- news ----------
+const FEEDS = [
+  { url: 'https://www.cnbc.com/id/100003114/device/rss/rss.html', src: 'CNBC' },
+  { url: 'https://www.cnbc.com/id/20910258/device/rss/rss.html', src: 'CNBC Economy', kind: 'macro' },
+  { url: 'https://feeds.marketwatch.com/marketwatch/topstories', src: 'MarketWatch' },
+  { url: 'https://www.federalreserve.gov/feeds/press_monetary.xml', src: 'Federal Reserve', kind: 'macro' },
+  { url: 'https://www.ecb.europa.eu/rss/press.html', src: 'ECB', kind: 'macro' },
+];
+const POS = /\b(surge|soar|jump|rall(y|ies)|beat|beats|record|gain|gains|rise|rises|climb|upgrade|raise[sd]?|boost|strong|tops)\b/i;
+const NEG = /\b(plunge|slump|tumble|fall|falls|drop|drops|sink|miss|misses|cut|cuts|downgrade|warn|weak|fear|selloff|sell-off|slide|lawsuit|probe)\b/i;
+const tone = (t) => (POS.test(t) && !NEG.test(t) ? 'pos' : NEG.test(t) && !POS.test(t) ? 'neg' : 'neu');
+
+function parseRss(text, feed) {
+  const doc = xml.parse(text);
+  const items = doc?.rss?.channel?.item || doc?.RDF?.item || doc?.feed?.entry || [];
+  return [].concat(items).slice(0, 25).map((it) => {
+    const title = String(it.title?.['#text'] ?? it.title ?? '').trim();
+    const link = typeof it.link === 'string' ? it.link : it.link?.href ?? it.guid?.['#text'] ?? it.guid;
+    const t = Date.parse(it.pubDate || it.date || it.updated || it.published) || Date.now();
+    return { id: `${feed.src}:${link || title}`, title, src: feed.src, url: typeof link === 'string' && /^https:\/\//.test(link) ? link : undefined, t, syms: [], tone: tone(title), kind: feed.kind || 'news' };
+  }).filter((x) => x.title);
+}
+
+async function secFilings(symbols) {
+  if (!SEC_UA) return [];
+  const map = await cached('sec:tickers', 86400_000, async () => {
+    const j = await secLimit(() => get('https://www.sec.gov/files/company_tickers.json', { type: 'json', headers: { 'user-agent': SEC_UA } }));
+    const m = {}; for (const r of Object.values(j)) m[r.ticker.replace('.', '-')] = String(r.cik_str).padStart(10, '0');
+    return m;
+  });
+  const out = [];
+  for (const s of symbols.filter((x) => map[x]).slice(0, 6)) {
+    try {
+      const sub = await cached(`sec:${s}`, 1800_000, () => secLimit(() => get(`https://data.sec.gov/submissions/CIK${map[s]}.json`, { type: 'json', headers: { 'user-agent': SEC_UA } })));
+      const r = sub.filings.recent;
+      for (let i = 0; i < Math.min(r.form.length, 30) && out.length < 40; i++) {
+        if (!['8-K', '10-Q', '10-K', '4', 'S-1', '13D', 'SC 13D'].includes(r.form[i])) continue;
+        const acc = r.accessionNumber[i].replace(/-/g, '');
+        out.push({ id: `sec:${r.accessionNumber[i]}`, title: `${s} filed ${r.form[i]}${r.primaryDocDescription?.[i] ? `: ${r.primaryDocDescription[i]}` : ''}`, src: 'SEC EDGAR', url: `https://www.sec.gov/Archives/edgar/data/${Number(map[s])}/${acc}/${r.primaryDocument[i]}`, t: Date.parse(r.acceptanceDateTime?.[i] || r.filingDate[i]), syms: [s], tone: 'neu', kind: 'filing' });
+      }
+    } catch { /* skip */ }
+  }
+  return out;
+}
+
+async function news({ symbols = '' }) {
+  const syms = symbols.split(',').filter(Boolean).slice(0, 12);
+  const feeds = [...FEEDS];
+  const eq = syms.filter((s) => /^[A-Z]{1,5}(-[A-Z])?$/.test(s));
+  if (eq.length) feeds.push({ url: `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${eq.slice(0, 8).join(',')}&region=US&lang=en-US`, src: 'Yahoo Finance' });
+  const settled = await Promise.allSettled(feeds.map((f) => cached(`rss:${f.url}`, 180_000, async () => parseRss(await get(f.url), f))));
+  const items = settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+  try { items.push(...(await secFilings(eq))); } catch { /* optional */ }
+  if (!items.length) throw new Error('no feeds reachable');
+  // Tag tickers mentioned in headlines.
+  for (const it of items) {
+    for (const s of syms) {
+      const bare = s.replace(/-USD|=F|=X|\^/g, '');
+      if (bare.length >= 2 && new RegExp(`\\b${bare}\\b`).test(it.title) && !it.syms.includes(s)) it.syms.push(s);
+    }
+  }
+  const seen = new Set();
+  const data = items.filter((i) => (seen.has(i.title) ? false : seen.add(i.title))).sort((a, b) => b.t - a.t).slice(0, 80);
+  const ok = settled.filter((r) => r.status === 'fulfilled').length;
+  return { src: `${ok}/${feeds.length} feeds`, data };
+}
+
+// ---------- calendar (BLS + BEA official ICS) ----------
+function parseIcs(text, src) {
+  const out = [];
+  for (const block of text.split('BEGIN:VEVENT').slice(1)) {
+    const field = (k) => { const m = block.match(new RegExp(`^${k}[^:\\n]*:(.*(?:\\r?\\n[ \\t].*)*)`, 'm')); return m ? m[1].replace(/\r?\n[ \t]/g, '').trim() : ''; };
+    const dt = field('DTSTART'), title = field('SUMMARY').replace(/\\,/g, ',');
+    const tzid = (block.match(/DTSTART;TZID=([^:]+):/) || [])[1];
+    const m = dt.match(/(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/);
+    if (!m || !title) continue;
+    let t = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 13), +(m[5] || 30));
+    if (!dt.endsWith('Z') && (tzid?.includes('New_York') || tzid?.includes('Eastern') || !tzid)) t += (+m[2] >= 3 && +m[2] <= 10 ? 4 : 5) * 3600_000;
+    const impact = /employment situation|consumer price|gross domestic|personal income|fomc/i.test(title) ? 3 : /producer price|job openings|retail|employment cost|trade/i.test(title) ? 2 : 1;
+    const short = title.replace(/^The /, '').replace('Employment Situation', 'Nonfarm payrolls (Employment Situation)').replace('Consumer Price Index', 'CPI');
+    out.push({ id: `${src}:${dt}:${title}`, t, title: short, country: 'US', impact, src });
+  }
+  return out;
+}
+async function calendar() {
+  const now = Date.now(), horizon = now + 75 * 86400_000;
+  const feeds = [['https://www.bls.gov/schedule/news_release/bls.ics', 'bls.gov'], ['https://www.bea.gov/news/schedule/ics', 'bea.gov']];
+  const settled = await Promise.allSettled(feeds.map(([u, s]) => cached(`ics:${u}`, 6 * 3600_000, async () => parseIcs(await get(u, { headers: { accept: 'text/calendar' } }), s))));
+  const data = settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])).filter((e) => e.t > now - 3600_000 && e.t < horizon && e.impact >= 2);
+  if (!data.length) throw new Error('calendar feeds unreachable');
+  return { src: 'BLS + BEA release calendars', data };
+}
+
+// ---------- US Treasury par yield curve ----------
+const TENORS = [['1M', 'BC_1MONTH'], ['2M', 'BC_2MONTH'], ['3M', 'BC_3MONTH'], ['6M', 'BC_6MONTH'], ['1Y', 'BC_1YEAR'], ['2Y', 'BC_2YEAR'], ['3Y', 'BC_3YEAR'], ['5Y', 'BC_5YEAR'], ['7Y', 'BC_7YEAR'], ['10Y', 'BC_10YEAR'], ['20Y', 'BC_20YEAR'], ['30Y', 'BC_30YEAR']];
+async function yields() {
+  const data = await cached('yields', 3 * 3600_000, async () => {
+    const months = [];
+    const d = new Date();
+    for (let i = 0; i < 5; i++) { months.unshift(`${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`); d.setUTCMonth(d.getUTCMonth() - 1); }
+    const rows = [];
+    for (const m of months) {
+      try {
+        const doc = xml.parse(await get(`https://home.treasury.gov/resource-center/data-chart-center/interest-rates/pages/xml?data=daily_treasury_yield_curve&field_tdr_date_value_month=${m}`, { timeout: 15000 }));
+        for (const e of [].concat(doc?.feed?.entry || [])) {
+          const p = e?.content?.properties; if (!p) continue;
+          const val = (k) => { const v = p[k]; const n = parseFloat(v?.['#text'] ?? v); return isFinite(n) ? n : null; };
+          const date = String(p.NEW_DATE?.['#text'] ?? p.NEW_DATE).slice(0, 10);
+          rows.push({ date, v: TENORS.map(([, k]) => val(k)) });
+        }
+      } catch { /* month missing */ }
+    }
+    rows.sort((a, b) => a.date.localeCompare(b.date));
+    const last = rows.slice(-90);
+    if (last.length < 5) throw new Error('treasury feed unreachable');
+    return { dates: last.map((r) => r.date), tenors: TENORS.map(([k]) => k), grid: last.map((r) => r.v) };
+  });
+  return { src: 'US Treasury', data };
+}
+
+async function health() {
+  return { src: 'local', data: { version: '0.1.0', sec: !!SEC_UA, openbb: !!process.env.OPENBB_API_URL } };
+}
+
+export const sources = { health, quotes, history, news, calendar, yields };
+// Exposed for tests.
+export const _internal = { parseRss, parseIcs, toQuote, tone };
