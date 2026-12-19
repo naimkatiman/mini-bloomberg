@@ -30,6 +30,7 @@ type S = {
   alerts: Alert[];
   highlight: Highlight;
   colorblind: boolean;
+  map3d: boolean;
   quality: number; // 0 low, 1 mid, 2 high
   cmdOpen: boolean;
   helpOpen: boolean;
@@ -60,6 +61,7 @@ export const useStore = create<S>((set, get) => ({
   alerts: load<Alert[]>('alerts', []),
   highlight: { kind: 'none' },
   colorblind: load('colorblind', false),
+  map3d: hash.get('m') === '3d' ? true : load('map3d', false),
   quality: 2,
   cmdOpen: false,
   helpOpen: false,
@@ -68,6 +70,7 @@ export const useStore = create<S>((set, get) => ({
     set(p);
     if ('range' in p) save('range', p.range);
     if ('colorblind' in p) save('colorblind', p.colorblind);
+    if ('map3d' in p) save('map3d', p.map3d);
   },
   setSymbol: (s) => { set({ symbol: s, compare: [] }); save('symbol', s); syncHash(); },
   setView: (v) => { set({ view: v }); syncHash(); },

@@ -1,14 +1,13 @@
 // World markets on a dotted globe with a live day/night line. Open exchanges pulse; towers show today's move.
 import { useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
-import { Billboard, Text } from '@react-three/drei';
+import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import dots from '../data/globe-dots.json';
 import { MARKETS, type Market } from '../data/universe';
 import { useStore } from '../store';
 import { moveCss } from '../lib/color';
 import { isOpen, nextOpen } from '../lib/sessions';
-import { FONT } from './fonts';
 import { setHover } from './hover';
 
 const R = 10;
@@ -128,7 +127,7 @@ function Tower({ m, pct, open, color, selected, onClick, onHover, label }: { lab
   const h = 0.6 + Math.min(3, Math.abs(pct) * 1.6);
   const base = ll(m.lat, m.lon, R);
   const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), base.clone().normalize()), [base.x, base.y, base.z]);
-  const bb = useRef<THREE.Group>(null);
+  const chip = useRef<HTMLDivElement>(null);
   const root = useRef<THREE.Group>(null);
   const wp = useMemo(() => new THREE.Vector3(), []);
   useFrame(({ clock, camera }) => {
@@ -136,7 +135,7 @@ function Tower({ m, pct, open, color, selected, onClick, onHover, label }: { lab
       root.current.getWorldPosition(wp);
       const facing = wp.clone().normalize().dot(camera.position.clone().normalize());
       root.current.visible = facing > 0.12; // towers on the far side or the limb are hidden
-      if (bb.current) bb.current.visible = label && facing > 0.4;
+      if (chip.current) chip.current.style.opacity = facing > 0.55 ? '1' : '0';
     }
     if (!ring.current) return;
     const t = (clock.elapsedTime * 0.8) % 1;
@@ -153,11 +152,13 @@ function Tower({ m, pct, open, color, selected, onClick, onHover, label }: { lab
         <ringGeometry args={[0.35, 0.5, 32]} />
         <meshBasicMaterial color="#ffb547" transparent toneMapped={false} side={THREE.DoubleSide} />
       </mesh>
-      <Billboard position={[0, h, 0]} ref={bb} visible={label}>
-        <Text position={[0, 0.45, 0]} anchorY="bottom" font={FONT} fontSize={selected ? 0.6 : 0.48} color={selected ? '#ffb547' : open ? '#f4f6fb' : '#9aa3b5'} outlineWidth={0.025} outlineColor="#06070a" anchorX="center">
-          {`${SHORT[m.s] ?? m.n} ${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}%`}
-        </Text>
-      </Billboard>
+      {label && (
+        <Html position={[0, h, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+          <div ref={chip} className={`gchip ${selected ? 'sel' : ''} ${open ? 'open' : ''}`} style={{ borderColor: color, transform: 'translateY(-14px)' }}>
+            <b>{SHORT[m.s] ?? m.n}</b><span style={{ color }}>{`${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}%`}</span>
+          </div>
+        </Html>
+      )}
     </group>
   );
 }

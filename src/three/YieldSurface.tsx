@@ -12,7 +12,12 @@ const SHOW_TENOR = new Set(['3M', '1Y', '2Y', '5Y', '10Y', '30Y']);
 const W = 34, DEPTH = 24, YS = 8; // world units per 1% of yield above the floor
 
 const xOf = (years: number) => (Math.log(1 + years) / Math.log(31) - 0.5) * W;
-const OLD = new THREE.Color('#1c2333'), NEW = new THREE.Color('#3b5a86'), INV = new THREE.Color('#a8334a');
+const INV = new THREE.Color('#c23a55');
+const LEVEL = ['#1e3a6e', '#2f6fae', '#3fa7a0', '#c9b458', '#e98b3a'].map((x) => new THREE.Color(x));
+function levelColour(t: number, out: THREE.Color) {
+  const x = Math.min(0.999, Math.max(0, t)) * (LEVEL.length - 1), i = Math.floor(x);
+  return out.copy(LEVEL[i]).lerp(LEVEL[i + 1], x - i);
+}
 
 export function YieldSurface() {
   const yields = useStore((s) => s.yields);
@@ -34,9 +39,10 @@ export function YieldSurface() {
       const z = (i / (n - 1) - 0.5) * DEPTH; // oldest at the back (negative z), today at the front
       pos[k] = xOf(MATURITIES[j].years); pos[k + 1] = (g[i][j] - lo) * YS; pos[k + 2] = z;
       // Colour by age (slate = older, steel blue = recent); rows where 2s10s is inverted turn red.
-      c.copy(OLD).lerp(NEW, i / (n - 1));
-      if ((g[i][9] ?? 0) < (g[i][5] ?? 0)) c.lerp(INV, 0.65);
-      c.multiplyScalar(0.75 + 0.5 * ((g[i][j] - lo) / (hi - lo || 1)));
+      // Colour by yield level (cool = low, warm = high); history slightly dimmer than recent days.
+      levelColour((g[i][j] - lo) / (hi - lo || 1), c);
+      c.multiplyScalar(0.6 + 0.4 * (i / (n - 1)));
+      if ((g[i][9] ?? 0) < (g[i][5] ?? 0)) c.lerp(INV, 0.6);
       col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
     }
     const idx: number[] = [];
@@ -111,7 +117,7 @@ export function YieldSurface() {
         </group>
       ))}
       <Text font={FONT} position={[today[today.length - 1].x - 0.4, today[today.length - 1].y + 0.9, today[today.length - 1].z]} fontSize={1.05} color="#ffb547" anchorX="right" anchorY="bottom" outlineWidth={0.05} outlineColor="#06070a">TODAY</Text>
-      <Text font={FONT} position={[month[month.length - 1].x - 0.4, month[month.length - 1].y + 0.9, month[month.length - 1].z]} fontSize={0.85} color="#eef2f8" anchorX="right" anchorY="bottom" outlineWidth={0.05} outlineColor="#06070a">1M AGO</Text>
+      <Text font={FONT} position={[month[0].x - 0.6, month[0].y + 0.4, month[0].z]} fontSize={0.85} color="#eef2f8" anchorX="right" anchorY="middle" outlineWidth={0.05} outlineColor="#06070a">1M AGO</Text>
       <Text font={FONT} position={[W / 2 + 1, 0.02, -DEPTH / 2]} rotation-x={-Math.PI / 2} fontSize={0.75} color="#5b6478" anchorX="left">{dates[0]}</Text>
     </group>
   );

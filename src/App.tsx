@@ -23,13 +23,14 @@ export default function App() {
   useDataEngine();
   const phone = useMedia('(max-width: 640px)');
   const view = useStore((s) => s.view);
+  const map3d = useStore((s) => s.map3d);
   return (
     <div className="app">
       <TopBar />
       <aside className="col left"><Pulse /><Watchlist /><Calendar /></aside>
       <main className="col center">
         <div className="stage">
-          {phone && view === 'map' ? <FlatMap /> : <Suspense fallback={<div className="stage-loading"><span /></div>}><Stage /></Suspense>}
+          {view === 'map' && (phone || !map3d) ? <FlatMap /> : <Suspense fallback={<div className="stage-loading"><span /></div>}><Stage /></Suspense>}
           <ViewDock />
         </div>
         <Chart />

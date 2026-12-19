@@ -3,6 +3,8 @@ import { BellRing, Landmark, Newspaper, Zap } from 'lucide-react';
 import { useStore } from '../store';
 import { ago } from '../lib/format';
 import { palette } from '../lib/color';
+import { MARKETS } from '../data/universe';
+import { isOpen } from '../lib/sessions';
 import type { NewsItem } from '../lib/types';
 
 const TABS = ['All', 'Symbol', 'Macro', 'Alerts'] as const;
@@ -26,6 +28,7 @@ export function News() {
     window.addEventListener('mb:focus-news', f); return () => window.removeEventListener('mb:focus-news', f);
   }, []);
   const pal = palette(cb);
+  const usClosed = !isOpen(MARKETS[0]);
   const items = useMemo(() => {
     const f = (n: NewsItem) => tab === 'All' ? true : tab === 'Symbol' ? n.syms.includes(symbol) : tab === 'Macro' ? n.kind === 'macro' : n.kind === 'alert';
     return news.filter(f).slice(0, 40);
@@ -38,7 +41,7 @@ export function News() {
         <h2>Wire</h2>
         <div className="seg">{TABS.map((t) => <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t === 'Symbol' ? symbol.replace('-USD', '') : t}</button>)}</div>
       </div>
-      {src && !src.live && <div className="wire-banner"><Zap size={12} />Offline demo headlines. Live feeds load when you run it locally.</div>}
+      {src && !src.live && <div className="wire-banner"><Zap size={12} />Offline: auto summaries of the {usClosed ? 'last close' : 'session'}. Live headlines load when you run it locally.</div>}
       {tab === 'Alerts' && pending.length > 0 && (
         <ul className="alert-list">
           {pending.map((a) => <li key={a.id}><BellRing size={12} /> <b>{a.s}</b> {a.op === '>' ? 'above' : 'below'} <span className="num">{a.px.toLocaleString()}</span><button onClick={() => removeAlert(a.id)} aria-label="Delete alert">×</button></li>)}
@@ -54,7 +57,7 @@ export function News() {
               <div className="item-body">
                 {n.url ? <a href={n.url} target="_blank" rel="noopener noreferrer">{n.title}</a> : <span>{n.title}</span>}
                 <span className="item-meta">
-                  <Ico size={11} />{n.demo ? 'Auto summary' : n.src}<span className="dot">·</span>{ago(n.t)}
+                  {!n.demo && <><Ico size={11} />{n.src}<span className="dot">·</span>{ago(n.t)}</>}
                   {n.syms.slice(0, 3).map((s) => <button key={s} className="tick" onClick={() => setSymbol(s)}>{s}</button>)}
                 </span>
               </div>

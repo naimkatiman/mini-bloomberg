@@ -1,10 +1,11 @@
-import { Boxes, Globe2, RotateCcw, TrendingDown, TrendingUp, Waves } from 'lucide-react';
+import { Box, Boxes, Globe2, RotateCcw, TrendingDown, TrendingUp, Waves } from 'lucide-react';
 import { useStore } from '../store';
 import { SECTORS } from '../data/universe';
 import { palette } from '../lib/color';
 import { MARKETS, MATURITIES } from '../data/universe';
-import { isOpen, nextOpen } from '../lib/sessions';
+import { isOpen, lastCloseLabel, nextOpen } from '../lib/sessions';
 import { countdown } from '../lib/format';
+import { SessionStrip } from './SessionStrip';
 import type { View } from '../lib/types';
 
 const VIEWS: { v: View; label: string; Icon: typeof Boxes; code: string }[] = [
@@ -20,6 +21,7 @@ export function ViewDock() {
   const set = useStore((s) => s.set);
   const cb = useStore((s) => s.colorblind);
   const yields = useStore((s) => s.yields);
+  const map3d = useStore((s) => s.map3d);
   const ysrc = useStore((s) => s.sources.yields);
   const pal = palette(cb);
   const last = yields?.grid[yields.grid.length - 1];
@@ -40,13 +42,14 @@ export function ViewDock() {
             <Icon size={16} /><span>{label}</span><span className="short">{code === 'HMAP' ? 'Map' : code === 'YC' ? 'Curve' : 'World'}</span>
           </button>
         ))}
-        <button className="ghost" onClick={() => { set({ highlight: { kind: 'none' } }); window.dispatchEvent(new Event('mb:reset-camera')); }} title="Reset camera (Esc)"><RotateCcw size={15} /></button>
+        {view === 'map' && <button className={`toggle3d ${map3d ? 'on3d' : ''}`} onClick={() => set({ map3d: !map3d })} title={map3d ? 'Switch to the flat map' : 'See the map in 3D'}><Box size={14} /><span>3D</span></button>}
+        <button className="ghost" onClick={() => { set({ highlight: { kind: 'none' } }); window.dispatchEvent(new Event('mb:reset-camera')); }} title="Reset view (Esc)"><RotateCcw size={15} /></button>
       </nav>
       <div className={`legend ${view === 'map' ? '' : view === 'curve' ? 'br' : 'top'}`}>
         {view === 'map' && (<>
           <span className="lg-bar" style={{ background: `linear-gradient(90deg, ${pal.down}, #2a2f3a 50%, ${pal.up})` }} />
           <span className="lg-labels"><span>−3%</span><span>0</span><span>+3%</span></span>
-          <span className="lg-note">{isOpen(MARKETS[0]) ? '' : 'Last close · '}Size = market cap · Height = move · Below the glass = down</span>
+          <span className="lg-note">{isOpen(MARKETS[0]) ? '' : `${lastCloseLabel(MARKETS[0])} · `}{map3d ? 'Size = market cap · Height = move · Below the glass = down' : 'Size = market cap · Colour = today\'s move · Click to chart'}</span>
           <span className="grow" />
           <div className="filters in-legend">
           <button className={hl.kind === 'gainers' ? 'on' : ''} onClick={() => set({ highlight: hl.kind === 'gainers' ? { kind: 'none' } : { kind: 'gainers' } })}><TrendingUp size={13} />Gainers</button>
@@ -61,13 +64,15 @@ export function ViewDock() {
           <span className="stat"><small>2s10s</small><b className="num" style={{ color: s2_10 != null && s2_10 < 0 ? pal.down : pal.up }}>{s2_10 != null ? `${s2_10.toFixed(0)} bp` : '—'}</b><Delta v={d2s10} /></span>
           <span className="stat"><small>3m10y</small><b className="num" style={{ color: s3m_10 != null && s3m_10 < 0 ? pal.down : pal.up }}>{s3m_10 != null ? `${s3m_10.toFixed(0)} bp` : '—'}</b></span>
           <span className="stat"><small>10Y</small><b className="num">{last?.[9] != null ? `${last[9]!.toFixed(2)}%` : '—'}</b><Delta v={d10} /></span>
+          <span className="stat lvl"><small>Yield level</small><span className="lvl-bar" /><span className="lvl-lab"><i>low</i><i>high</i></span></span>
           {yields && <CurveInset grid={yields.grid} />}
           <span className="lg-note">{s2_10 != null && s2_10 < 0 ? 'Curve inverted' : 'Curve upward sloping'} · {ysrc?.live ? 'US Treasury' : 'demo curve'}</span>
         </>)}
         {view === 'globe' && (<>
-          <span className="stat"><small>Open now</small><b className="num">{openNow.length}/{MARKETS.length}</b></span>
+          <span className="stat"><small>Open now</small><b className="num">{openNow.length ? `${openNow.length}/${MARKETS.length}` : [0, 6].includes(new Date().getDay()) ? 'Weekend · all closed' : 'All closed'}</b></span>
           {!openNow.length && nxt && <span className="stat"><small>Next open</small><b className="num">{nxt.m.n} · {countdown(nxt.t.getTime())}</b></span>}
-          <span className="lg-note">{openNow.length ? openNow.map((m) => m.n).slice(0, 4).join(' · ') : 'All tracked exchanges closed'} · Tower = today's move · Rings = open</span>
+          <SessionStrip />
+          <span className="lg-note">Green = trading now · amber = upcoming · tower = last move</span>
         </>)}
       </div>
     </>

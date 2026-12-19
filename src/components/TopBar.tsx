@@ -19,7 +19,6 @@ export function TopBar() {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   const live = !!src?.live;
   const closed = !isOpen(MARKETS[0], now);
-  const next = useStore((s) => s.calendar.find((e) => e.t > Date.now() && e.impact >= 3));
   return (
     <header className="topbar">
       <div className="brand" onClick={() => window.dispatchEvent(new Event('mb:reset-camera'))} title="Reset view">
@@ -41,7 +40,6 @@ export function TopBar() {
         })}
       </div>
       <MarketState now={now} />
-      {next && <button className="next-ev" onClick={() => window.dispatchEvent(new Event('mb:focus-calendar'))} title={new Date(next.t).toLocaleString()}><i>Next</i><span>{next.title.replace(/ \(.*\)/, '')} · {countdown(next.t)}</span></button>}
       <span className={`live ${live ? 'on' : 'demo'}`} title={live ? `Live: ${src?.src} (${src?.note ?? ''})` : `Demo data: ${src?.note ?? ''}. Run npm run dev for live data.`}>
         <Radio size={13} />{live ? 'LIVE' : 'DEMO DATA'}
       </span>

@@ -4,6 +4,8 @@ import { useStore } from '../store';
 import { api } from '../lib/api';
 import { demoCandles } from '../data/demo';
 import { palette } from '../lib/color';
+import { MARKETS } from '../data/universe';
+import { isOpen, lastCloseLabel } from '../lib/sessions';
 import type { Candle, Range } from '../lib/types';
 
 const RANGES: Range[] = ['1D', '5D', '1M', '6M', '1Y', '5Y'];
@@ -94,7 +96,8 @@ export function Chart() {
         <h2>
           {compare.length ? <>{[symbol, ...compare].map((s, i) => <span key={s} style={{ color: i ? CMP_COLORS[i - 1] : '#ffb547' }}>{s}{i < compare.length ? ' vs ' : ''}</span>)}</> : symbol}
           {live === false && <span className="tag demo">demo</span>}
-          <a className="chart-attr" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Chart by TradingView</a>
+          {!isOpen(MARKETS[0]) && !symbol.endsWith('-USD') && <span className="tag closed">{lastCloseLabel(MARKETS[0]).replace(/^\w+ /, '')}</span>}
+          <a className="chart-attr" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a>
         </h2>
         <div className="seg">
           {RANGES.map((r) => <button key={r} className={r === range ? 'on' : ''} onClick={() => set({ range: r })}>{r}</button>)}

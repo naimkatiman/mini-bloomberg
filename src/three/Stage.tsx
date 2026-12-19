@@ -11,8 +11,8 @@ import type { View } from '../lib/types';
 
 const SHOTS: Record<View, [number, number, number, number, number, number]> = {
   map: [0, 54, 21, 0, 0, 1.2],
-  curve: [-15, 20, 47, 0.5, 3.4, 0],
-  globe: [0, 1, 47, 0, 0, 0],
+  curve: [-15, 21, 51, 0.8, 4, 0],
+  globe: [-6, 0, 53, -6, -0.6, 0],
 };
 
 // Pull the camera back on narrow stages so the whole scene always fits.

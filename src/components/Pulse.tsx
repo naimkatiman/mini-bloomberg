@@ -4,7 +4,7 @@ import { STOCKS } from '../data/universe';
 import { palette } from '../lib/color';
 import { Pill } from './Pill';
 import { MARKETS } from '../data/universe';
-import { isOpen } from '../lib/sessions';
+import { isOpen, lastCloseLabel } from '../lib/sessions';
 
 /** Breadth and the day's biggest movers: the first thing a trader asks. */
 export function Pulse() {
@@ -31,7 +31,7 @@ export function Pulse() {
         <i style={{ width: `${((rows.length - adv - dec) / rows.length) * 100}%`, background: '#3a4050' }} />
         <i style={{ flex: 1, background: pal.down }} />
       </div>
-      <div className="breadth-labels"><span>{isOpen(MARKETS[0]) ? 'today' : 'last close'}</span><span>{rows.length} large caps</span></div>
+      <div className="breadth-labels"><span>{isOpen(MARKETS[0]) ? 'today' : lastCloseLabel(MARKETS[0])}</span><span>{rows.length} large caps</span></div>
       <div className="movers"><ul>{top.map((q) => <Item key={q.s} q={q} />)}</ul><ul>{bottom.map((q) => <Item key={q.s} q={q} />)}</ul></div>
     </section>
   );

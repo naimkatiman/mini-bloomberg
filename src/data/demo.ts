@@ -115,7 +115,10 @@ export function demoYields(): YieldGrid {
 
 export function demoNews(q: Record<string, Quote>): NewsItem[] {
   const now = Date.now();
-  const movers = STOCKS.map((s) => q[s.s]).filter(Boolean).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 8);
+  // Skip the names Pulse already shows (top and bottom three) so the wire adds something.
+  const byMove = STOCKS.map((s) => q[s.s]).filter(Boolean).sort((a, b) => b.pct - a.pct);
+  const shown = new Set([...byMove.slice(0, 3), ...byMove.slice(-3)].map((x) => x.s));
+  const movers = byMove.filter((x) => !shown.has(x.s)).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 7);
   const secOf = (s: string) => SECTORS.find((x) => x.id === STOCKS.find((k) => k.s === s)?.sec);
   const items: NewsItem[] = movers.map((m, i) => {
     const sec = secOf(m.s);
