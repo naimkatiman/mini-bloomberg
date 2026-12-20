@@ -407,6 +407,11 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
 .dock .uni button, .uni button { padding: 6px 9px; min-width: 0; border-radius: 7px; font: 600 11px var(--mono); color: var(--muted); }
 .uni button.on { background: #2a2214; color: var(--amber); }
 
+/* ---------- your own dates in the calendar ---------- */
+.event.mine { cursor: pointer; }
+.flag.f-earn { background: #2a2214; color: var(--amber); border-color: #4a3a1c; }
+.flag.f-div { background: #0f2a22; color: var(--up); border-color: #1d4a3b; }
+
 /* ---------- holdings ---------- */
 .up { color: var(--up); } .down { color: var(--down); }
 .book { margin: 0 14px 6px; padding: 8px 10px; border-radius: 10px; background: #0f131c; border: 1px solid var(--line); }

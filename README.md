@@ -20,12 +20,15 @@ That's it. Node 20+ only. No accounts, no keys, no database. If a data source is
 
 ## What you get
 
+<sub>These screenshots are taken on live data every Friday by a [workflow](.github/workflows/shots.yml). Prices are delayed.</sub>
+
 | | |
 |---|---|
-| <img src="docs/screenshots/map.png" alt="Market map" /> | **Market map `HMAP`**<br>101 large caps, sized by market cap and coloured by today's move, readable at a glance. Hover for the number and the latest headline, click to chart. Press **3D** (or type `3d`) to turn it into a city where towers rise with gains and sink below the glass with losses. |
-| <img src="docs/screenshots/city.png" alt="The 3D market city" /> | **Market map in 3D**<br>The same map as a city: footprint is market cap, towers rise with gains and sink below the glass with losses. Orbit, hover, click a tower to fly to it. Share it with `#v=map&m=3d`, or type `tour` for a cinematic fly-over. |
-| <img src="docs/screenshots/curve.png" alt="Yield curve surface" /> | **Yield curve `YC`**<br>90 days of the US Treasury curve as a surface, coloured by yield level, with inverted days tinted red. Today in amber, a month ago in white. 2s10s and 3m10y spreads update live. |
-| <img src="docs/screenshots/globe.png" alt="World markets globe" /> | **World `WEI`**<br>20 exchanges on a dotted globe with a real day/night line. Open sessions pulse, towers show the last move, and a 48-hour strip shows who trades now and who opens next. |
+| <img src="docs/screenshots/live/map.png" alt="Market map" /> | **Market map `HMAP`**<br>101 large caps, sized by market cap and coloured by today's move, readable at a glance. Hover for the number and the latest headline, click to chart. Press **3D** (or type `3d`) to turn it into a city where towers rise with gains and sink below the glass with losses. |
+| <img src="docs/screenshots/live/city.png" alt="The 3D market city" /> | **Market map in 3D**<br>The same map as a city: footprint is market cap, towers rise with gains and sink below the glass with losses. Orbit, hover, click a tower to fly to it. Share it with `#v=map&m=3d`, or type `tour` for a cinematic fly-over. |
+| <img src="docs/screenshots/live/bursa.png" alt="Bursa Malaysia market map" /> | **Bursa Malaysia `MY`**<br>The 39 biggest Bursa names by board name, Maybank to Inari, sized by market cap in ringgit. Press **MY** on the map or type `malaysia`. |
+| <img src="docs/screenshots/live/curve.png" alt="Yield curve surface" /> | **Yield curve `YC`**<br>90 days of the US Treasury curve as a surface, coloured by yield level, with inverted days tinted red. Today in amber, a month ago in white. 2s10s and 3m10y spreads update live. |
+| <img src="docs/screenshots/live/globe.png" alt="World markets globe" /> | **World `WEI`**<br>20 exchanges on a dotted globe with a real day/night line. Open sessions pulse, towers show the last move, and a 48-hour strip shows who trades now and who opens next. |
 | <img src="docs/screenshots/command.png" alt="Command bar" /> | **Just type**<br>Bloomberg-style codes or plain English, no AI key needed: `NVDA`, `show me banks`, `top losers`, `compare aapl msft`, `alert btc above 100k`, `who's open now`. |
 
 ## Built for every day
