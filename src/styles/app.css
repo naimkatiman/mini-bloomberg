@@ -416,6 +416,16 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
 .share-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 7px; border: 1px solid #4a3a1c; background: #1c160c; color: var(--amber); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .share-btn:hover { background: #2a2214; }
 
+/* ---------- first visit ---------- */
+.starters { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.starters button { padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line-2); background: #12161f; color: #d5dae4; font-size: 12px; }
+.starters button:hover { border-color: #4a3a1c; }
+.starters button.on { border-color: var(--amber); color: var(--amber); background: #2a2214; }
+.brief-try { list-style: none; margin: 2px 0 0; padding: 0; }
+.brief-try li { display: flex; align-items: center; gap: 8px; padding: 5px 6px; margin: 0 -6px; border-radius: 8px; cursor: pointer; font-size: 12px; }
+.brief-try li:hover { background: #161b26; }
+.brief-try kbd { font-size: 11px; }
+
 /* ---------- holdings ---------- */
 .up { color: var(--up); } .down { color: var(--down); }
 .book { margin: 0 14px 6px; padding: 8px 10px; border-radius: 10px; background: #0f131c; border: 1px solid var(--line); }

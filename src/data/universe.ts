@@ -162,6 +162,13 @@ export const MATURITIES: { k: string; label: string; years: number }[] = [
 
 export const DEFAULT_WATCHLIST = ['NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'JPM', 'XOM', 'BTC-USD', 'GC=F'];
 
+// One-tap starting watchlists for a first visit.
+export const STARTERS: { id: string; label: string; list: string[]; universe?: 'us' | 'my' }[] = [
+  { id: 'us', label: 'US big tech', list: DEFAULT_WATCHLIST },
+  { id: 'my', label: 'Bursa blue chips', list: ['1155.KL', '1295.KL', '1023.KL', '5347.KL', '5225.KL', '8869.KL', '5326.KL', '6947.KL', '^KLSE', 'MYR=X'], universe: 'my' },
+  { id: 'crypto', label: 'Crypto and gold', list: ['BTC-USD', 'ETH-USD', 'GC=F', 'SI=F', 'DX-Y.NYB', '^TNX', 'SPY', 'QQQ'] },
+];
+
 export function nameOf(sym: string): string {
   return STOCK_BY_SYMBOL.get(sym)?.n ?? MACRO.find((m) => m.s === sym)?.label ?? MARKETS.find((m) => m.s === sym)?.n ?? sym;
 }

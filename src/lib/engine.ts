@@ -120,10 +120,6 @@ export function useDataEngine() {
       if (!alive) return;
       await Promise.all([refreshQuotes(true), refreshYields(), refreshCalendar()]);
       await refreshNews();
-      if (!localStorage.getItem('mb:tip') && !matchMedia('(pointer: coarse), (max-width: 640px)').matches) {
-        localStorage.setItem('mb:tip', '1');
-        setTimeout(() => useStore.getState().toast({ title: 'Just start typing', body: 'Try "show me banks", "yield curve" or "alert btc above 100k"', tone: 'neu' }), 1500);
-      }
     })();
     const qT = setInterval(() => { const prev = useStore.getState().quotes; refreshQuotes(false).then(() => checkAlerts(prev)); }, 30_000);
     const tick = setInterval(() => {

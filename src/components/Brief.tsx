@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Coffee, X, Bell, CalendarClock } from 'lucide-react';
+import { Coffee, X, Bell, CalendarClock, Sparkles } from 'lucide-react';
 import { useStore } from '../store';
 import { GAP_MS, movesSince, readSeen, writeSeen, type Seen } from '../lib/brief';
-import { MARKETS, disp } from '../data/universe';
+import { MARKETS, STARTERS, disp } from '../data/universe';
+import { parse } from '../lib/command';
 import { isOpen, nextOpen, fmtLocal } from '../lib/sessions';
 import { countdown, px } from '../lib/format';
 import { Pill } from './Pill';
@@ -29,6 +30,7 @@ export function Brief() {
     if (decided.current || !qsrc) return;
     decided.current = true;
     const forced = /(^|&)brief(=|&|$)/.test(location.hash.slice(1));
+    if (!seen && !localStorage.getItem('mb:tip')) { try { localStorage.setItem('mb:tip', '1'); } catch { /* */ } set({ briefOpen: true }); return; }
     if (forced || (seen && Date.now() - seen.t > GAP_MS && seen.live === qsrc.live && Object.keys(seen.px).length)) set({ briefOpen: true });
   }, [qsrc, seen, set]);
 
@@ -42,6 +44,7 @@ export function Brief() {
   }, []);
 
   if (!open) return null;
+  if (!seen) return <Welcome onClose={() => set({ briefOpen: false })} />;
   const now = Date.now();
   const since = seen?.t ?? now - 86400_000;
   const moves = seen ? movesSince(seen, quotes, watch).slice(0, 4) : [];
@@ -77,6 +80,35 @@ export function Brief() {
       <p className="brief-line"><span className={`dot ${usOpen ? 'on' : ''}`} />{usOpen ? 'US market is open' : usNext ? `US opens ${fmtLocal(usNext.t)} · in ${countdown(usNext.t.getTime(), now)}` : 'US closed'}</p>
       {next && <p className="brief-line"><CalendarClock size={12} />Next: {next.title} · {fmtLocal(new Date(next.t))} · in {countdown(next.t, now)}</p>}
       <footer><button onClick={close}>Got it</button><span className="muted">Type <kbd>brief</kbd> to see this again</span></footer>
+    </section>
+  );
+}
+
+const TRY: [string, string][] = [['show me banks', 'Light up a sector'], ['tour', 'Fly over the market in 3D'], ['hold 10 nvda at 120', 'See your own profit'], ['malaysia', 'Bursa Malaysia map']];
+
+/** First visit: pick a starting watchlist and try one thing. Two taps and it's yours. */
+function Welcome({ onClose }: { onClose: () => void }) {
+  const st = useStore.getState();
+  const [picked, setPicked] = useState<string | null>(null);
+  const run = (cmd: string) => { onClose(); parse(cmd)[0]?.run(); };
+  return (
+    <section className="brief welcome" role="dialog" aria-label="Start here">
+      <header>
+        <Sparkles size={14} />
+        <div><b>Start here</b><small>Free · no sign-up · runs on your machine</small></div>
+        <button aria-label="Close" onClick={onClose}><X size={14} /></button>
+      </header>
+      <p className="brief-line">What do you follow?</p>
+      <div className="starters">
+        {STARTERS.map((x) => (
+          <button key={x.id} className={picked === x.id ? 'on' : ''} onClick={() => { setPicked(x.id); st.setWatchlist(x.list); if (x.universe) st.set({ universe: x.universe }); st.setSymbol(x.list[0]); }}>{x.label}</button>
+        ))}
+      </div>
+      <p className="brief-line">Then try one:</p>
+      <ul className="brief-try">
+        {TRY.map(([cmd, what]) => <li key={cmd} onClick={() => run(cmd)}><kbd>{cmd}</kbd><span className="muted">{what}</span></li>)}
+      </ul>
+      <footer><button onClick={onClose}>Got it</button><span className="muted">Press <kbd>/</kbd> any time to type</span></footer>
     </section>
   );
 }

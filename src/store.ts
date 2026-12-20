@@ -43,6 +43,7 @@ type S = {
   setSymbol: (s: string) => void;
   setView: (v: View) => void;
   toggleWatch: (s: string, on?: boolean) => void;
+  setWatchlist: (list: string[]) => void;
   addAlert: (a: Omit<Alert, 'id' | 'created'>) => void;
   removeAlert: (id: string) => void;
   setHolding: (s: string, h: Holding | null) => void;
@@ -84,6 +85,7 @@ export const useStore = create<S>((set, get) => ({
   },
   setSymbol: (s) => { set({ symbol: s, compare: [] }); save('symbol', s); syncHash(); },
   setView: (v) => { set({ view: v }); syncHash(); },
+  setWatchlist: (list) => { set({ watchlist: list }); save('watchlist', list); },
   toggleWatch: (s, on) => {
     const w = get().watchlist;
     const has = w.includes(s);
