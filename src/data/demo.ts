@@ -2,6 +2,7 @@
 // Used when the local proxy is not running (static build) or a live source fails.
 import { gauss, hash, mulberry32 } from '../lib/rng';
 import type { CalEvent, Candle, NewsItem, Quote, YieldGrid } from '../lib/types';
+import { REF_PX } from './ref-prices';
 import { ALL_SECTORS, ALL_STOCKS, FOMC_2027, MACRO, MARKETS, MATURITIES, SECTORS, STOCKS } from './universe';
 
 const DAY = new Date().toISOString().slice(0, 10);
@@ -33,6 +34,7 @@ function makeQuote(s: string, base: number, pctMove: number, extra?: Partial<Quo
 }
 
 function stockBase(s: string) {
+  if (REF_PX[s]) return REF_PX[s];
   const r = mulberry32(hash(s));
   return 20 + r() * 480;
 }
@@ -43,16 +45,16 @@ export function demoQuotes(): Record<string, Quote> {
     const r = mulberry32(hash(st.s) ^ daySeed);
     const move = SECTOR_MOVE[st.sec] * (0.7 + r() * 0.6) + gauss(r) * 1.1 + (r() < 0.04 ? gauss(r) * 5 : 0);
     const my = st.s.endsWith('.KL');
-    out[st.s] = makeQuote(st.s, my ? 1 + (hash(st.s) % 2000) / 100 : stockBase(st.s), +(my ? move * 0.5 : move).toFixed(2), { cap: st.cap, name: st.n, cur: my ? 'MYR' : undefined });
+    out[st.s] = makeQuote(st.s, REF_PX[st.s] ?? (my ? 1 + (hash(st.s) % 2000) / 100 : stockBase(st.s)), +(my ? move * 0.5 : move).toFixed(2), { cap: st.cap, name: st.n, cur: my ? 'MYR' : undefined });
   }
-  for (const sec of SECTORS) out[sec.etf] = makeQuote(sec.etf, 40 + (hash(sec.etf) % 200), +SECTOR_MOVE[sec.id].toFixed(2));
+  for (const sec of SECTORS) out[sec.etf] = makeQuote(sec.etf, REF_PX[sec.etf] ?? 40 + (hash(sec.etf) % 200), +SECTOR_MOVE[sec.id].toFixed(2));
   for (const m of MACRO) {
     const r = mulberry32(hash(m.s) ^ daySeed);
-    out[m.s] = makeQuote(m.s, m.base, +(gauss(r) * m.vol * 0.6).toFixed(2), { name: m.label });
+    out[m.s] = makeQuote(m.s, REF_PX[m.s] ?? m.base, +(gauss(r) * m.vol * 0.6).toFixed(2), { name: m.label });
   }
   for (const m of MARKETS) {
     const r = mulberry32(hash(m.s) ^ daySeed);
-    out[m.s] = makeQuote(m.s, 1000 + (hash(m.s) % 40000), +(gauss(r) * 0.8).toFixed(2), { name: m.n });
+    out[m.s] = makeQuote(m.s, REF_PX[m.s] ?? 1000 + (hash(m.s) % 40000), +(gauss(r) * 0.8).toFixed(2), { name: m.n });
   }
   return out;
 }

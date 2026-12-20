@@ -178,7 +178,7 @@ async function secFilings(symbols) {
 async function news({ symbols = '' }) {
   const syms = symbols.split(',').filter(Boolean).slice(0, 12);
   const feeds = [...FEEDS];
-  const eq = syms.filter((s) => /^[A-Z]{1,5}(-[A-Z])?$/.test(s));
+  const eq = syms.filter((s) => /^[A-Z]{1,5}(-[A-Z])?$/.test(s) || /^\d{4}\.KL$/.test(s));
   if (eq.length) feeds.push({ url: `https://feeds.finance.yahoo.com/rss/2.0/headline?s=${eq.slice(0, 8).join(',')}&region=US&lang=en-US`, src: 'Yahoo Finance' });
   const settled = await Promise.allSettled(feeds.map((f) => cached(`rss:${f.url}`, 180_000, async () => parseRss(await get(f.url), f))));
   const items = settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));

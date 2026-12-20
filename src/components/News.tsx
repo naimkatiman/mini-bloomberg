@@ -3,11 +3,13 @@ import { BellRing, Landmark, Newspaper, Zap } from 'lucide-react';
 import { useStore } from '../store';
 import { ago } from '../lib/format';
 import { palette } from '../lib/color';
-import { MARKETS } from '../data/universe';
+import { MARKETS, nameOf } from '../data/universe';
 import { isOpen } from '../lib/sessions';
 import type { NewsItem } from '../lib/types';
 
-const TABS = ['All', 'Symbol', 'Macro', 'Alerts'] as const;
+const TABS = ['Mine', 'All', 'Symbol', 'Macro', 'Alerts'] as const;
+// Headlines written to be clicked, not read: listicles, price-target fantasies, 'millionaire' bait.
+const BAIT = /\b(\d+ (no[- ]brainer|top|best|great|unstoppable|magnificent|dividend|growth|cheap|beaten[- ]down)\b.*\bstocks?|stocks? to (buy|own|hold)|millionaire|I expect when|could make you|forever|motley fool|should you buy|is it too late|turns? \$\d)/i;
 const ICON = { news: Newspaper, macro: Landmark, filing: Landmark, signal: Zap, alert: BellRing };
 
 export function News() {
@@ -19,7 +21,8 @@ export function News() {
   const setSymbol = useStore((s) => s.setSymbol);
   const alerts = useStore((s) => s.alerts);
   const removeAlert = useStore((s) => s.removeAlert);
-  const [tab, setTab] = useState<(typeof TABS)[number]>('All');
+  const holdings = useStore((s) => s.holdings);
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Mine');
   const [, tick] = useState(0);
   const ref = useRef<HTMLElement>(null);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 20_000); return () => clearInterval(t); }, []);
@@ -30,9 +33,13 @@ export function News() {
   const pal = palette(cb);
   const usClosed = !isOpen(MARKETS[0]);
   const items = useMemo(() => {
-    const f = (n: NewsItem) => tab === 'All' ? true : tab === 'Symbol' ? n.syms.includes(symbol) : tab === 'Macro' ? n.kind === 'macro' : n.kind === 'alert';
-    return news.filter(f).slice(0, 40);
-  }, [news, tab, symbol]);
+    const mine = new Set([...wl, ...Object.keys(holdings)]);
+    // Also match by company name ("Nvidia", "Maybank"), since most headlines don't print the ticker.
+    const names = [...mine].map((x) => nameOf(x).split(/[ .,]/)[0]).filter((n) => n.length >= 4 && !/^(the|bank|group|corp)$/i.test(n));
+    const byName = names.length ? new RegExp(`\\b(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'i') : null;
+    const f = (n: NewsItem) => tab === 'Mine' ? n.kind === 'alert' || n.kind === 'signal' || n.kind === 'macro' || n.syms.some((x) => mine.has(x)) || !!byName?.test(n.title) : tab === 'All' ? true : tab === 'Symbol' ? n.syms.includes(symbol) : tab === 'Macro' ? n.kind === 'macro' : n.kind === 'alert';
+    return news.filter((n) => !BAIT.test(n.title)).filter(f).slice(0, 40);
+  }, [news, tab, symbol, wl, holdings]);
   const toneColor = (n: NewsItem) => (n.tone === 'pos' ? pal.up : n.tone === 'neg' ? pal.down : '#8a93a6');
   const pending = alerts.filter((a) => !a.fired);
   return (
