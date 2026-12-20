@@ -48,7 +48,7 @@ const toQuote = (r) => {
   const prev = r.regularMarketPreviousClose ?? r.previousClose ?? price;
   if (price == null || !prev) return null;
   const earn = r.earningsTimestamp ? new Date(r.earningsTimestamp).getTime() : undefined;
-  return { s: r.symbol, price, prev, pct: ((price - prev) / prev) * 100, spark: [prev, price], cap: r.marketCap ? r.marketCap / 1e9 : undefined, name: r.shortName || r.longName, vol: r.regularMarketVolume, earn };
+  return { s: r.symbol, price, prev, pct: ((price - prev) / prev) * 100, spark: [prev, price], cap: r.marketCap ? r.marketCap / 1e9 : undefined, name: r.shortName || r.longName, vol: r.regularMarketVolume, earn, cur: r.currency };
 };
 
 async function yahooQuotes(symbols) {

@@ -4,6 +4,7 @@ import { STOCK_BY_SYMBOL, SECTORS, nameOf } from '../data/universe';
 import { ago, cap, px } from '../lib/format';
 import { signCss } from '../lib/color';
 import { Pill } from './Pill';
+import { curOf, money, positionPnl } from '../lib/pnl';
 import { Spark } from './Spark';
 
 export function SymbolCard() {
@@ -11,6 +12,7 @@ export function SymbolCard() {
   const q = useStore((s) => s.quotes[s.symbol]);
   const cb = useStore((s) => s.colorblind);
   const watch = useStore((s) => s.watchlist.includes(s.symbol));
+  const hold = useStore((s) => s.holdings[s.symbol]);
   const toggle = useStore((s) => s.toggleWatch);
   const addAlert = useStore((s) => s.addAlert);
   const toast = useStore((s) => s.toast);
@@ -57,6 +59,12 @@ export function SymbolCard() {
           ? <div title="Next earnings (Yahoo; can be off by a couple of days)"><small>Earnings</small><b className="num">{new Date(q.earn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b></div>
           : <div><small>Change</small><b className="num" style={{ color: signCss(q?.pct ?? 0, cb) }}>{q ? px(q.price - q.prev) : '—'}</b></div>}
       </div>
+      {hold && q && (() => { const p = positionPnl(hold, q), c = curOf(symbol, q); return (
+        <div className="position" title="Your holding, kept only in this browser. Change it by typing: hold 10 NVDA at 120">
+          <span className="muted">You hold <b className="num">{hold.qty.toLocaleString()}</b> at <b className="num">{px(hold.cost)}</b></span>
+          <span><small>Today</small><b className={`num ${p.day >= 0 ? 'up' : 'down'}`}>{money(p.day, c)}</b></span>
+          <span><small>Total</small><b className={`num ${p.total >= 0 ? 'up' : 'down'}`}>{money(p.total, c)}</b></span>
+        </div>); })()}
     </section>
   );
 }

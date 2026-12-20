@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Alert, CalEvent, NewsItem, Quote, Range, View, YieldGrid } from './lib/types';
+import type { Alert, CalEvent, Holding, NewsItem, Quote, Range, View, YieldGrid } from './lib/types';
 import { DEFAULT_WATCHLIST } from './data/universe';
 import { demoQuotes } from './data/demo';
 
@@ -28,6 +28,7 @@ type S = {
   range: Range;
   watchlist: string[];
   alerts: Alert[];
+  holdings: Record<string, Holding>;
   highlight: Highlight;
   colorblind: boolean;
   map3d: boolean;
@@ -42,6 +43,7 @@ type S = {
   toggleWatch: (s: string, on?: boolean) => void;
   addAlert: (a: Omit<Alert, 'id' | 'created'>) => void;
   removeAlert: (id: string) => void;
+  setHolding: (s: string, h: Holding | null) => void;
   toast: (t: Omit<Toast, 'id'>) => void;
   dismiss: (id: string) => void;
   setSource: (k: string, v: SourceState) => void;
@@ -60,6 +62,7 @@ export const useStore = create<S>((set, get) => ({
   range: load<Range>('range', '6M'),
   watchlist: load('watchlist', DEFAULT_WATCHLIST),
   alerts: load<Alert[]>('alerts', []),
+  holdings: load<Record<string, Holding>>('holdings', {}),
   highlight: { kind: 'none' },
   colorblind: load('colorblind', false),
   map3d: hash.get('m') === '3d' ? true : load('map3d', false),
@@ -85,6 +88,12 @@ export const useStore = create<S>((set, get) => ({
   addAlert: (a) => {
     const next = [...get().alerts, { ...a, id: crypto.randomUUID?.() ?? String(Math.random()), created: Date.now() }];
     set({ alerts: next }); save('alerts', next);
+  },
+  setHolding: (s, h) => {
+    const next = { ...get().holdings };
+    if (h && h.qty > 0) next[s] = h; else delete next[s];
+    set({ holdings: next }); save('holdings', next);
+    if (h && h.qty > 0) get().toggleWatch(s, true);
   },
   removeAlert: (id) => { const next = get().alerts.filter((a) => a.id !== id); set({ alerts: next }); save('alerts', next); },
   toast: (t) => {

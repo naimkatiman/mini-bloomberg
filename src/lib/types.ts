@@ -9,7 +9,9 @@ export type Quote = {
   vol?: number;
   live?: boolean;
   earn?: number; // next earnings date (ms), when the source gives one
+  cur?: string; // trading currency, when the source gives one
 };
+export type Holding = { qty: number; cost: number }; // cost = average price paid per unit
 export type Candle = { time: number; open: number; high: number; low: number; close: number; volume: number };
 export type Tone = 'pos' | 'neg' | 'neu';
 export type NewsItem = { id: string; title: string; src: string; url?: string; t: number; syms: string[]; tone: Tone; kind: 'news' | 'macro' | 'filing' | 'signal' | 'alert'; demo?: boolean };

@@ -76,6 +76,20 @@ export function parse(input: string): Action[] {
     return out;
   }
 
+  // hold 10 nvda at 120 | bought 25 aapl @ 190.5 | hold nvda 0 (removes)
+  const hm = lower.match(/^(?:hold|holding|own|bought|buy|add)\s+([\d.,]+)\s+(?:shares?\s+(?:of\s+)?|units?\s+(?:of\s+)?)?([a-z0-9.\-=^&]+)\s*(?:at|@|for)\s*\$?([\d.,]+)/i);
+  const hz = lower.match(/^(?:hold|sold|sell|remove)\s+([a-z0-9.\-=^&]+)(?:\s+0|\s+all)?$/i);
+  if (hm) {
+    const qty = parseFloat(hm[1].replace(/,/g, '')), cost = parseFloat(hm[3].replace(/,/g, ''));
+    const sym = resolveSymbol(hm[2]) ?? hm[2].toUpperCase();
+    if (qty > 0 && cost > 0) out.push({ id: 'hold', kind: 'watch', sym, label: `Record ${qty.toLocaleString()} ${sym} at ${cost.toLocaleString()} (stays in this browser)`, hint: 'HOLD', run: () => { st.setHolding(sym, { qty, cost }); st.setSymbol(sym); st.toast({ title: `Holding ${qty.toLocaleString()} ${sym}`, body: 'Your profit and loss now shows on the watchlist', tone: 'neu', sym }); } });
+    return out;
+  }
+  if (hz && /^(sold|sell|remove)/.test(lower) || (hz && /\s(0|all)$/.test(lower))) {
+    const sym = resolveSymbol(hz![1]) ?? hz![1].toUpperCase();
+    if (st.holdings[sym]) { out.push({ id: 'unhold', kind: 'watch', sym, label: `Remove your ${sym} holding`, hint: 'HOLD', run: () => st.setHolding(sym, null) }); return out; }
+  }
+
   // compare aapl msft | aapl vs msft
   if (/\b(compare|vs|versus)\b/.test(lower)) {
     const syms = toks.map(resolveSymbol).filter(Boolean) as string[];
