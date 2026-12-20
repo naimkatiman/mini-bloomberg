@@ -16,6 +16,7 @@ import { useDataEngine } from './lib/engine';
 import { useMedia } from './lib/useMedia';
 import { useStore } from './store';
 import { FlatMap } from './components/FlatMap';
+import { Brief } from './components/Brief';
 
 const Stage = lazy(() => import('./three/Stage').then((m) => ({ default: m.Stage })));
 
@@ -32,6 +33,7 @@ export default function App() {
         <div className="stage">
           {view === 'map' && (phone || !map3d) ? <FlatMap /> : <Suspense fallback={<div className="stage-loading"><span /></div>}><Stage /></Suspense>}
           <ViewDock />
+          <Brief />
         </div>
         <Chart />
       </main>

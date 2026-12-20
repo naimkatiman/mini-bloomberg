@@ -41,7 +41,7 @@ export function CommandBar() {
       if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (!typing && e.key === '/')) { e.preventDefault(); set({ cmdOpen: true }); return; }
       if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === '?') { set({ helpOpen: !st.helpOpen }); return; }
-      if (e.key === 'Escape') { set({ highlight: { kind: 'none' }, helpOpen: false, compare: [] }); window.dispatchEvent(new Event('mb:reset-camera')); return; }
+      if (e.key === 'Escape') { set({ highlight: { kind: 'none' }, helpOpen: false, briefOpen: false, compare: [] }); window.dispatchEvent(new Event('mb:reset-camera')); return; }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         const wl = st.watchlist, k = wl.indexOf(st.symbol);
         const n = wl[(k + (e.key === 'ArrowDown' ? 1 : -1) + wl.length) % wl.length];

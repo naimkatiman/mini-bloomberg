@@ -20,7 +20,9 @@ async function refreshQuotes(first: boolean) {
     for (const [k, v] of Object.entries(res.data)) merged[k] = { ...v, live: true, name: v.name ?? nameOf(k) };
     const liveCount = Object.keys(res.data).length;
     st.set({ quotes: merged });
-    st.setSource('quotes', { live: true, src: res.src, t: Date.now(), note: `${liveCount}/${ALL.length + extra.length} live` });
+    st.setSource('quotes', res.stale
+      ? { live: true, src: res.src, t: res.stale, note: 'offline: saved copy', stale: true }
+      : { live: true, src: res.src, t: Date.now(), note: `${liveCount}/${ALL.length + extra.length} live` });
   } else {
     st.set({ quotes: base });
     st.setSource('quotes', { live: false, src: 'Demo generator', t: Date.now(), note: isProxyDown() ? 'proxy offline' : 'live source unavailable' });

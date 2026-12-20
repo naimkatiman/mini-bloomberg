@@ -3,7 +3,7 @@ import type { Alert, CalEvent, NewsItem, Quote, Range, View, YieldGrid } from '.
 import { DEFAULT_WATCHLIST } from './data/universe';
 import { demoQuotes } from './data/demo';
 
-export type SourceState = { live: boolean; src: string; t: number; note?: string };
+export type SourceState = { live: boolean; src: string; t: number; note?: string; stale?: boolean };
 export type Toast = { id: string; title: string; body?: string; tone: 'pos' | 'neg' | 'neu'; sym?: string };
 export type Highlight = { kind: 'none' } | { kind: 'gainers' } | { kind: 'losers' } | { kind: 'sector'; id: string };
 
@@ -34,6 +34,7 @@ type S = {
   quality: number; // 0 low, 1 mid, 2 high
   cmdOpen: boolean;
   helpOpen: boolean;
+  briefOpen: boolean;
   toasts: Toast[];
   set: (p: Partial<S>) => void;
   setSymbol: (s: string) => void;
@@ -65,6 +66,7 @@ export const useStore = create<S>((set, get) => ({
   quality: 2,
   cmdOpen: false,
   helpOpen: false,
+  briefOpen: false,
   toasts: [],
   set: (p) => {
     set(p);

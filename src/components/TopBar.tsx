@@ -40,8 +40,8 @@ export function TopBar() {
         })}
       </div>
       <MarketState now={now} />
-      <span className={`live ${live ? 'on' : 'demo'}`} title={live ? `Live: ${src?.src} (${src?.note ?? ''})` : `Demo data: ${src?.note ?? ''}. Run npm run dev for live data.`}>
-        <Radio size={13} />{live ? 'LIVE' : 'DEMO DATA'}
+      <span className={`live ${src?.stale ? 'demo' : live ? 'on' : 'demo'}`} title={src?.stale ? `Offline: showing prices saved at ${new Date(src.t).toLocaleTimeString()}` : live ? `Live: ${src?.src} (${src?.note ?? ''})` : `Demo data: ${src?.note ?? ''}. Run npm run dev for live data.`}>
+        <Radio size={13} />{src?.stale ? `SAVED ${new Date(src.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : live ? 'LIVE' : 'DEMO DATA'}
       </span>
       <button className="cmd-btn" onClick={() => set({ cmdOpen: true })} aria-label="Open command bar">
         <Command size={14} className="desk" /><Search size={15} className="phone" /><span>Ask or type a code</span><kbd>/</kbd>

@@ -378,3 +378,26 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
 .lvl-lab { display: flex; justify-content: space-between; font: 9.5px var(--mono); color: var(--muted); }
 .lvl-lab i { font-style: normal; }
 @media (max-width: 640px) { .chart .seg { overflow-x: auto; max-width: 52vw; } .chart-attr { display: none; } }
+
+/* ---------- since you last looked ---------- */
+.brief { position: absolute; left: 14px; top: 70px; z-index: 6; width: 300px; padding: 12px 14px 10px; border-radius: 14px;
+  background: rgba(14, 17, 25, 0.94); border: 1px solid #3a2f1a; box-shadow: 0 18px 50px rgba(0,0,0,.55), 0 0 0 1px rgba(255,181,71,.08) inset;
+  backdrop-filter: blur(10px); animation: brief-in .35s cubic-bezier(.2,.8,.2,1); }
+@keyframes brief-in { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+.brief header { display: flex; align-items: center; gap: 9px; color: var(--amber); margin-bottom: 8px; }
+.brief header div { flex: 1; display: flex; flex-direction: column; }
+.brief header b { color: var(--text); font-size: 13px; }
+.brief header small { color: var(--muted); font-size: 11px; }
+.brief header button { color: var(--muted); padding: 4px; border-radius: 6px; } .brief header button:hover { color: var(--text); background: #1a1f2b; }
+.brief-moves { list-style: none; margin: 0 0 6px; padding: 0; }
+.brief-moves li { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 8px; padding: 6px 6px; margin: 0 -6px; border-radius: 8px; cursor: pointer; }
+.brief-moves li:hover { background: #161b26; }
+.brief-moves b { font-family: var(--mono); font-size: 12.5px; }
+.brief-moves .muted { font-family: var(--mono); font-size: 11px; }
+.brief-line { display: flex; align-items: center; gap: 7px; margin: 5px 0; color: #c3c9d6; font-size: 12px; }
+.brief-line svg { color: var(--muted); flex: none; }
+.brief-line .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); flex: none; } .brief-line .dot.on { background: var(--up); box-shadow: 0 0 8px var(--up); }
+.brief-quiet { margin: 2px 0 8px; color: #c3c9d6; font-size: 12px; }
+.brief footer { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 11px; }
+.brief footer button { background: var(--amber); color: #1a1205; font-weight: 600; padding: 5px 12px; border-radius: 8px; font-size: 12px; }
+@media (max-width: 640px) { .brief { left: 8px; right: 8px; top: 8px; width: auto; } }
