@@ -15,6 +15,14 @@ const SHOTS: Record<View, [number, number, number, number, number, number]> = {
   globe: [-6, 0, 53, -6, -0.6, 0],
 };
 
+type Shot = [number, number, number, number, number, number];
+const TOUR_SEG = 2.2;
+const TOURS: Record<View, Shot[]> = {
+  map: [[0, 54, 21, 0, 0, 1.2], [-30, 20, 30, -2, 0, 0], [-8, 11, 24, 2, 0, -2], [24, 15, 20, 2, 0, -3], [0, 54, 21, 0, 0, 1.2]],
+  curve: [[-15, 21, 51, 0.8, 4, 0], [-34, 10, 22, 0, 3, 0], [20, 14, 38, 0, 3, 0], [-15, 21, 51, 0.8, 4, 0]],
+  globe: [[-6, 0, 53, -6, -0.6, 0], [30, 18, 40, 0, 0, 0], [-40, -10, 30, 0, 0, 0], [-6, 0, 53, -6, -0.6, 0]],
+};
+
 // Pull the camera back on narrow stages so the whole scene always fits.
 function shot(v: View, aspect: number): [number, number, number, number, number, number] {
   if (v === 'map' && aspect < 0.95) return [0, 92, 14, 0, 0, 1];
@@ -26,6 +34,7 @@ function shot(v: View, aspect: number): [number, number, number, number, number,
 function Rig({ focus }: { focus: React.MutableRefObject<((x: number, z: number, h: number) => void) | null> }) {
   const view = useStore((s) => s.view);
   const ctl = useRef<CameraControlsImpl>(null);
+  const tour = useRef<{ t: number; keys: Shot[] } | null>(null);
   const size = useThree((s) => s.size);
   useEffect(() => {
     const c = ctl.current; if (!c) return;
@@ -38,8 +47,27 @@ function Rig({ focus }: { focus: React.MutableRefObject<((x: number, z: number, 
     focus.current = (x, z, h) => ctl.current?.setLookAt(x + 3, Math.max(9, h + 7), z + 9, x, Math.max(0, h * 0.5), z, true);
     const reset = () => { const el = ctl.current?.camera; const a = el && 'aspect' in el ? (el as any).aspect : 1.6; ctl.current?.setLookAt(...shot(useStore.getState().view, a), true); };
     window.addEventListener('mb:reset-camera', reset);
-    return () => window.removeEventListener('mb:reset-camera', reset);
+    const startTour = () => { (window as any).__mbTourPending = false; tour.current = { t: 0, keys: TOURS[useStore.getState().view] }; };
+    if ((window as any).__mbTourPending) setTimeout(startTour, 300);
+    const stopTour = () => { tour.current = null; };
+    window.addEventListener('mb:tour', startTour);
+    window.addEventListener('pointerdown', stopTour);
+    window.addEventListener('wheel', stopTour);
+    return () => {
+      window.removeEventListener('mb:reset-camera', reset); window.removeEventListener('mb:tour', startTour);
+      window.removeEventListener('pointerdown', stopTour); window.removeEventListener('wheel', stopTour);
+    };
   }, [focus]);
+  // Cinematic tour: glide through a few framed shots, eased, then settle on the home shot.
+  useFrame((_, dt) => {
+    const tr = tour.current, c = ctl.current; if (!tr || !c) return;
+    tr.t += Math.min(dt, 0.1);
+    const seg = TOUR_SEG, i = Math.floor(tr.t / seg);
+    if (i >= tr.keys.length - 1) { c.setLookAt(...tr.keys[tr.keys.length - 1], true); tour.current = null; return; }
+    const u = tr.t / seg - i, e = u * u * (3 - 2 * u);
+    const a = tr.keys[i], b = tr.keys[i + 1];
+    c.setLookAt(...(a.map((v, k) => v + (b[k] - v) * e) as Shot), false);
+  });
   return <CameraControls ref={ctl} makeDefault smoothTime={0.45} dollySpeed={0.6} />;
 }
 

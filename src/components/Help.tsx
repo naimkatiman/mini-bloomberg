@@ -3,7 +3,7 @@ import { useStore } from '../store';
 
 const CODES: [string, string][] = [
   ['NVDA', 'Open a symbol (chart, card, news)'], ['HMAP', '3D market map'], ['YC', 'Treasury yield curve surface'], ['WEI', 'World markets, open sessions'],
-  ['show me banks', 'Highlight a sector'], ['top losers', 'Highlight the biggest moves'], ['compare aapl msft', 'Overlay % change'],
+  ['show me banks', 'Highlight a sector'], ['top losers', 'Highlight the biggest moves'], ['compare aapl msft', 'Overlay % change'], ['tour', 'Cinematic fly-over in 3D'],
   ['alert btc above 100k', 'Price alert with notification'], ['add shop', 'Add to watchlist'], ['1y', 'Chart range'], ['cb', 'Colour-blind palette'],
 ];
 const KEYS: [string, string][] = [['/  or  ⌘K', 'Command bar'], ['Any letter', 'Start typing a command'], ['↑ ↓', 'Move through watchlist'], ['Esc', 'Reset view and filters'], ['?', 'This sheet'], ['Drag · Scroll', 'Orbit · Zoom the 3D view']];

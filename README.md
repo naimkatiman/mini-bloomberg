@@ -2,8 +2,8 @@
 <h1 align="center">Mini Bloomberg</h1>
 <p align="center"><b>A 3D-first market terminal you can run in one command. Free, open source, no API keys.</b></p>
 
-<p align="center"><img src="docs/screenshots/map.png" alt="The market map: S&P sectors sized by market cap and coloured by today's move" width="100%" /></p>
-<p align="center"><sub>Screenshots show the built-in demo data (it's what you see offline). Run it locally for live prices.</sub></p>
+<p align="center"><img src="docs/media/hero.webp" alt="Typing show me banks highlights the banks, then typing tour turns the market map into a 3D city and flies the camera over it" width="100%" /></p>
+<p align="center"><sub>Type <code>show me banks</code>, then <code>tour</code>. Recorded on the built-in demo data; run it locally for live prices.</sub></p>
 
 ## Run it
 
@@ -22,7 +22,7 @@ That's it. Node 20+ only. No accounts, no keys, no database. If a data source is
 | | |
 |---|---|
 | <img src="docs/screenshots/map.png" alt="Market map" /> | **Market map `HMAP`**<br>101 large caps, sized by market cap and coloured by today's move, readable at a glance. Hover for the number and the latest headline, click to chart. Press **3D** (or type `3d`) to turn it into a city where towers rise with gains and sink below the glass with losses. |
-| <img src="docs/screenshots/city.png" alt="The 3D market city" /> | **Market map in 3D**<br>The same map as a city: footprint is market cap, towers rise with gains and sink below the glass with losses. Orbit, hover, click a tower to fly to it. Share it with `#v=map&m=3d`. |
+| <img src="docs/screenshots/city.png" alt="The 3D market city" /> | **Market map in 3D**<br>The same map as a city: footprint is market cap, towers rise with gains and sink below the glass with losses. Orbit, hover, click a tower to fly to it. Share it with `#v=map&m=3d`, or type `tour` for a cinematic fly-over. |
 | <img src="docs/screenshots/curve.png" alt="Yield curve surface" /> | **Yield curve `YC`**<br>90 days of the US Treasury curve as a surface, coloured by yield level, with inverted days tinted red. Today in amber, a month ago in white. 2s10s and 3m10y spreads update live. |
 | <img src="docs/screenshots/globe.png" alt="World markets globe" /> | **World `WEI`**<br>20 exchanges on a dotted globe with a real day/night line. Open sessions pulse, towers show the last move, and a 48-hour strip shows who trades now and who opens next. |
 | <img src="docs/screenshots/command.png" alt="Command bar" /> | **Just type**<br>Bloomberg-style codes or plain English, no AI key needed: `NVDA`, `show me banks`, `top losers`, `compare aapl msft`, `alert btc above 100k`, `who's open now`. |
@@ -33,7 +33,7 @@ Plus a live watchlist with sparklines, candlestick charts with volume and compar
 
 ### Keys
 
-`/` or `⌘K` command bar · `3d` / `flat` switch the map · any letter starts typing · `↑ ↓` walk the watchlist · `Esc` reset view · `?` all shortcuts · drag to orbit, scroll to zoom.
+`/` or `⌘K` command bar · `tour` cinematic fly-over · `3d` / `flat` switch the map · any letter starts typing · `↑ ↓` walk the watchlist · `Esc` reset view · `?` all shortcuts · drag to orbit, scroll to zoom.
 
 ## Where the data comes from
 
@@ -73,7 +73,7 @@ server/index.mjs ── one Node process: serves the app + proxies free sources
 
 - `src/three/` the three 3D views. One instanced mesh draws all 101 towers in a single draw call.
 - **Adaptive quality.** `Max` (pixel ratio up to 2, 4× MSAA, bloom), `Balanced` (pixel ratio 1.25, bloom, no MSAA) and `Lite` (pixel ratio 0.75, no post effects). It starts at Max and steps down automatically when the frame rate drops; the status bar shows the current tier. Phones get a flat SVG treemap instead of the 3D map. `prefers-reduced-motion` is respected.
-- **Weight.** The app shell is about 150 KB gzipped and paints first; the 3D bundle (about 387 KB gzipped) loads after it, so panels and the flat map work before WebGL starts. Measured from `npm run build`.
+- **Weight.** The app shell is about 150 KB gzipped and paints first; the 3D bundle (about 416 KB gzipped) loads after it, so panels and the flat map work before WebGL starts. Measured from `npm run build`.
 - **Not measured yet:** frame rates per tier on real GPUs and Lighthouse scores. The screenshots come from a headless browser with software WebGL, where the quality governor sometimes steps down to Balanced; that is the governor working, not a measurement. Numbers from real machines are welcome in a pull request.
 - `src/lib/command.ts` the command bar grammar. Add a code in one place.
 - `src/data/demo.ts` deterministic demo data, always labelled in the UI.
