@@ -2,7 +2,7 @@ import { Box, Boxes, Globe2, RotateCcw, Share2, TrendingDown, TrendingUp, Waves 
 import { useStore } from '../store';
 import { marketOf, useUniverse } from '../lib/universe';
 import { palette } from '../lib/color';
-import { MARKETS, MATURITIES } from '../data/universe';
+import { MARKETS, MATURITIES, UNIVERSES } from '../data/universe';
 import { isOpen, lastCloseLabel, nextOpen } from '../lib/sessions';
 import { countdown } from '../lib/format';
 import { SessionStrip } from './SessionStrip';
@@ -45,7 +45,7 @@ export function ViewDock() {
             <Icon size={16} /><span>{label}</span><span className="short">{code === 'HMAP' ? 'Map' : code === 'YC' ? 'Curve' : 'World'}</span>
           </button>
         ))}
-        {view === 'map' && <span className="uni" role="group" aria-label="Market">{(['us', 'my'] as const).map((id) => <button key={id} className={u.id === id ? 'on' : ''} onClick={() => set({ universe: id })} title={id === 'us' ? 'US large caps' : 'Bursa Malaysia large caps'}>{id.toUpperCase()}</button>)}</span>}
+        {view === 'map' && <span className="uni" role="group" aria-label="Market">{Object.values(UNIVERSES).map((x) => <button key={x.id} className={u.id === x.id ? 'on' : ''} onClick={() => set({ universe: x.id })} title={x.label}>{x.short}</button>)}</span>}
         {view === 'map' && <button className={`toggle3d ${map3d ? 'on3d' : ''}`} onClick={() => set({ map3d: !map3d })} title={map3d ? 'Switch to the flat map' : 'See the map in 3D'}><Box size={14} /><span>3D</span></button>}
         <button className="ghost" onClick={() => { set({ highlight: { kind: 'none' } }); window.dispatchEvent(new Event('mb:reset-camera')); }} title="Reset view (Esc)"><RotateCcw size={15} /></button>
       </nav>

@@ -4,7 +4,7 @@ on:
   schedule: [{ cron: '0 13 * * 1-5' }]   # 13:00 UTC on weekdays, before the US open
   workflow_dispatch:
   push: { branches: [main], paths: ['server/**', 'scripts/live-check.mjs'] }
-permissions: { contents: read }
+permissions: { contents: read, issues: write }
 jobs:
   live:
     runs-on: ubuntu-latest
@@ -18,3 +18,10 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: live-check, path: live-check.json }
+      - name: Open an issue when a scheduled check fails
+        if: failure() && github.event_name == 'schedule'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          title="Live data check failed $(date -u +%F)"
+          gh issue list --repo "$GITHUB_REPOSITORY" --state open --search "Live data check failed in:title" --json number --jq 'length' | grep -q '^0$' || exit 0
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body "The daily check found a source that stopped working. Details: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
