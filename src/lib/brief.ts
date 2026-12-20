@@ -7,7 +7,10 @@ const KEY = 'mb:seen';
 export const GAP_MS = 2 * 3600_000;
 
 export function readSeen(): Seen | null {
-  try { const v = localStorage.getItem(KEY); return v ? (JSON.parse(v) as Seen) : null; } catch { return null; }
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) ?? 'null');
+    return v && typeof v === 'object' && typeof v.t === 'number' && v.px && typeof v.px === 'object' ? (v as Seen) : null;
+  } catch { return null; }
 }
 export function writeSeen() {
   const st = useStore.getState();

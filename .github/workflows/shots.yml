@@ -1,0 +1,30 @@
+# Weekly: run the terminal on live data, take README screenshots, and commit them if they changed.
+name: Live screenshots
+on:
+  schedule: [{ cron: '30 22 * * 5' }]   # Fri 22:30 UTC, after the US close
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: shots, cancel-in-progress: true }
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm i --no-save puppeteer-core@24
+      - name: Start the terminal
+        run: |
+          npm run build
+          (PORT=5173 node server/index.mjs > server.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:5173/api/health && break; sleep 1; done
+      - run: node scripts/shots-live.mjs http://127.0.0.1:5173 docs/screenshots/live
+        env: { CHROME_PATH: /usr/bin/google-chrome, TZ: Asia/Kuala_Lumpur }
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/screenshots/live
+          git diff --cached --quiet || (git commit -m "Live screenshots $(date -u +%F)" && git push)
