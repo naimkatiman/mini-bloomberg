@@ -1,0 +1,27 @@
+# Morning brief to your phone from GitHub's servers, so your computer can be off.
+# Off until you add a secret: Settings > Secrets and variables > Actions >
+#   secrets NTFY_TOPIC (or TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID), and optionally
+#   variables WATCHLIST (e.g. NVDA,AAPL,1155.KL,BTC-USD) and ALERTS (e.g. NVDA>150,BTC-USD<90000).
+# The time below is 00:00 UTC = 08:00 in Kuala Lumpur, Monday to Friday. Change the cron to move it.
+name: Morning brief
+on:
+  schedule: [{ cron: '0 0 * * 1-5' }]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      WATCHLIST: ${{ vars.WATCHLIST }}
+      ALERTS: ${{ vars.ALERTS }}
+      TZ: ${{ vars.TZ || 'Asia/Kuala_Lumpur' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=dev --ignore-scripts
+      - run: node scripts/send-brief.mjs

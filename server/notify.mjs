@@ -71,7 +71,9 @@ export async function briefText(sources) {
   const wl = state.watchlist.length ? state.watchlist : ['SPY', 'QQQ', 'BTC-USD'];
   const { data } = await sources.quotes({ symbols: wl.join(',') });
   const moves = wl.map((s) => data[s]).filter(Boolean).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 5);
-  const lines = moves.map((q) => `${q.s.replace('-USD', '')} ${fmt(q.price)} ${pct(q.pct)}`);
+  const label = (q) => (q.s.endsWith('.KL') && q.name ? q.name.toUpperCase() : q.s.replace('-USD', '').replace('=F', '').replace('=X', ''));
+  const money = (q) => `${q.cur === 'MYR' || q.s.endsWith('.KL') ? 'RM' : ''}${fmt(q.price)}`;
+  const lines = moves.map((q) => `${label(q)} ${money(q)} ${pct(q.pct)}`);
   try {
     const cal = await sources.calendar();
     const next = cal.data.filter((e) => e.t > Date.now()).sort((a, b) => a.t - b.t)[0];
