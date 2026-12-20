@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { sources } from './sources.mjs';
 import { HOME } from './env.mjs';
 import { spawn } from 'node:child_process';
-import { briefText, channels, initNotify, send as push, startNotify, sync } from './notify.mjs';
+import { briefText, channels, initNotify, send as push, setupPush, startNotify, sync } from './notify.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEV = process.argv.includes('--dev');
@@ -31,15 +31,20 @@ const readBody = (req) => new Promise((ok, bad) => { let b = ''; req.on('data', 
 
 async function handleApi(req, res, url) {
   const name = url.pathname.replace(/^\/api\//, '');
-  if (name === 'sync' || name === 'push-test') {
+  if (name === 'sync' || name === 'push-test' || name === 'push-setup') {
     if (!sameSite(req)) return send(res, 403, { ok: false, error: 'forbidden' });
     try {
+      if (name === 'push-setup') {
+        if (req.method !== 'POST' || !String(req.headers['content-type']).includes('application/json')) return send(res, 405, { ok: false, error: 'POST json' });
+        return send(res, 200, { ok: true, src: 'local', data: await setupPush(JSON.parse((await readBody(req)) || '{}')) });
+      }
       if (name === 'sync') {
         if (req.method !== 'POST' || !String(req.headers['content-type']).includes('application/json')) return send(res, 405, { ok: false, error: 'POST json' });
         return send(res, 200, { ok: true, src: 'local', data: await sync(JSON.parse(await readBody(req))) });
       }
       if (!channels().length) return send(res, 200, { ok: false, error: 'no push channel set' });
-      const n = await push('Mini Bloomberg test', await briefText(sources));
+      const body = await briefText(sources).catch(() => 'Phone alerts work. Prices could not be loaded just now, so the real brief will show them.');
+      const n = await push('Mini Bloomberg test', body);
       return send(res, 200, { ok: n > 0, src: 'local', data: { sent: n }, error: n ? undefined : 'push failed' });
     } catch (err) { return send(res, 200, { ok: false, error: String(err?.message || err).slice(0, 200) }); }
   }

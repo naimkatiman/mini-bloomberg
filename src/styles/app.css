@@ -426,6 +426,25 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
 .brief-try li:hover { background: #161b26; }
 .brief-try kbd { font-size: 11px; }
 
+/* ---------- phone setup ---------- */
+.modal-back { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; background: rgba(3, 4, 7, 0.62); backdrop-filter: blur(3px); }
+.phone { width: min(440px, 94vw); background: #10131a; border: 1px solid #2c3445; border-radius: 16px; padding: 16px 18px; box-shadow: 0 30px 80px rgba(0,0,0,.6); animation: pop .16s; font-size: 13px; }
+.phone header { display: flex; align-items: center; gap: 9px; color: var(--amber); margin-bottom: 8px; }
+.phone header b { flex: 1; color: var(--text); font-size: 14px; }
+.phone header button { color: var(--muted); }
+.phone p { margin: 8px 0; color: #c3c9d6; line-height: 1.45; }
+.phone .primary { margin-top: 6px; background: var(--amber); color: #1a1205; font-weight: 700; padding: 8px 14px; border-radius: 9px; }
+.phone .primary:disabled { opacity: .6; }
+.phone-time { display: flex; align-items: center; gap: 8px; margin: 10px 0 4px; color: #c3c9d6; }
+.phone-time input { background: #0c0f15; border: 1px solid var(--line-2); color: var(--text); border-radius: 7px; padding: 5px 8px; font-family: var(--mono); }
+.phone-steps { display: grid; grid-template-columns: 132px 1fr; gap: 14px; align-items: center; margin: 6px 0; }
+.phone-steps .qr { width: 132px; height: 132px; border-radius: 8px; }
+.phone-steps ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: #c3c9d6; }
+.phone-steps code { word-break: break-all; }
+.phone-msg { color: var(--amber) !important; }
+.linkish { color: var(--amber); font-size: 12px; padding: 0; background: none; }
+.linkish:hover { text-decoration: underline; }
+
 /* ---------- holdings ---------- */
 .up { color: var(--up); } .down { color: var(--down); }
 .book { margin: 0 14px 6px; padding: 8px 10px; border-radius: 10px; background: #0f131c; border: 1px solid var(--line); }

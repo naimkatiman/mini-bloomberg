@@ -79,6 +79,7 @@ export function Brief() {
       {!!fired.length && <p className="brief-line"><Bell size={12} />{fired.length === 1 ? '1 alert fired' : `${fired.length} alerts fired`}: {fired.slice(0, 2).map((a) => `${a.s} ${a.op === '>' ? 'above' : 'below'} ${a.px}`).join(', ')}</p>}
       <p className="brief-line"><span className={`dot ${usOpen ? 'on' : ''}`} />{usOpen ? 'US market is open' : usNext ? `US opens ${fmtLocal(usNext.t)} · in ${countdown(usNext.t.getTime(), now)}` : 'US closed'}</p>
       {next && <p className="brief-line"><CalendarClock size={12} />Next: {next.title} · {fmtLocal(new Date(next.t))} · in {countdown(next.t, now)}</p>}
+      {!useStore.getState().push.length && <p className="brief-line"><button className="linkish" onClick={() => { close(); set({ phoneOpen: true }); }}>Get this on your phone every morning →</button></p>}
       <footer><button onClick={close}>Got it</button><span className="muted">Type <kbd>brief</kbd> to see this again</span></footer>
     </section>
   );
@@ -108,6 +109,7 @@ function Welcome({ onClose }: { onClose: () => void }) {
       <ul className="brief-try">
         {TRY.map(([cmd, what]) => <li key={cmd} onClick={() => run(cmd)}><kbd>{cmd}</kbd><span className="muted">{what}</span></li>)}
       </ul>
+      <p className="brief-line"><button className="linkish" onClick={() => { onClose(); useStore.getState().set({ phoneOpen: true }); }}>Get this brief on your phone every morning →</button></p>
       <footer><button onClick={onClose}>Got it</button><span className="muted">Press <kbd>/</kbd> any time to type</span></footer>
     </section>
   );

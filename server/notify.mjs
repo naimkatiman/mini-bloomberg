@@ -1,20 +1,23 @@
 // Phone alerts and a morning brief, sent by the local server so they arrive even when the browser is closed.
 // Off unless you set a channel in .env: NTFY_TOPIC (free ntfy.sh app, no account) or TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID.
 // Nothing is sent anywhere until you do.
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 
-const NTFY = process.env.NTFY_TOPIC ? `${(process.env.NTFY_SERVER || 'https://ntfy.sh').replace(/\/$/, '')}/${encodeURIComponent(process.env.NTFY_TOPIC)}` : '';
-const TG = process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID ? { token: process.env.TELEGRAM_BOT_TOKEN, chat: process.env.TELEGRAM_CHAT_ID } : null;
-const BRIEF_AT = /^\d{1,2}:\d{2}$/.test(process.env.BRIEF_AT || '') ? process.env.BRIEF_AT : '';
+const NTFY_BASE = () => (process.env.NTFY_SERVER || 'https://ntfy.sh').replace(/\/$/, '');
+const ntfyUrl = () => (process.env.NTFY_TOPIC ? `${NTFY_BASE()}/${encodeURIComponent(process.env.NTFY_TOPIC)}` : '');
+const tg = () => (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID ? { token: process.env.TELEGRAM_BOT_TOKEN, chat: process.env.TELEGRAM_CHAT_ID } : null);
+const briefAt = () => (/^\d{1,2}:\d{2}$/.test(process.env.BRIEF_AT || '') ? process.env.BRIEF_AT : '');
 
-export const channels = () => [NTFY && 'ntfy', TG && 'telegram'].filter(Boolean);
+export const channels = () => [ntfyUrl() && 'ntfy', tg() && 'telegram'].filter(Boolean);
 export const pushEnabled = () => channels().length > 0;
 
-let file = '';
+let file = '', home = '';
 let state = { watchlist: [], alerts: [], fired: {}, briefDay: '' };
 
-export async function initNotify(home) {
+export async function initNotify(dir) {
+  home = dir;
   file = join(home, 'state.json');
   try { state = { ...state, ...JSON.parse(await readFile(file, 'utf8')) }; } catch { /* first run */ }
 }
@@ -34,11 +37,12 @@ export async function sync(body) {
   state.watchlist = wl; state.alerts = al;
   for (const a of al) if (a.fired) state.fired[a.id] = state.fired[a.id] || a.fired; // fired in the app already
   await persist();
-  return { push: channels(), brief: BRIEF_AT || null };
+  return { push: channels(), brief: briefAt() || null };
 }
 
 export async function send(title, body, { tags = '' } = {}) {
   const jobs = [];
+  const NTFY = ntfyUrl(), TG = tg();
   if (NTFY) jobs.push(fetch(NTFY, { method: 'POST', body, headers: { Title: title.replace(/[^\x20-\x7e]/g, ''), Tags: tags } }));
   if (TG) jobs.push(fetch(`https://api.telegram.org/bot${TG.token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: TG.chat, text: `${title}\n${body}` }) }));
   const res = await Promise.allSettled(jobs);
@@ -77,6 +81,7 @@ export async function briefText(sources) {
 }
 
 async function maybeBrief(sources) {
+  const BRIEF_AT = briefAt();
   if (!BRIEF_AT) return;
   const now = new Date();
   const day = now.toLocaleDateString('en-CA');
@@ -88,9 +93,19 @@ async function maybeBrief(sources) {
 }
 
 export function startNotify(sources) {
-  if (!pushEnabled()) return;
-  const tick = async () => { try { await checkAlerts(sources); await maybeBrief(sources); } catch { /* try again next minute */ } };
+  const tick = async () => { if (!pushEnabled()) return; try { await checkAlerts(sources); await maybeBrief(sources); } catch { /* try again next minute */ } };
   setTimeout(tick, 5000);
   setInterval(tick, 60_000);
 }
+/** Turn on phone pushes from inside the app: makes a random ntfy topic and saves it to ~/.mini-bloomberg/.env. */
+export async function setupPush({ brief } = {}) {
+  const at = /^\d{1,2}:\d{2}$/.test(brief || '') ? brief : process.env.BRIEF_AT || '08:00';
+  const lines = [];
+  if (!process.env.NTFY_TOPIC && !tg()) { process.env.NTFY_TOPIC = `mb-${randomBytes(12).toString('base64url')}`; lines.push(`NTFY_TOPIC=${process.env.NTFY_TOPIC}`); }
+  if (process.env.BRIEF_AT !== at) { process.env.BRIEF_AT = at; lines.push(`BRIEF_AT=${at}`); }
+  if (lines.length && home) { await mkdir(home, { recursive: true }); await appendFile(join(home, '.env'), `\n# Added by the app's phone setup\n${lines.join('\n')}\n`); }
+  const topic = process.env.NTFY_TOPIC || '';
+  return { push: channels(), brief: at, ntfy: topic ? { server: NTFY_BASE(), topic, url: `${NTFY_BASE()}/${encodeURIComponent(topic)}` } : null };
+}
+
 export const _state = () => state; // for tests

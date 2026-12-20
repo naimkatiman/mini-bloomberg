@@ -17,6 +17,7 @@ import { useMedia } from './lib/useMedia';
 import { useStore } from './store';
 import { FlatMap } from './components/FlatMap';
 import { Brief } from './components/Brief';
+import { PhoneSetup } from './components/PhoneSetup';
 
 const Stage = lazy(() => import('./three/Stage').then((m) => ({ default: m.Stage })));
 
@@ -41,6 +42,7 @@ export default function App() {
       <StatusBar />
       <CommandBar />
       <Help />
+      <PhoneSetup />
       <HoverCard />
       <Toasts />
     </div>

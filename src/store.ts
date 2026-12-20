@@ -37,6 +37,7 @@ type S = {
   cmdOpen: boolean;
   helpOpen: boolean;
   briefOpen: boolean;
+  phoneOpen: boolean;
   push: string[]; // phone channels the local server has set up (ntfy, telegram)
   toasts: Toast[];
   set: (p: Partial<S>) => void;
@@ -74,6 +75,7 @@ export const useStore = create<S>((set, get) => ({
   cmdOpen: false,
   helpOpen: false,
   briefOpen: false,
+  phoneOpen: false,
   push: [],
   toasts: [],
   set: (p) => {
