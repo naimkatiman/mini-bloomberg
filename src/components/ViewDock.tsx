@@ -1,4 +1,4 @@
-import { Box, Boxes, Globe2, RotateCcw, TrendingDown, TrendingUp, Waves } from 'lucide-react';
+import { Box, Boxes, Globe2, RotateCcw, Share2, TrendingDown, TrendingUp, Waves } from 'lucide-react';
 import { useStore } from '../store';
 import { marketOf, useUniverse } from '../lib/universe';
 import { palette } from '../lib/color';
@@ -55,6 +55,7 @@ export function ViewDock() {
           <span className="lg-labels"><span>−3%</span><span>0</span><span>+3%</span></span>
           <span className="lg-note">{isOpen(um) ? '' : `${lastCloseLabel(um)} · `}{map3d ? 'Size = market cap · Height = move · Below the glass = down' : 'Size = market cap · Colour = today\'s move · Click to chart'}</span>
           <span className="grow" />
+          <button className="share-btn" onClick={() => import('../lib/snapshot').then((m) => m.shareSnapshot())} title="Save or share today's map as a picture (type: share)"><Share2 size={13} />Share</button>
           <div className="filters in-legend">
           <button className={hl.kind === 'gainers' ? 'on' : ''} onClick={() => set({ highlight: hl.kind === 'gainers' ? { kind: 'none' } : { kind: 'gainers' } })}><TrendingUp size={13} />Gainers</button>
           <button className={hl.kind === 'losers' ? 'on' : ''} onClick={() => set({ highlight: hl.kind === 'losers' ? { kind: 'none' } : { kind: 'losers' } })}><TrendingDown size={13} />Losers</button>

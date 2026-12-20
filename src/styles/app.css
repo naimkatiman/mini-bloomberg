@@ -412,6 +412,10 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
 .flag.f-earn { background: #2a2214; color: var(--amber); border-color: #4a3a1c; }
 .flag.f-div { background: #0f2a22; color: var(--up); border-color: #1d4a3b; }
 
+/* ---------- share ---------- */
+.share-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 7px; border: 1px solid #4a3a1c; background: #1c160c; color: var(--amber); font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.share-btn:hover { background: #2a2214; }
+
 /* ---------- holdings ---------- */
 .up { color: var(--up); } .down { color: var(--down); }
 .book { margin: 0 14px 6px; padding: 8px 10px; border-radius: 10px; background: #0f131c; border: 1px solid var(--line); }
