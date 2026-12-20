@@ -1,6 +1,6 @@
 import { Box, Boxes, Globe2, RotateCcw, Share2, TrendingDown, TrendingUp, Waves } from 'lucide-react';
 import { useStore } from '../store';
-import { marketOf, useUniverse } from '../lib/universe';
+import { marketOf, switchUniverse, useUniverse } from '../lib/universe';
 import { palette } from '../lib/color';
 import { MARKETS, MATURITIES, UNIVERSES } from '../data/universe';
 import { isOpen, lastCloseLabel, nextOpen } from '../lib/sessions';
@@ -45,7 +45,7 @@ export function ViewDock() {
             <Icon size={16} /><span>{label}</span><span className="short">{code === 'HMAP' ? 'Map' : code === 'YC' ? 'Curve' : 'World'}</span>
           </button>
         ))}
-        {view === 'map' && <span className="uni" role="group" aria-label="Market">{Object.values(UNIVERSES).map((x) => <button key={x.id} className={u.id === x.id ? 'on' : ''} onClick={() => set({ universe: x.id })} title={x.label}>{x.short}</button>)}</span>}
+        {view === 'map' && <span className="uni" role="group" aria-label="Market">{Object.values(UNIVERSES).map((x) => <button key={x.id} className={u.id === x.id ? 'on' : ''} onClick={() => switchUniverse(x.id)} title={x.label}>{x.short}</button>)}</span>}
         {view === 'map' && <button className={`toggle3d ${map3d ? 'on3d' : ''}`} onClick={() => set({ map3d: !map3d })} title={map3d ? 'Switch to the flat map' : 'See the map in 3D'}><Box size={14} /><span>3D</span></button>}
         <button className="ghost" onClick={() => { set({ highlight: { kind: 'none' } }); window.dispatchEvent(new Event('mb:reset-camera')); }} title="Reset view (Esc)"><RotateCcw size={15} /></button>
       </nav>
