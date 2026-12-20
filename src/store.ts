@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { Alert, CalEvent, Holding, NewsItem, Quote, Range, View, YieldGrid } from './lib/types';
-import { DEFAULT_WATCHLIST } from './data/universe';
+import { DEFAULT_WATCHLIST, type UniverseId } from './data/universe';
 import { demoQuotes } from './data/demo';
 
 export type SourceState = { live: boolean; src: string; t: number; note?: string; stale?: boolean };
@@ -32,6 +32,7 @@ type S = {
   highlight: Highlight;
   colorblind: boolean;
   map3d: boolean;
+  universe: UniverseId;
   quality: number; // 0 low, 1 mid, 2 high
   cmdOpen: boolean;
   helpOpen: boolean;
@@ -66,6 +67,7 @@ export const useStore = create<S>((set, get) => ({
   highlight: { kind: 'none' },
   colorblind: load('colorblind', false),
   map3d: hash.get('m') === '3d' ? true : load('map3d', false),
+  universe: hash.get('u') === 'my' ? 'my' : hash.get('u') === 'us' ? 'us' : load<UniverseId>('universe', 'us'),
   quality: 2,
   cmdOpen: false,
   helpOpen: false,
@@ -76,6 +78,7 @@ export const useStore = create<S>((set, get) => ({
     if ('range' in p) save('range', p.range);
     if ('colorblind' in p) save('colorblind', p.colorblind);
     if ('map3d' in p) save('map3d', p.map3d);
+    if ('universe' in p) { save('universe', p.universe); set({ highlight: { kind: 'none' } }); }
   },
   setSymbol: (s) => { set({ symbol: s, compare: [] }); save('symbol', s); syncHash(); },
   setView: (v) => { set({ view: v }); syncHash(); },

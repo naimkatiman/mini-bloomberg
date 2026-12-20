@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useHover, setHover } from '../three/hover';
 import { useStore } from '../store';
-import { STOCK_BY_SYMBOL, nameOf } from '../data/universe';
+import { STOCK_BY_SYMBOL, disp, nameOf } from '../data/universe';
 import { cap, px } from '../lib/format';
 import { Pill } from './Pill';
 
@@ -15,7 +15,7 @@ export function HoverCard() {
   const left = Math.min(window.innerWidth - 240, h.x + 16), top = Math.min(window.innerHeight - 150, h.y + 16);
   return (
     <div className="hovercard" style={{ left, top }}>
-      <div className="hc-title">{h.title ?? <><b>{h.sym}</b> <span>{nameOf(h.sym!)}</span></>}</div>
+      <div className="hc-title">{h.title ?? <><b>{disp(h.sym!)}</b> <span>{nameOf(h.sym!)}</span></>}</div>
       {h.lines ? (
         <dl>{h.lines.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl>
       ) : q ? (

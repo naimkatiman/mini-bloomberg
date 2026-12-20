@@ -2,7 +2,7 @@
 // Used when the local proxy is not running (static build) or a live source fails.
 import { gauss, hash, mulberry32 } from '../lib/rng';
 import type { CalEvent, Candle, NewsItem, Quote, YieldGrid } from '../lib/types';
-import { FOMC_2027, MACRO, MARKETS, MATURITIES, SECTORS, STOCKS } from './universe';
+import { ALL_SECTORS, ALL_STOCKS, FOMC_2027, MACRO, MARKETS, MATURITIES, SECTORS, STOCKS } from './universe';
 
 const DAY = new Date().toISOString().slice(0, 10);
 const daySeed = hash(DAY);
@@ -11,7 +11,7 @@ function sectorMoves() {
   const r = mulberry32(daySeed ^ 0x51);
   const market = gauss(r) * 0.6 + 0.15;
   const out: Record<string, number> = {};
-  for (const s of SECTORS) out[s.id] = market + gauss(r) * 0.9;
+  for (const s of ALL_SECTORS) out[s.id] = market + gauss(r) * 0.9;
   return out;
 }
 const SECTOR_MOVE = sectorMoves();
@@ -39,10 +39,11 @@ function stockBase(s: string) {
 
 export function demoQuotes(): Record<string, Quote> {
   const out: Record<string, Quote> = {};
-  for (const st of STOCKS) {
+  for (const st of ALL_STOCKS) {
     const r = mulberry32(hash(st.s) ^ daySeed);
     const move = SECTOR_MOVE[st.sec] * (0.7 + r() * 0.6) + gauss(r) * 1.1 + (r() < 0.04 ? gauss(r) * 5 : 0);
-    out[st.s] = makeQuote(st.s, stockBase(st.s), +move.toFixed(2), { cap: st.cap, name: st.n });
+    const my = st.s.endsWith('.KL');
+    out[st.s] = makeQuote(st.s, my ? 1 + (hash(st.s) % 2000) / 100 : stockBase(st.s), +(my ? move * 0.5 : move).toFixed(2), { cap: st.cap, name: st.n, cur: my ? 'MYR' : undefined });
   }
   for (const sec of SECTORS) out[sec.etf] = makeQuote(sec.etf, 40 + (hash(sec.etf) % 200), +SECTOR_MOVE[sec.id].toFixed(2));
   for (const m of MACRO) {

@@ -5,9 +5,10 @@ export function px(v: number, dp?: number) {
   const d = dp ?? (a >= 10000 ? 0 : a >= 1 ? 2 : 4);
   return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 }
-export function cap(bn?: number) {
+export function cap(bn?: number, cur = 'USD') {
   if (!bn) return '—';
-  return bn >= 1000 ? `$${(bn / 1000).toFixed(2)}T` : `$${bn.toFixed(0)}B`;
+  const c = cur === 'MYR' ? 'RM' : '$';
+  return bn >= 1000 ? `${c}${(bn / 1000).toFixed(2)}T` : `${c}${bn >= 10 ? bn.toFixed(0) : bn.toFixed(1)}B`;
 }
 export function ago(t: number, now = Date.now()) {
   const s = Math.max(0, Math.round((now - t) / 1000));

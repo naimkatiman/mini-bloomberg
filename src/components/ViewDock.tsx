@@ -1,6 +1,6 @@
 import { Box, Boxes, Globe2, RotateCcw, TrendingDown, TrendingUp, Waves } from 'lucide-react';
 import { useStore } from '../store';
-import { SECTORS } from '../data/universe';
+import { marketOf, useUniverse } from '../lib/universe';
 import { palette } from '../lib/color';
 import { MARKETS, MATURITIES } from '../data/universe';
 import { isOpen, lastCloseLabel, nextOpen } from '../lib/sessions';
@@ -22,6 +22,9 @@ export function ViewDock() {
   const cb = useStore((s) => s.colorblind);
   const yields = useStore((s) => s.yields);
   const map3d = useStore((s) => s.map3d);
+  const u = useUniverse();
+  const SECTORS = u.sectors;
+  const um = marketOf(u);
   const ysrc = useStore((s) => s.sources.yields);
   const pal = palette(cb);
   const last = yields?.grid[yields.grid.length - 1];
@@ -42,6 +45,7 @@ export function ViewDock() {
             <Icon size={16} /><span>{label}</span><span className="short">{code === 'HMAP' ? 'Map' : code === 'YC' ? 'Curve' : 'World'}</span>
           </button>
         ))}
+        {view === 'map' && <span className="uni" role="group" aria-label="Market">{(['us', 'my'] as const).map((id) => <button key={id} className={u.id === id ? 'on' : ''} onClick={() => set({ universe: id })} title={id === 'us' ? 'US large caps' : 'Bursa Malaysia large caps'}>{id.toUpperCase()}</button>)}</span>}
         {view === 'map' && <button className={`toggle3d ${map3d ? 'on3d' : ''}`} onClick={() => set({ map3d: !map3d })} title={map3d ? 'Switch to the flat map' : 'See the map in 3D'}><Box size={14} /><span>3D</span></button>}
         <button className="ghost" onClick={() => { set({ highlight: { kind: 'none' } }); window.dispatchEvent(new Event('mb:reset-camera')); }} title="Reset view (Esc)"><RotateCcw size={15} /></button>
       </nav>
@@ -49,14 +53,14 @@ export function ViewDock() {
         {view === 'map' && (<>
           <span className="lg-bar" style={{ background: `linear-gradient(90deg, ${pal.down}, #2a2f3a 50%, ${pal.up})` }} />
           <span className="lg-labels"><span>−3%</span><span>0</span><span>+3%</span></span>
-          <span className="lg-note">{isOpen(MARKETS[0]) ? '' : `${lastCloseLabel(MARKETS[0])} · `}{map3d ? 'Size = market cap · Height = move · Below the glass = down' : 'Size = market cap · Colour = today\'s move · Click to chart'}</span>
+          <span className="lg-note">{isOpen(um) ? '' : `${lastCloseLabel(um)} · `}{map3d ? 'Size = market cap · Height = move · Below the glass = down' : 'Size = market cap · Colour = today\'s move · Click to chart'}</span>
           <span className="grow" />
           <div className="filters in-legend">
           <button className={hl.kind === 'gainers' ? 'on' : ''} onClick={() => set({ highlight: hl.kind === 'gainers' ? { kind: 'none' } : { kind: 'gainers' } })}><TrendingUp size={13} />Gainers</button>
           <button className={hl.kind === 'losers' ? 'on' : ''} onClick={() => set({ highlight: hl.kind === 'losers' ? { kind: 'none' } : { kind: 'losers' } })}><TrendingDown size={13} />Losers</button>
           <span className="sep" />
           {SECTORS.map((s) => (
-            <button key={s.id} className={hl.kind === 'sector' && hl.id === s.id ? 'on' : ''} onClick={() => set({ highlight: hl.kind === 'sector' && hl.id === s.id ? { kind: 'none' } : { kind: 'sector', id: s.id } })} title={s.name}>{s.etf}</button>
+            <button key={s.id} className={hl.kind === 'sector' && hl.id === s.id ? 'on' : ''} onClick={() => set({ highlight: hl.kind === 'sector' && hl.id === s.id ? { kind: 'none' } : { kind: 'sector', id: s.id } })} title={s.name}>{s.etf || s.name.split(' ')[0]}</button>
           ))}
         </div>
         </>)}

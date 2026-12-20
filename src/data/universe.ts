@@ -69,7 +69,48 @@ const raw: Record<string, [string, string, number][]> = {
 };
 
 export const STOCKS: Stock[] = Object.entries(raw).flatMap(([sec, list]) => list.map(([s, n, cap]) => ({ s, n, sec, cap })));
-export const STOCK_BY_SYMBOL = new Map(STOCKS.map((x) => [x.s, x]));
+
+// Bursa Malaysia large caps (codes and caps checked on Yahoo, Dec 2026; caps in MYR bn).
+// Not the official KLCI list: membership changes twice a year, so this is "the biggest names".
+export const MY_SECTORS: Sector[] = [
+  { id: 'my-fin', name: 'Financials', etf: '', hue: 150 },
+  { id: 'my-util', name: 'Utilities', etf: '', hue: 55 },
+  { id: 'my-tel', name: 'Telco', etf: '', hue: 265 },
+  { id: 'my-cons', name: 'Consumer', etf: '', hue: 320 },
+  { id: 'my-plant', name: 'Plantation', etf: '', hue: 95 },
+  { id: 'my-ind', name: 'Industrial', etf: '', hue: 35 },
+  { id: 'my-energy', name: 'Energy', etf: '', hue: 20 },
+  { id: 'my-build', name: 'Construction', etf: '', hue: 190 },
+  { id: 'my-health', name: 'Health & Tech', etf: '', hue: 175 },
+];
+const myRaw: Record<string, [string, string, number][]> = {
+  'my-fin': [['1155.KL', 'Maybank', 120], ['1295.KL', 'Public Bank', 85], ['1023.KL', 'CIMB', 76], ['5819.KL', 'Hong Leong Bank', 41], ['1066.KL', 'RHB Bank', 32], ['1015.KL', 'AmBank', 20], ['1082.KL', 'Hong Leong Financial', 19], ['1818.KL', 'Bursa Malaysia', 6.5], ['5258.KL', 'Bank Islam', 3.9]],
+  'my-util': [['5347.KL', 'Tenaga Nasional', 71], ['6033.KL', 'Petronas Gas', 35], ['6742.KL', 'YTL Power', 31], ['4677.KL', 'YTL Corp', 19]],
+  'my-tel': [['6947.KL', 'CelcomDigi', 28], ['6012.KL', 'Maxis', 29], ['4863.KL', 'Telekom Malaysia', 27], ['6888.KL', 'Axiata', 15]],
+  'my-cons': [['5326.KL', '99 Speed Mart', 26.5], ['4707.KL', 'Nestle Malaysia', 23], ['7084.KL', 'QL Resources', 13], ['4065.KL', 'PPB Group', 12], ['5296.KL', 'MR DIY', 9.9], ['4715.KL', 'Genting Malaysia', 6.6], ['3182.KL', 'Genting', 6]],
+  'my-plant': [['5285.KL', 'SD Guthrie', 39], ['1961.KL', 'IOI Corp', 26], ['2445.KL', 'KL Kepong', 23]],
+  'my-ind': [['8869.KL', 'Press Metal', 51], ['5183.KL', 'Petronas Chemicals', 30], ['4197.KL', 'Sime Darby', 14], ['3034.KL', 'Hap Seng', 5.3]],
+  'my-energy': [['3816.KL', 'MISC', 36], ['5681.KL', 'Petronas Dagangan', 19], ['7277.KL', 'Dialog', 10]],
+  'my-build': [['5211.KL', 'Sunway', 29], ['5398.KL', 'Gamuda', 26], ['5263.KL', 'Sunway Construction', 8.6]],
+  'my-health': [['5225.KL', 'IHH Healthcare', 62], ['0166.KL', 'Inari Amertron', 8.7]],
+};
+export const MY_STOCKS: Stock[] = Object.entries(myRaw).flatMap(([sec, list]) => list.map(([s, n, cap]) => ({ s, n, sec, cap })));
+
+export type UniverseId = 'us' | 'my';
+export type Universe = { id: UniverseId; label: string; short: string; sectors: Sector[]; stocks: Stock[]; ccy: string; market: string };
+export const UNIVERSES: Record<UniverseId, Universe> = {
+  us: { id: 'us', label: 'US large caps', short: 'US', sectors: SECTORS, stocks: STOCKS, ccy: 'USD', market: '^GSPC' },
+  my: { id: 'my', label: 'Bursa Malaysia large caps', short: 'MY', sectors: MY_SECTORS, stocks: MY_STOCKS, ccy: 'MYR', market: '^KLSE' },
+};
+export const ALL_STOCKS: Stock[] = [...STOCKS, ...MY_STOCKS];
+export const ALL_SECTORS: Sector[] = [...SECTORS, ...MY_SECTORS];
+export const STOCK_BY_SYMBOL = new Map(ALL_STOCKS.map((x) => [x.s, x]));
+
+// Bursa short names (as on Yahoo and the exchange board), shown instead of numeric codes.
+const BURSA_LABEL: Record<string, string> = { '1155.KL': 'MAYBANK', '1295.KL': 'PBBANK', '1023.KL': 'CIMB', '5819.KL': 'HLBANK', '1066.KL': 'RHBBANK', '1015.KL': 'AMBANK', '1082.KL': 'HLFG', '1818.KL': 'BURSA', '5258.KL': 'BIMB', '5347.KL': 'TENAGA', '6033.KL': 'PETGAS', '6742.KL': 'YTLPOWR', '4677.KL': 'YTL', '6947.KL': 'CDB', '6012.KL': 'MAXIS', '4863.KL': 'TM', '6888.KL': 'AXIATA', '5326.KL': '99SMART', '4707.KL': 'NESTLE', '7084.KL': 'QL', '4065.KL': 'PPB', '5296.KL': 'MRDIY', '4715.KL': 'GENM', '3182.KL': 'GENTING', '5285.KL': 'SDG', '1961.KL': 'IOICORP', '2445.KL': 'KLK', '8869.KL': 'PMETAL', '5183.KL': 'PCHEM', '4197.KL': 'SIME', '3034.KL': 'HAPSENG', '3816.KL': 'MISC', '5681.KL': 'PETDAG', '7277.KL': 'DIALOG', '5211.KL': 'SUNWAY', '5398.KL': 'GAMUDA', '5263.KL': 'SUNCON', '5225.KL': 'IHH', '0166.KL': 'INARI' };
+/** The short name to show for a symbol: MAYBANK for 1155.KL, BTC for BTC-USD, the symbol itself otherwise. */
+export const disp = (s: string) => BURSA_LABEL[s] ?? s.replace('-USD', '').replace('=F', '').replace('=X', '');
+export const fromLabel = (t: string) => Object.entries(BURSA_LABEL).find(([, v]) => v === t)?.[0];
 
 // Cross-asset strip (the "top of the terminal").
 export type Macro = { s: string; label: string; kind: 'index' | 'rate' | 'fx' | 'cmdty' | 'crypto' | 'vol'; base: number; vol: number; dp: number };

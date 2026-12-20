@@ -6,7 +6,8 @@ import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { useStore } from '../store';
-import { SECTORS, STOCKS, type Stock } from '../data/universe';
+import { UNIVERSES, disp, type Stock } from '../data/universe';
+import { sectorPct } from '../lib/universe';
 import { squarify } from '../lib/treemap';
 import { moveCss } from '../lib/color';
 import { FONT } from './fonts';
@@ -19,9 +20,11 @@ export type Tile = { st: Stock; x: number; z: number; w: number; d: number };
 
 export function useLayout(portrait = false) {
   const quotes = useStore((s) => s.quotes);
+  const uid = useStore((s) => s.universe);
+  const { sectors: SECTORS, stocks: STOCKS } = UNIVERSES[uid];
   const [W, D] = portrait ? [26, 40] : [44, 26];
   // Re-layout only when the set of caps changes meaningfully (live caps arrive once).
-  const capKey = STOCKS.map((s) => Math.round(Math.log(quotes[s.s]?.cap ?? s.cap) * 4)).join(',');
+  const capKey = uid + STOCKS.map((s) => Math.round(Math.log(quotes[s.s]?.cap ?? s.cap) * 4)).join(',');
   return useMemo(() => {
     const capOf = (s: Stock) => quotes[s.s]?.cap ?? s.cap;
     const secs = SECTORS.map((sec) => ({ sec, stocks: STOCKS.filter((s) => s.sec === sec.id) }));
@@ -44,6 +47,7 @@ const glowByColour = (sh: { fragmentShader: string }) => {
 const tmpM = new THREE.Matrix4(), tmpC = new THREE.Color(), tmpQ = new THREE.Quaternion(), tmpS = new THREE.Vector3(), tmpP = new THREE.Vector3();
 
 export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: number) => void }) {
+  const uid = useStore((s) => s.universe);
   const portrait = useThree((s) => s.size.width / s.size.height < 0.95);
   const { tiles, districts } = useLayout(portrait);
   const quotes = useStore((s) => s.quotes);
@@ -134,7 +138,7 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
   };
 
   // Labels: only on tiles big enough to read.
-  const labels = tiles.map((t, i) => ({ t, i })).filter(({ t }) => Math.min(t.w / (t.st.s.length * 0.62 + 0.6), t.d / 2.3) > 0.46);
+  const labels = tiles.map((t, i) => ({ t, i })).filter(({ t }) => Math.min(t.w / (disp(t.st.s).length * 0.62 + 0.6), t.d / 2.3) > 0.46);
 
   return (
     <group>
@@ -157,8 +161,8 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
           <Text font={FONT} position={[d.x + 0.35, 0.05, d.z + 0.5]} rotation-x={-Math.PI / 2} fontSize={Math.min(0.66, d.w / (d.sec.name.length * 0.95 + 8))} color="#ffb547" anchorX="left" anchorY="middle" letterSpacing={0.04} renderOrder={20} material-depthTest={false} outlineWidth={0.04} outlineColor="#06070a">
             {d.sec.name.toUpperCase()}
           </Text>
-          <Text font={FONT} position={[d.x + d.w - 0.3, 0.05, d.z + 0.5]} rotation-x={-Math.PI / 2} fontSize={Math.min(0.6, d.w / (d.sec.name.length * 0.95 + 8))} color={(quotes[d.sec.etf]?.pct ?? 0) >= 0 ? (cb ? '#3d9bff' : '#20d39a') : cb ? '#ff9a2e' : '#ff4d6a'} anchorX="right" anchorY="middle" renderOrder={20} material-depthTest={false} outlineWidth={0.04} outlineColor="#06070a">
-            {fmtPct(quotes[d.sec.etf]?.pct ?? 0)}
+          <Text font={FONT} position={[d.x + d.w - 0.3, 0.05, d.z + 0.5]} rotation-x={-Math.PI / 2} fontSize={Math.min(0.6, d.w / (d.sec.name.length * 0.95 + 8))} color={sectorPct(d.sec, UNIVERSES[uid].stocks, quotes) >= 0 ? (cb ? '#3d9bff' : '#20d39a') : cb ? '#ff9a2e' : '#ff4d6a'} anchorX="right" anchorY="middle" renderOrder={20} material-depthTest={false} outlineWidth={0.04} outlineColor="#06070a">
+            {fmtPct(sectorPct(d.sec, UNIVERSES[uid].stocks, quotes))}
           </Text>
         </group>
       ))}
@@ -177,11 +181,11 @@ function TileLabel({ t, idx, heights, pct }: { t: Tile; idx: number; heights: Re
     const h = heights.current[idx] ?? 0;
     if (g.current) g.current.position.y = (h > 0 ? h : 0) + 0.03;
   });
-  const size = Math.min(t.w / (t.st.s.length * 0.62 + 0.6), t.d / 2.3, 1.15);
+  const size = Math.min(t.w / (disp(t.st.s).length * 0.62 + 0.6), t.d / 2.3, 1.15);
   return (
     <group ref={g} position={[t.x, 0, t.z]}>
       <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={size} color="#f4f6fb" anchorX="center" anchorY="middle" position={[0, 0, size > 0.55 ? -size * 0.3 : 0]} outlineWidth={size * 0.04} outlineColor="#0b0d12" fillOpacity={0.95}>
-        {t.st.s}
+        {disp(t.st.s)}
       </Text>
       {size > 0.55 && <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={size * 0.52} color="#e7ebf3" anchorX="center" anchorY="middle" position={[0, 0, size * 0.55]} fillOpacity={0.8}>
         {fmtPct(pct)}

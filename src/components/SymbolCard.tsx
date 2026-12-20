@@ -1,6 +1,6 @@
 import { Bell, Newspaper, Star } from 'lucide-react';
 import { useStore } from '../store';
-import { STOCK_BY_SYMBOL, SECTORS, nameOf } from '../data/universe';
+import { STOCK_BY_SYMBOL, ALL_SECTORS as SECTORS, disp, nameOf } from '../data/universe';
 import { ago, cap, px } from '../lib/format';
 import { signCss } from '../lib/color';
 import { Pill } from './Pill';
@@ -33,7 +33,7 @@ export function SymbolCard() {
     <section className="panel card">
       <div className="card-top">
         <div>
-          <div className="card-sym">{symbol}{q?.live === false || !q?.live ? null : <span className="tag live">live</span>}</div>
+          <div className="card-sym">{disp(symbol)}{symbol.endsWith('.KL') && <span className="muted code">{symbol.replace('.KL', '')}</span>}{q?.live === false || !q?.live ? null : <span className="tag live">live</span>}</div>
           <div className="card-name">{nameOf(symbol)}{sec ? <span className="muted"> · {sec.name}</span> : null}</div>
         </div>
         <div className="card-actions">
@@ -54,7 +54,7 @@ export function SymbolCard() {
       {why && <div className="card-why"><Newspaper size={13} style={{ flex: 'none', marginTop: 2, color: '#ffb547' }} /><div>{why.url ? <a href={why.url} target="_blank" rel="noopener noreferrer">{why.title}</a> : why.title}<small>{why.src} · {ago(why.t)}</small></div></div>}
       <div className="facts">
         <div><small>Prev close</small><b className="num">{q ? px(q.prev) : '—'}</b></div>
-        <div><small>Mkt cap</small><b className="num">{cap(q?.cap ?? st?.cap)}</b></div>
+        <div><small>Mkt cap</small><b className="num">{cap(q?.cap ?? st?.cap, q?.cur ?? (symbol.endsWith('.KL') ? 'MYR' : 'USD'))}</b></div>
         {q?.earn && q.earn > Date.now() - 86400_000
           ? <div title="Next earnings (Yahoo; can be off by a couple of days)"><small>Earnings</small><b className="num">{new Date(q.earn).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</b></div>
           : <div><small>Change</small><b className="num" style={{ color: signCss(q?.pct ?? 0, cb) }}>{q ? px(q.price - q.prev) : '—'}</b></div>}

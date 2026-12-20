@@ -1,7 +1,7 @@
 // The command bar brain: Bloomberg-style codes ("NVDA GP", "HMAP", "YC") and plain-English shortcuts
 // ("show me banks", "alert btc above 100000", "compare aapl msft"). Runs locally, no model or key needed.
 import { useStore } from '../store';
-import { MACRO, MARKETS, SECTORS, STOCKS, nameOf } from '../data/universe';
+import { ALL_STOCKS, MACRO, MARKETS, SECTORS, STOCKS, fromLabel, nameOf } from '../data/universe';
 import type { Range } from './types';
 
 export type Action = { id: string; label: string; hint?: string; kind: 'symbol' | 'view' | 'filter' | 'alert' | 'watch' | 'misc'; run: () => void; sym?: string };
@@ -33,14 +33,15 @@ const THEMES: Record<string, string[]> = {
   pharma: ['LLY', 'JNJ', 'ABBV', 'MRK', 'PFE'], crypto: ['BTC-USD', 'ETH-USD'], defense: ['LMT', 'RTX', 'GE', 'BA'], retail: ['AMZN', 'WMT', 'COST', 'HD', 'TJX'],
 };
 const RANGES: Range[] = ['1D', '5D', '1M', '6M', '1Y', '5Y'];
-const KNOWN = [...STOCKS.map((s) => s.s), ...MACRO.map((m) => m.s), ...MARKETS.map((m) => m.s), ...SECTORS.map((s) => s.etf)];
+const KNOWN = [...ALL_STOCKS.map((s) => s.s), ...MACRO.map((m) => m.s), ...MARKETS.map((m) => m.s), ...SECTORS.map((s) => s.etf)];
 const STOP = new Set(['SHOW', 'ME', 'THE', 'OPEN', 'CHART', 'GP', 'HOW', 'IS', 'ARE', 'DOING', 'TODAY', 'STOCKS', 'STOCK', 'PLEASE', 'GO', '<GO>', 'A', 'OF', 'FOR', 'ON', 'IN', 'AND']);
 
 export function resolveSymbol(tok: string): string | null {
   const t = tok.toUpperCase().replace(/[,]/g, '');
   if (ALIASES[t]) return ALIASES[t];
   if (KNOWN.includes(t)) return t;
-  return null;
+  if (KNOWN.includes(t + '.KL')) return t + '.KL';
+  return fromLabel(t) ?? null;
 }
 const looksLikeTicker = (t: string) => /^[A-Z][A-Z0-9.\-=^]{0,9}$/.test(t) && !STOP.has(t);
 
@@ -135,6 +136,8 @@ export function parse(input: string): Action[] {
   if (/\b(n|news|headlines?|top)\b/.test(lower)) out.push({ id: 'news', kind: 'misc', label: 'Focus the news feed', hint: 'N', run: () => window.dispatchEvent(new Event('mb:focus-news')) });
   if (/\b(eco|calendar|fomc|fed|cpi|nfp|payrolls|events?)\b/.test(lower)) out.push({ id: 'eco', kind: 'misc', label: 'Economic calendar', hint: 'ECO', run: () => window.dispatchEvent(new Event('mb:focus-calendar')) });
   if (/\b(3d|three ?d|city)\b/.test(lower)) out.push({ id: '3d', kind: 'view', label: 'Market map in 3D', hint: '3D', run: () => { st.setView('map'); st.set({ map3d: true }); } });
+  if (/\b(malaysia|malaysian|bursa|klci|klse|my stocks|my market)\b/.test(lower)) out.push({ id: 'u-my', kind: 'view', label: 'Map: Bursa Malaysia large caps', hint: 'MY', run: () => { st.setView('map'); st.set({ universe: 'my' }); } });
+  if (/\b(us stocks|s&p|sp500|spx|wall street|us market|america)\b/.test(lower)) out.push({ id: 'u-us', kind: 'view', label: 'Map: US large caps', hint: 'US', run: () => { st.setView('map'); st.set({ universe: 'us' }); } });
   if (/\b(brief|since|morning|catch ?up|what changed)\b/.test(lower)) out.push({ id: 'brief', kind: 'misc', label: 'What changed since you last looked', hint: 'BRIEF', run: () => st.set({ briefOpen: true }) });
   if (/\b(tour|fly ?over|cinematic|demo)\b/.test(lower)) out.push({ id: 'tour', kind: 'view', label: 'Cinematic tour of this view in 3D', hint: 'TOUR', run: () => { (window as any).__mbTourPending = true; if (st.view === 'map') st.set({ map3d: true }); window.dispatchEvent(new Event('mb:tour')); } });
   if (/\b(flat|2d|treemap)\b/.test(lower)) out.push({ id: '2d', kind: 'view', label: 'Flat market map', hint: '2D', run: () => { st.setView('map'); st.set({ map3d: false }); } });
@@ -150,7 +153,7 @@ export function parse(input: string): Action[] {
   }
   if (lower.length >= 2) {
     const pool = [
-      ...STOCKS.map((s) => ({ s: s.s, n: s.n })),
+      ...ALL_STOCKS.map((s) => ({ s: s.s, n: s.n })),
       ...MACRO.map((m) => ({ s: m.s, n: m.label })),
       ...MARKETS.map((m) => ({ s: m.s, n: `${m.n} ${m.city}` })),
     ];

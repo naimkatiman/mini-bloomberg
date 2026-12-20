@@ -402,6 +402,11 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
 .brief footer button { background: var(--amber); color: #1a1205; font-weight: 600; padding: 5px 12px; border-radius: 8px; font-size: 12px; }
 @media (max-width: 640px) { .brief { left: 8px; right: 8px; top: 8px; width: auto; } }
 
+/* ---------- market switch ---------- */
+.uni { display: inline-flex; padding: 2px; border-radius: 9px; background: #0c0f15; border: 1px solid var(--line-2); gap: 2px; margin: 0 2px; }
+.dock .uni button, .uni button { padding: 6px 9px; min-width: 0; border-radius: 7px; font: 600 11px var(--mono); color: var(--muted); }
+.uni button.on { background: #2a2214; color: var(--amber); }
+
 /* ---------- holdings ---------- */
 .up { color: var(--up); } .down { color: var(--down); }
 .book { margin: 0 14px 6px; padding: 8px 10px; border-radius: 10px; background: #0f131c; border: 1px solid var(--line); }
