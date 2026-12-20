@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Coffee, X, Bell, CalendarClock, Sparkles } from 'lucide-react';
 import { useStore } from '../store';
 import { GAP_MS, movesSince, readSeen, writeSeen, type Seen } from '../lib/brief';
-import { MARKETS, STARTERS, disp } from '../data/universe';
+import { MARKETS, STARTERS, disp, nameOf } from '../data/universe';
 import { parse } from '../lib/command';
 import { isOpen, nextOpen, fmtLocal } from '../lib/sessions';
 import { countdown, px } from '../lib/format';
 import { Pill } from './Pill';
 import { curOf, money } from '../lib/pnl';
+import { whyMoved } from '../lib/why';
 
 const when = (t: number) => new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
@@ -21,6 +22,7 @@ export function Brief() {
   const open = useStore((s) => s.briefOpen);
   const set = useStore((s) => s.set);
   const holdings = useStore((s) => s.holdings);
+  const news = useStore((s) => s.news);
   const setSymbol = useStore((s) => s.setSymbol);
   const [seen] = useState<Seen | null>(() => readSeen());
   const decided = useRef(false);
@@ -71,6 +73,7 @@ export function Brief() {
           {moves.map((m) => (
             <li key={m.s} onClick={() => { setSymbol(m.s); close(); }}>
               <b>{disp(m.s)}</b><span className="muted">{px(m.from)} → {px(m.to)}</span><Pill v={m.pct} size="sm" />
+              {Math.abs(m.pct) >= 1 && (() => { const w = whyMoved(m.s, news, nameOf); return w ? <small className="brief-why">{w.title}</small> : null; })()}
             </li>
           ))}
         </ul>

@@ -4,11 +4,10 @@ import { useStore } from '../store';
 import { ago } from '../lib/format';
 import { palette } from '../lib/color';
 import { nameOf } from '../data/universe';
+import { isBait } from '../lib/why';
 import type { NewsItem } from '../lib/types';
 
 const TABS = ['Mine', 'All', 'Symbol', 'Macro', 'Alerts'] as const;
-// Headlines written to be clicked, not read: listicles, price-target fantasies, 'millionaire' bait.
-const BAIT = /\b(\d+ (no[- ]brainer|top|best|great|unstoppable|magnificent|dividend|growth|cheap|beaten[- ]down)\b.*\bstocks?|stocks? to (buy|own|hold)|millionaire|I expect when|could make you|forever|motley fool|should you buy|is it too late|turns? \$\d)/i;
 const ICON = { news: Newspaper, macro: Landmark, filing: Landmark, signal: Zap, alert: BellRing };
 
 export function News() {
@@ -37,7 +36,7 @@ export function News() {
     const names = [...mine].map((x) => nameOf(x).split(/[ .,]/)[0]).filter((n) => n.length >= 4 && !/^(the|bank|group|corp)$/i.test(n));
     const byName = names.length ? new RegExp(`\\b(${names.map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'i') : null;
     const f = (n: NewsItem) => tab === 'Mine' ? (universe === 'my' && n.region === 'MY') || n.kind === 'alert' || n.kind === 'signal' || n.kind === 'macro' || n.syms.some((x) => mine.has(x)) || !!byName?.test(n.title) : tab === 'All' ? true : tab === 'Symbol' ? n.syms.includes(symbol) : tab === 'Macro' ? n.kind === 'macro' : n.kind === 'alert';
-    return news.filter((n) => !BAIT.test(n.title)).filter(f).slice(0, 40);
+    return news.filter((n) => !isBait(n.title)).filter(f).slice(0, 40);
   }, [news, tab, symbol, wl, holdings, universe]);
   const toneColor = (n: NewsItem) => (n.tone === 'pos' ? pal.up : n.tone === 'neg' ? pal.down : '#8a93a6');
   const pending = alerts.filter((a) => !a.fired);

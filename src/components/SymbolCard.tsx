@@ -2,6 +2,7 @@ import { Bell, Newspaper, Star } from 'lucide-react';
 import { useStore } from '../store';
 import { MARKETS, STOCK_BY_SYMBOL, ALL_SECTORS as SECTORS, disp, nameOf } from '../data/universe';
 import { isOpen } from '../lib/sessions';
+import { whyMoved } from '../lib/why';
 import { ago, cap, px } from '../lib/format';
 import { signCss } from '../lib/color';
 import { Pill } from './Pill';
@@ -19,7 +20,8 @@ export function SymbolCard() {
   const toast = useStore((s) => s.toast);
   const allAlerts = useStore((s) => s.alerts);
   const alerts = allAlerts.filter((a) => a.s === symbol && !a.fired);
-  const why = useStore((s) => s.news.find((n) => n.syms.includes(s.symbol) && n.kind !== 'alert'));
+  const news = useStore((s) => s.news);
+  const why = whyMoved(symbol, news, nameOf) ?? news.find((n) => n.syms.includes(symbol) && n.kind !== 'alert');
   const st = STOCK_BY_SYMBOL.get(symbol);
   const sec = st && SECTORS.find((x) => x.id === st.sec);
   const hi = q ? Math.max(q.price, ...q.spark) : 0, lo = q ? Math.min(q.price, ...q.spark) : 0;

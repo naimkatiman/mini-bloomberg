@@ -73,7 +73,10 @@ export async function briefText(sources) {
   const moves = wl.map((s) => data[s]).filter(Boolean).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 5);
   const label = (q) => (q.s.endsWith('.KL') && q.name ? q.name.toUpperCase() : q.s.replace('-USD', '').replace('=F', '').replace('=X', ''));
   const money = (q) => `${q.cur === 'MYR' || q.s.endsWith('.KL') ? 'RM' : ''}${fmt(q.price)}`;
-  const lines = moves.map((q) => `${label(q)} ${money(q)} ${pct(q.pct)}`);
+  let heads = [];
+  try { heads = (await sources.news({ symbols: moves.map((q) => q.s).join(',') })).data; } catch { /* news optional */ }
+  const why = (q) => { const n = (q.name || '').split(/[ .,]/)[0]; const re = n.length >= 4 ? new RegExp(`\\b${n.replace(/[^\w]/g, '')}\\b`, 'i') : null; return heads.find((h) => h.syms.includes(q.s) || re?.test(h.title))?.title; };
+  const lines = moves.flatMap((q) => { const w = Math.abs(q.pct) >= 1 ? why(q) : null; return [`${label(q)} ${money(q)} ${pct(q.pct)}`, ...(w ? [`  ${w.slice(0, 110)}`] : [])]; });
   try {
     const cal = await sources.calendar();
     const next = cal.data.filter((e) => e.t > Date.now()).sort((a, b) => a.t - b.t)[0];
