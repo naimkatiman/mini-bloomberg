@@ -1,0 +1,39 @@
+// Calls every live data source the way the app does and reports what actually works.
+// Run it anywhere with internet: `npm run live-check`. CI runs it daily so a broken source shows up fast.
+import fs from 'node:fs';
+import { sources } from '../server/sources.mjs';
+
+const checks = [
+  ['Quotes: US stocks', () => sources.quotes({ symbols: 'SPY,AAPL,NVDA,MSFT,JPM' }), (r) => Object.keys(r.data).filter((k) => k !== 'BTC-USD' && k !== 'ETH-USD').length >= 4 && !r.src.startsWith('fallback'), (r) => `${Object.keys(r.data).length} symbols · SPY ${r.data.SPY?.price ?? '–'}`],
+  ['Quotes: FX, rates, futures', () => sources.quotes({ symbols: 'EURUSD=X,MYR=X,^TNX,GC=F,CL=F,^VIX' }), (r) => Object.keys(r.data).length >= 4, (r) => `${Object.keys(r.data).length} of 6`],
+  ['Quotes: Bursa Malaysia', () => sources.quotes({ symbols: '^KLSE,1155.KL,1295.KL,5347.KL' }), (r) => Object.keys(r.data).length >= 3, (r) => `${Object.keys(r.data).length} of 4 · KLCI ${r.data['^KLSE']?.price ?? '–'}`],
+  ['Crypto (Binance)', () => sources.quotes({ symbols: 'BTC-USD' }), (r) => !!r.data['BTC-USD'], (r) => `BTC ${Math.round(r.data['BTC-USD']?.price ?? 0)}`],
+  ['Sparklines (intraday)', () => sources.quotes({ symbols: 'AAPL', spark: 'AAPL' }), (r) => (r.data.AAPL?.spark?.length ?? 0) > 3, (r) => `${r.data.AAPL?.spark?.length ?? 0} points`],
+  ['Chart history', () => sources.history({ symbol: 'NVDA', range: '6M' }), (r) => r.data.length > 100, (r) => `${r.data.length} candles`],
+  ['News wire', () => sources.news({ symbols: 'AAPL' }), (r) => r.data.length >= 5, (r) => `${r.data.length} headlines from ${[...new Set(r.data.map((x) => x.src))].length} feeds`],
+  ['Macro calendar', () => sources.calendar(), (r) => r.data.length >= 1, (r) => `${r.data.length} events`],
+  ['Yield curve', () => sources.yields(), (r) => r.data.dates.length >= 20, (r) => `${r.data.dates.length} days, latest ${r.data.dates.at(-1)}`],
+];
+
+const rows = [];
+let failed = 0;
+for (const [name, run, pass, info] of checks) {
+  const t0 = Date.now();
+  try {
+    const r = await run();
+    const ok = pass(r);
+    if (!ok) failed++;
+    rows.push([ok ? 'PASS' : 'FAIL', name, info(r), r.src, Date.now() - t0]);
+  } catch (e) {
+    failed++;
+    rows.push(['FAIL', name, String(e.message || e).slice(0, 80), '–', Date.now() - t0]);
+  }
+}
+for (const r of rows) console.log(`${r[0]}  ${r[1].padEnd(28)} ${r[2]}  (${r[3]}, ${r[4]} ms)`);
+console.log(`\n${rows.length - failed}/${rows.length} live sources working`);
+if (process.env.GITHUB_STEP_SUMMARY) {
+  const md = ['| | Source | Result | From | Time |', '|---|---|---|---|---|', ...rows.map((r) => `| ${r[0] === 'PASS' ? '✅' : '❌'} | ${r[1]} | ${r[2]} | ${r[3]} | ${r[4]} ms |`), '', `**${rows.length - failed}/${rows.length} live sources working**`].join('\n');
+  fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + '\n');
+}
+fs.writeFileSync('live-check.json', JSON.stringify({ at: new Date().toISOString(), rows }, null, 1));
+process.exit(failed ? 1 : 0);

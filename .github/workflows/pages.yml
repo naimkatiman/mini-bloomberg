@@ -18,6 +18,8 @@ jobs:
         with: { path: dist }
   deploy:
     needs: build
+    # Pages needs a public repo (or a paid plan) and Pages turned on: Settings > Pages > Source: GitHub Actions.
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:

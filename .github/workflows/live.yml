@@ -1,0 +1,20 @@
+# Checks once a day that every free data source still answers. A red run means a source changed.
+name: Live data check
+on:
+  schedule: [{ cron: '0 13 * * 1-5' }]   # 13:00 UTC on weekdays, before the US open
+  workflow_dispatch:
+  push: { branches: [main], paths: ['server/**', 'scripts/live-check.mjs'] }
+permissions: { contents: read }
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=dev --ignore-scripts
+      - run: node scripts/live-check.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: live-check, path: live-check.json }
