@@ -22,7 +22,8 @@ export function nextOpen(markets: Market[], from = new Date()): { m: Market; t: 
   }
   return best;
 }
-export const fmtLocal = (t: Date) => t.toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+// A weekday is enough this week; further out, say the date so 'Fri' isn't read as this Friday.
+export const fmtLocal = (t: Date) => t.toLocaleString('en-GB', t.getTime() - Date.now() > 6 * 86400_000 ? { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** Minutes the given time zone is ahead of UTC at instant d. */
 export function tzOffset(tz: string, d = new Date()) {

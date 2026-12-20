@@ -3,8 +3,7 @@ import { BellRing, Landmark, Newspaper, Zap } from 'lucide-react';
 import { useStore } from '../store';
 import { ago } from '../lib/format';
 import { palette } from '../lib/color';
-import { MARKETS, nameOf } from '../data/universe';
-import { isOpen } from '../lib/sessions';
+import { nameOf } from '../data/universe';
 import type { NewsItem } from '../lib/types';
 
 const TABS = ['Mine', 'All', 'Symbol', 'Macro', 'Alerts'] as const;
@@ -31,7 +30,6 @@ export function News() {
     window.addEventListener('mb:focus-news', f); return () => window.removeEventListener('mb:focus-news', f);
   }, []);
   const pal = palette(cb);
-  const usClosed = !isOpen(MARKETS[0]);
   const items = useMemo(() => {
     const mine = new Set([...wl, ...Object.keys(holdings)]);
     // Also match by company name ("Nvidia", "Maybank"), since most headlines don't print the ticker.
@@ -48,7 +46,7 @@ export function News() {
         <h2>Wire</h2>
         <div className="seg">{TABS.map((t) => <button key={t} className={t === tab ? 'on' : ''} onClick={() => setTab(t)}>{t === 'Symbol' ? symbol.replace('-USD', '') : t}</button>)}</div>
       </div>
-      {src && !src.live && <div className="wire-banner"><Zap size={12} />Offline: auto summaries of the {usClosed ? 'last close' : 'session'}. Live headlines load when you run it locally.</div>}
+      {src && !src.live && <div className="wire-banner"><Zap size={12} />Sample headlines written from the demo prices. Real headlines appear when you run it on your computer.</div>}
       {tab === 'Alerts' && pending.length > 0 && (
         <ul className="alert-list">
           {pending.map((a) => <li key={a.id}><BellRing size={12} /> <b>{a.s}</b> {a.op === '>' ? 'above' : 'below'} <span className="num">{a.px.toLocaleString()}</span><button onClick={() => removeAlert(a.id)} aria-label="Delete alert">×</button></li>)}

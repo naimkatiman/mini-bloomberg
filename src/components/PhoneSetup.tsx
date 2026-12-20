@@ -61,7 +61,7 @@ export function PhoneSetup() {
               </ol>
             </div>
           ) : <p>Telegram is already set up, so the brief goes there.</p>}
-          <p className="muted">Brief every day at {setup.brief}, while this app is running. Anyone who knows the topic name can read it, so keep it to yourself.</p>
+          <p className="muted">Brief every day at {setup.brief}, while this app is running. The topic name works like a password, so keep it to yourself.</p>
           <button className="primary" disabled={busy} onClick={test}>{busy ? 'Sending…' : 'Send a test'}</button>
         </>)}
         {msg && <p className="phone-msg">{msg}</p>}

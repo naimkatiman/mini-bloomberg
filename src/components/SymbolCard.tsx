@@ -1,6 +1,7 @@
 import { Bell, Newspaper, Star } from 'lucide-react';
 import { useStore } from '../store';
-import { STOCK_BY_SYMBOL, ALL_SECTORS as SECTORS, disp, nameOf } from '../data/universe';
+import { MARKETS, STOCK_BY_SYMBOL, ALL_SECTORS as SECTORS, disp, nameOf } from '../data/universe';
+import { isOpen } from '../lib/sessions';
 import { ago, cap, px } from '../lib/format';
 import { signCss } from '../lib/color';
 import { Pill } from './Pill';
@@ -33,7 +34,7 @@ export function SymbolCard() {
     <section className="panel card">
       <div className="card-top">
         <div>
-          <div className="card-sym">{disp(symbol)}{symbol.endsWith('.KL') && <span className="muted code">{symbol.replace('.KL', '')}</span>}{q?.live === false || !q?.live ? null : <span className="tag live">live</span>}</div>
+          <div className="card-sym">{disp(symbol)}{symbol.endsWith('.KL') && <span className="muted code">{symbol.replace('.KL', '')}</span>}{q?.live && (symbol.endsWith('-USD') || isOpen(symbol.endsWith('.KL') ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0])) ? <span className="tag live">live</span> : null}</div>
           <div className="card-name">{nameOf(symbol)}{sec ? <span className="muted"> · {sec.name}</span> : null}</div>
         </div>
         <div className="card-actions">

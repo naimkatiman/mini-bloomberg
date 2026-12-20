@@ -1,0 +1,17 @@
+# Manual: check RSS feeds from GitHub's servers before adding them as news sources.
+name: Feed probe
+on:
+  workflow_dispatch:
+    inputs:
+      urls: { description: 'Space-separated feed URLs', required: true }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/probe-feeds.mjs $URLS
+        env: { URLS: '${{ inputs.urls }}' }
