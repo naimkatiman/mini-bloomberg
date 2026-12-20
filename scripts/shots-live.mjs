@@ -15,7 +15,7 @@ for (const [name, hash] of shots) {
   const page = await browser.newPage();
   await page.evaluateOnNewDocument(() => { try { localStorage.setItem('mb:tip', '1'); } catch { /* */ } });
   await page.goto(`${base}/${hash}`, { waitUntil: 'networkidle2', timeout: 90000 });
-  await page.waitForFunction(() => document.querySelector('.live')?.textContent?.includes('LIVE'), { timeout: 60000 }).catch(() => log.push(`${name}: never went live`));
+  await page.waitForFunction(() => { const t = document.querySelector('.live')?.textContent ?? ''; return t && !t.includes('DEMO'); }, { timeout: 60000 }).catch(() => log.push(`${name}: never went live`));
   await new Promise((r) => setTimeout(r, hash.includes('3d') || hash.includes('curve') || hash.includes('globe') ? 9000 : 3000));
   await page.screenshot({ path: `${out}/${name}.png` });
   log.push(`${name}: ${await page.evaluate(() => document.querySelector('.live')?.textContent)}`);
