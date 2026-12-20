@@ -13,7 +13,7 @@ const checks = [
   ['Sparklines (intraday)', () => sources.quotes({ symbols: 'AAPL', spark: 'AAPL' }), (r) => (r.data.AAPL?.spark?.length ?? 0) > 3, (r) => `${r.data.AAPL?.spark?.length ?? 0} points`],
   ['Chart history', () => sources.history({ symbol: 'NVDA', range: '6M' }), (r) => r.data.length > 100, (r) => `${r.data.length} candles`],
   ['News wire', () => sources.news({ symbols: 'AAPL' }), (r) => r.data.length >= 5, (r) => `${r.data.length} headlines from ${[...new Set(r.data.map((x) => x.src))].length} feeds`],
-  ['Macro calendar', () => sources.calendar(), (r) => r.data.length >= 1, (r) => `${r.data.length} events`],
+  ['Macro calendar', () => sources.calendar(), (r) => r.data.length >= 1, (r) => `${r.data.length} events (${r.data.filter((e) => e.country === 'MY').length} Malaysian; next MY: ${r.data.filter((e) => e.country === 'MY' && e.src !== 'bnm.gov.my').slice(0, 2).map((e) => `${e.title} ${new Date(e.t).toISOString().slice(0, 16)}Z`).join(' | ') || 'none'})`],
   ['Yield curve', () => sources.yields(), (r) => r.data.dates.length >= 20, (r) => `${r.data.dates.length} days, latest ${r.data.dates.at(-1)}`],
 ];
 

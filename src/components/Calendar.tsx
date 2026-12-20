@@ -11,6 +11,7 @@ export function Calendar() {
   const watch = useStore((s) => s.watchlist);
   const holdings = useStore((s) => s.holdings);
   const setSymbol = useStore((s) => s.setSymbol);
+  const universe = useStore((s) => s.universe);
   const src = useStore((s) => s.sources.calendar);
   const [, tick] = useState(0);
   const ref = useRef<HTMLElement>(null);
@@ -27,7 +28,9 @@ export function Calendar() {
     if (q.earn && q.earn > now - 3600_000 && q.earn < soonest) mine.push({ id: `e-${s}`, t: q.earn, title: `${disp(s)} earnings`, country: 'EARN', impact: holdings[s] ? 3 : 2, src: 'Yahoo', sym: s });
     if (holdings[s] && q.div && q.div > now && q.div < soonest) mine.push({ id: `d-${s}`, t: q.div, title: `${disp(s)} dividend paid`, country: 'DIV', impact: 2, src: 'Yahoo', sym: s });
   }
-  const next = [...events, ...mine].filter((e) => e.t > now - 3600_000).sort((a, b) => a.t - b.t).slice(0, 5);
+  const home = universe === 'my' ? 'MY' : 'US';
+  const local = events.filter((e) => e.country === home);
+  const next = [...(local.length ? local : events), ...mine].filter((e) => e.t > now - 3600_000).sort((a, b) => a.t - b.t).slice(0, 5);
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return (
     <section className="panel cal" ref={ref}>

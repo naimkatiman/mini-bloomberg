@@ -409,6 +409,7 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
 
 /* ---------- your own dates in the calendar ---------- */
 .event.mine { cursor: pointer; }
+.flag.f-my { background: #10213a; color: #ffd166; }
 .flag.f-earn { background: #2a2214; color: var(--amber); border-color: #4a3a1c; }
 .flag.f-div { background: #0f2a22; color: var(--up); border-color: #1d4a3b; }
 

@@ -198,7 +198,7 @@ async function news({ symbols = '' }) {
 }
 
 // ---------- calendar (BLS + BEA official ICS) ----------
-function parseIcs(text, src) {
+function parseIcs(text, src, country = 'US') {
   const out = [];
   for (const block of text.split('BEGIN:VEVENT').slice(1)) {
     const field = (k) => { const m = block.match(new RegExp(`^${k}[^:\\n]*:(.*(?:\\r?\\n[ \\t].*)*)`, 'm')); return m ? m[1].replace(/\r?\n[ \t]/g, '').trim() : ''; };
@@ -207,20 +207,29 @@ function parseIcs(text, src) {
     const m = dt.match(/(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/);
     if (!m || !title) continue;
     let t = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 13), +(m[5] || 30));
-    if (!dt.endsWith('Z') && (tzid?.includes('New_York') || tzid?.includes('Eastern') || !tzid)) t += (+m[2] >= 3 && +m[2] <= 10 ? 4 : 5) * 3600_000;
-    const impact = /employment situation|consumer price|gross domestic|personal income|fomc/i.test(title) ? 3 : /producer price|job openings|retail|employment cost|trade/i.test(title) ? 2 : 1;
+    if (country === 'MY') { if (!dt.endsWith('Z')) t -= 8 * 3600_000; } // DOSM publishes in Malaysia time (UTC+8)
+    else if (!dt.endsWith('Z') && (tzid?.includes('New_York') || tzid?.includes('Eastern') || !tzid)) t += (+m[2] >= 3 && +m[2] <= 10 ? 4 : 5) * 3600_000;
+    const impact = country === 'MY'
+      ? (/consumer price|gross domestic|^gdp|external trade|industrial production/i.test(title) ? 3 : /producer price|labour force|wholesale|retail|manufacturing/i.test(title) ? 2 : 1)
+      : /employment situation|consumer price|gross domestic|personal income|fomc/i.test(title) ? 3 : /producer price|job openings|retail|employment cost|trade/i.test(title) ? 2 : 1;
     const short = title.replace(/^The /, '').replace('Employment Situation', 'Nonfarm payrolls (Employment Situation)').replace('Consumer Price Index', 'CPI');
-    out.push({ id: `${src}:${dt}:${title}`, t, title: short, country: 'US', impact, src });
+    out.push({ id: `${src}:${dt}:${title}`, t, title: country === 'MY' ? `${short.replace(/:.*$/, '')}${/:/.test(short) ? ` (${short.split(':').pop().trim()})` : ''}` : short, country, impact, src });
   }
   return out;
 }
+// Bank Negara rate decisions (3pm Malaysia time). Only dates BNM has named; add the rest when it publishes the 2027 schedule.
+const BNM_MPC = [['2027-01-21', 'BNM rate decision (OPR)']].map(([d, title]) => ({ id: `bnm:${d}`, t: Date.parse(`${d}T07:00:00Z`), title, country: 'MY', impact: 3, src: 'bnm.gov.my' }));
+
 async function calendar() {
   const now = Date.now(), horizon = now + 75 * 86400_000;
-  const feeds = [['https://www.bls.gov/schedule/news_release/bls.ics', 'bls.gov'], ['https://www.bea.gov/news/schedule/ics', 'bea.gov']];
-  const settled = await Promise.allSettled(feeds.map(([u, s]) => cached(`ics:${u}`, 6 * 3600_000, async () => parseIcs(await get(u, { headers: { accept: 'text/calendar' } }), s))));
+  // US: BLS and BEA. Malaysia: DOSM's advance release calendar (OpenDOSM, CC BY 4.0).
+  const feeds = [['https://www.bls.gov/schedule/news_release/bls.ics', 'bls.gov', 'US'], ['https://www.bea.gov/news/schedule/ics', 'bea.gov', 'US'], ['https://storage.dosm.gov.my/meta/arc_en.ics', 'dosm.gov.my', 'MY']];
+  const settled = await Promise.allSettled(feeds.map(([u, s, c]) => cached(`ics:${u}`, 6 * 3600_000, async () => parseIcs(await get(u, { headers: { accept: 'text/calendar' } }), s, c))));
   const data = settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])).filter((e) => e.t > now - 3600_000 && e.t < horizon && e.impact >= 2);
   if (!data.length) throw new Error('calendar feeds unreachable');
-  return { src: 'BLS + BEA release calendars', data };
+  for (const e of BNM_MPC) if (e.t > now && e.t < horizon) data.push(e);
+  data.sort((a, b) => a.t - b.t);
+  return { src: `BLS + BEA${settled[2].status === 'fulfilled' ? ' + DOSM' : ''} release calendars`, data };
 }
 
 // ---------- US Treasury par yield curve ----------
