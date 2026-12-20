@@ -1,6 +1,7 @@
 <p align="center"><img src="public/logo.svg" width="64" alt="" /></p>
 <h1 align="center">Mini Bloomberg</h1>
 <p align="center"><b>A 3D-first market terminal you can run in one command. Free, open source, no API keys.</b></p>
+<p align="center"><a href="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/live.yml"><img src="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/live.yml/badge.svg" alt="Live data check" /></a> <a href="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/ci.yml"><img src="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/ci.yml/badge.svg" alt="CI" /></a></p>
 
 <p align="center"><img src="docs/media/hero.webp" alt="Typing show me banks highlights the banks, then typing tour turns the market map into a 3D city and flies the camera over it" width="100%" /></p>
 <p align="center"><sub>Type <code>show me banks</code>, then <code>tour</code>. Recorded on the built-in demo data; run it locally for live prices.</sub></p>
@@ -27,13 +28,21 @@ That's it. Node 20+ only. No accounts, no keys, no database. If a data source is
 | <img src="docs/screenshots/globe.png" alt="World markets globe" /> | **World `WEI`**<br>20 exchanges on a dotted globe with a real day/night line. Open sessions pulse, towers show the last move, and a 48-hour strip shows who trades now and who opens next. |
 | <img src="docs/screenshots/command.png" alt="Command bar" /> | **Just type**<br>Bloomberg-style codes or plain English, no AI key needed: `NVDA`, `show me banks`, `top losers`, `compare aapl msft`, `alert btc above 100k`, `who's open now`. |
 
+## Built for every day
+
+- **Since you last looked.** Open it in the morning and the first thing you see is what changed while you were away: your biggest watchlist moves, alerts that fired, how your holdings did, and when the US opens next. Type `brief` to see it again.
+- **Your own numbers.** Type `hold 25 aapl at 190` and the watchlist shows today's and total profit and loss, with ringgit and dollars kept apart. Holdings stay in your browser and never leave your machine.
+- **Bursa Malaysia built in.** Press **MY** on the map (or type `malaysia`) for the 39 biggest Bursa names, Maybank to Inari, shown by their board names.
+- **Install it like an app.** Your browser's Install button puts it in your dock or home screen. Offline, it opens on the last prices you saw, marked **SAVED**, instead of a blank page.
+- **Data you can trust to be there.** A [daily check](.github/workflows/live.yml) calls every free source from GitHub's servers before the US open, so a source that changes shows up as a red badge here, not as a broken terminal. Run it yourself with `npm run live-check`.
+
 Plus a live watchlist with sparklines, candlestick charts with volume and comparison overlays, a news wire (Fed, ECB, CNBC, MarketWatch, Yahoo per ticker, optional SEC filings), a macro calendar with countdowns (BLS, BEA, FOMC), price alerts with desktop notifications, a colour-blind palette, a market pulse (breadth and top movers), and a phone layout with a flat treemap.
 
 <p align="center"><img src="docs/screenshots/mobile.png" alt="Phone layout" width="280" /></p>
 
 ### Keys
 
-`/` or `⌘K` command bar · `tour` cinematic fly-over · `3d` / `flat` switch the map · any letter starts typing · `↑ ↓` walk the watchlist · `Esc` reset view · `?` all shortcuts · drag to orbit, scroll to zoom.
+`/` or `⌘K` command bar · `brief` what changed · `tour` cinematic fly-over · `malaysia` / `us` switch markets · `3d` / `flat` switch the map · any letter starts typing · `↑ ↓` walk the watchlist · `Esc` reset view · `?` all shortcuts · drag to orbit, scroll to zoom.
 
 ## Where the data comes from
 
