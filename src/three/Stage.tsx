@@ -10,7 +10,7 @@ import { WorldGlobe } from './WorldGlobe';
 import type { View } from '../lib/types';
 
 const SHOTS: Record<View, [number, number, number, number, number, number]> = {
-  map: [0, 54, 21, 0, 0, 1.2],
+  map: [0, 62, 21, 0, 0, -0.2], // aimed a little behind centre so the back row clears the view switcher
   curve: [-15, 21, 51, 0.8, 4, 0],
   globe: [-6, 0, 53, -6, -0.6, 0],
 };
@@ -18,7 +18,7 @@ const SHOTS: Record<View, [number, number, number, number, number, number]> = {
 type Shot = [number, number, number, number, number, number];
 const TOUR_SEG = 2.2;
 const TOURS: Record<View, Shot[]> = {
-  map: [[0, 54, 21, 0, 0, 1.2], [-30, 20, 30, -2, 0, 0], [-8, 11, 24, 2, 0, -2], [24, 15, 20, 2, 0, -3], [0, 54, 21, 0, 0, 1.2]],
+  map: [[0, 62, 21, 0, 0, -0.2], [-30, 20, 30, -2, 0, 0], [-8, 11, 24, 2, 0, -2], [24, 15, 20, 2, 0, -3], [0, 62, 21, 0, 0, -0.2]],
   curve: [[-15, 21, 51, 0.8, 4, 0], [-34, 10, 22, 0, 3, 0], [20, 14, 38, 0, 3, 0], [-15, 21, 51, 0.8, 4, 0]],
   globe: [[-6, 0, 53, -6, -0.6, 0], [30, 18, 40, 0, 0, 0], [-40, -10, 30, 0, 0, 0], [-6, 0, 53, -6, -0.6, 0]],
 };
