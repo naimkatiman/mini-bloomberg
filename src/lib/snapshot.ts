@@ -22,7 +22,7 @@ export function drawSnapshot(): HTMLCanvasElement {
 
   // Header: brand, what this is, breadth.
   const m = marketOf(u);
-  const when = isOpen(m) ? `Live · ${new Date().toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : lastCloseLabel(m);
+  const when = !st.sources.quotes?.live ? 'Demo data, not real prices' : isOpen(m) ? `Live · ${new Date().toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : lastCloseLabel(m);
   const rows = u.stocks.map((s) => q[s.s]).filter(Boolean);
   const up = rows.filter((x) => x.pct > 0).length, down = rows.filter((x) => x.pct < 0).length;
   g.fillStyle = '#ffb547'; [10, 16, 22].forEach((h, i) => { g.fillRect(SIDE + i * 8, 40 - h, 5, h); });
@@ -56,6 +56,14 @@ export function drawSnapshot(): HTMLCanvasElement {
       if (showPct) { g.font = `500 ${pfs}px ${MONO}`; g.globalAlpha = 0.88; g.fillText(`${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(2)}%`, t.x + t.w / 2, t.y + t.h / 2 + fs * 0.85); g.globalAlpha = 1; }
       g.textAlign = 'left';
     }
+  }
+
+  // Never let a demo picture pass for real prices once it's been shared.
+  if (!st.sources.quotes?.live) {
+    g.save(); g.translate(W / 2, (TOP + H - BOTTOM) / 2); g.rotate(-0.18);
+    g.font = `800 64px ${SANS}`; g.textAlign = 'center'; g.fillStyle = 'rgba(255,181,71,0.85)'; g.strokeStyle = 'rgba(6,7,10,0.9)'; g.lineWidth = 8;
+    g.strokeText('DEMO DATA · NOT REAL PRICES', 0, 20); g.fillText('DEMO DATA · NOT REAL PRICES', 0, 20);
+    g.restore(); g.textAlign = 'left';
   }
 
   // Footer: how to read it, and where it comes from.

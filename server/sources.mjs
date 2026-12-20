@@ -98,7 +98,7 @@ async function openbbQuotes(symbols) {
 async function quotes({ symbols = '', spark = '' }) {
   const list = [...new Set(symbols.split(',').map((s) => s.trim()).filter(Boolean))].slice(0, 300);
   const sparkList = spark.split(',').filter(Boolean).slice(0, 40);
-  let src = 'Yahoo Finance (unofficial, delayed)';
+  let src = 'Yahoo Finance (free, delayed)';
   let data = {};
   try { data = await cached(`q:${list.join(',')}`, 25_000, () => yahooQuotes(list)); } catch (e) { src = `fallback (${e.message})`; }
   if (Object.keys(data).length < list.length / 3 && process.env.OPENBB_API_URL) {
@@ -127,7 +127,7 @@ async function history({ symbol, range = '6M' }) {
     if (cfg.lastDay && rows.length) { const d = new Date(rows[rows.length - 1].date).toISOString().slice(0, 10); rows = rows.filter((q) => new Date(q.date).toISOString().slice(0, 10) === d); }
     return rows.map((q) => ({ time: Math.floor(new Date(q.date).getTime() / 1000), open: q.open, high: q.high, low: q.low, close: q.close, volume: q.volume || 0 }));
   });
-  return { src: 'Yahoo Finance (unofficial, delayed)', data };
+  return { src: 'Yahoo Finance (free, delayed)', data };
 }
 
 // ---------- news ----------

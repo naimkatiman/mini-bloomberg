@@ -21,7 +21,7 @@ export function SymbolCard() {
   const why = useStore((s) => s.news.find((n) => n.syms.includes(s.symbol) && n.kind !== 'alert'));
   const st = STOCK_BY_SYMBOL.get(symbol);
   const sec = st && SECTORS.find((x) => x.id === st.sec);
-  const hi = q ? Math.max(...q.spark) : 0, lo = q ? Math.min(...q.spark) : 0;
+  const hi = q ? Math.max(q.price, ...q.spark) : 0, lo = q ? Math.min(q.price, ...q.spark) : 0;
   const pos = q && hi > lo ? ((q.price - lo) / (hi - lo)) * 100 : 50;
   const quickAlert = () => {
     if (!q) return;
