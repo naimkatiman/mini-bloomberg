@@ -9,12 +9,20 @@
 ## Run it
 
 ```bash
+npx github:naimkatiman/mini-bloomberg
+```
+
+That downloads it, builds it once and opens it in your browser. You need [Node.js](https://nodejs.org) 20 or newer, nothing else.
+
+To work on the code instead:
+
+```bash
 git clone https://github.com/naimkatiman/mini-bloomberg && cd mini-bloomberg
 npm install
 npm run dev        # → http://127.0.0.1:5173
 ```
 
-That's it. Node 20+ only. No accounts, no keys, no database. If a data source is down or blocked, the terminal keeps working on clearly labelled demo data.
+No accounts, no keys, no database. If a data source is down or blocked, the terminal keeps working on clearly labelled demo data.
 
 `npm start` serves an optimised build · `docker build -t mb . && docker run -p 5173:5173 mb` · `npm run build:demo` makes a static demo for GitHub Pages.
 
