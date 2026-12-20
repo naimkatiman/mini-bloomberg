@@ -39,3 +39,9 @@ test('Yahoo quote rows map to percent change', () => {
 test('headline tone is neutral when mixed', () => {
   assert.equal(tone('Stocks rise then fall'), 'neu');
 });
+
+test('.env parsing: comments, quotes, export', async () => {
+  const { parseEnv } = await import('../server/env.mjs');
+  const e = parseEnv('# note\nNTFY_TOPIC=abc  # trailing\nexport BRIEF_AT="08:00"\nSEC_USER_AGENT=\'Jo jo@x.com\'\nbad line\n');
+  assert.deepEqual(e, { NTFY_TOPIC: 'abc', BRIEF_AT: '08:00', SEC_USER_AGENT: 'Jo jo@x.com' });
+});

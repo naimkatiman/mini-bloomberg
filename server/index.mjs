@@ -3,6 +3,7 @@
 // - Serves the app (Vite middleware in --dev, ./dist otherwise)
 // - Proxies free, no-key data sources with caching and polite rate limits
 // Every route answers { ok, src, data } or { ok:false, error }, and the app falls back to demo data.
+import './env.mjs'; // first, so every module sees your .env settings
 import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
