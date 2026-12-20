@@ -1,0 +1,18 @@
+# Manual: look up a list of symbols on Yahoo (used to check universe lists).
+name: Symbol lookup
+on:
+  workflow_dispatch:
+    inputs:
+      symbols: { description: 'Comma-separated symbols', required: true }
+permissions: { contents: read }
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=dev --ignore-scripts
+      - run: node scripts/check-symbols.mjs "$SYMS"
+        env: { SYMS: '${{ inputs.symbols }}' }
