@@ -43,7 +43,7 @@ export function SymbolCard() {
         </div>
       </div>
       <div className="card-px">
-        <span className="num big">{q ? px(q.price) : '—'}</span>
+        <span className="num big">{q && symbol.endsWith('.KL') && <small className="ccy">RM</small>}{q ? px(q.price) : '—'}</span>
         {q && <Pill v={q.pct} size="lg" />}
       </div>
       {q && <Spark data={q.spark} color={signCss(q.pct, cb)} w={300} h={46} />}

@@ -446,6 +446,9 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
 .linkish { color: var(--amber); font-size: 12px; padding: 0; background: none; }
 .linkish:hover { text-decoration: underline; }
 
+/* ---------- currency ---------- */
+.num.big .ccy { font-size: 0.45em; color: var(--muted); margin-right: 4px; vertical-align: 0.6em; }
+
 /* ---------- holdings ---------- */
 .up { color: var(--up); } .down { color: var(--down); }
 .book { margin: 0 14px 6px; padding: 8px 10px; border-radius: 10px; background: #0f131c; border: 1px solid var(--line); }
