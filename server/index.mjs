@@ -9,11 +9,13 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sources } from './sources.mjs';
+import { HOME } from './env.mjs';
+import { spawn } from 'node:child_process';
 import { briefText, channels, initNotify, send as push, startNotify, sync } from './notify.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEV = process.argv.includes('--dev');
-const PORT = Number(process.env.PORT || 5173);
+let PORT = Number(process.env.PORT || 5173);
 const HOST = process.env.HOST || '127.0.0.1';
 
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json', '.woff': 'font/woff', '.woff2': 'font/woff2', '.png': 'image/png', '.webp': 'image/webp', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json', '.mp4': 'video/mp4' };
@@ -71,7 +73,7 @@ if (DEV) {
   vite = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'spa' });
 }
 
-await initNotify(ROOT);
+await initNotify(HOME);
 startNotify(sources);
 
 const server = http.createServer(async (req, res) => {
@@ -81,10 +83,21 @@ const server = http.createServer(async (req, res) => {
   return serveStatic(req, res, url);
 });
 
-server.listen(PORT, HOST, () => {
+// If the port is taken (another copy, another app), try the next few instead of failing.
+let tries = 0;
+server.on('error', (e) => {
+  if (e.code === 'EADDRINUSE' && !process.env.PORT_STRICT && tries++ < 10) { PORT++; setTimeout(() => server.listen(PORT, HOST), 50); return; }
+  console.error(`\n  Could not start on port ${PORT}: ${e.message}\n  Try another: PORT=5199 npm start\n`); process.exit(1);
+});
+server.listen(PORT, HOST);
+server.on('listening', () => {
   const link = `http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`;
   console.log(`\n  \x1b[38;5;214m▮▮▮ Mini Bloomberg\x1b[0m  ${DEV ? 'dev' : 'ready'} on \x1b[1m${link}\x1b[0m`);
   console.log('  Live data: Yahoo (unofficial), Binance, US Treasury, BLS/BEA, Fed, ECB, CNBC, MarketWatch RSS');
   console.log(`  SEC filings: ${process.env.SEC_USER_AGENT ? 'on' : 'off (set SEC_USER_AGENT="Your Name you@example.com")'}  ·  OpenBB: ${process.env.OPENBB_API_URL ? process.env.OPENBB_API_URL : 'off (optional, set OPENBB_API_URL)'}`);
   console.log(`  Phone alerts: ${channels().length ? `on (${channels().join(', ')})${process.env.BRIEF_AT ? ` · brief at ${process.env.BRIEF_AT}` : ''}` : 'off (optional, set NTFY_TOPIC or TELEGRAM_BOT_TOKEN in .env)'}\n`);
+  if (process.env.MB_OPEN && process.stdout.isTTY && !process.env.CI) {
+    const cmd = process.platform === 'darwin' ? ['open', [link]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', link]] : ['xdg-open', [link]];
+    try { spawn(cmd[0], cmd[1], { stdio: 'ignore', detached: true }).on('error', () => {}).unref(); } catch { /* no browser to open */ }
+  }
 });

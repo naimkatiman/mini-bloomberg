@@ -2,6 +2,7 @@
 // Imported first by the server so every module sees the settings.
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 
 export function parseEnv(text) {
@@ -20,7 +21,8 @@ export function parseEnv(text) {
 }
 
 const root = fileURLToPath(new URL('..', import.meta.url));
-for (const dir of [...new Set([process.cwd(), root])]) {
+export const HOME = process.env.MB_HOME || join(homedir(), '.mini-bloomberg');
+for (const dir of [...new Set([process.cwd(), root, HOME])]) {
   try {
     for (const [k, v] of Object.entries(parseEnv(readFileSync(join(dir, '.env'), 'utf8')))) if (process.env[k] === undefined) process.env[k] = v;
   } catch { /* no .env here */ }

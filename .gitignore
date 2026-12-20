@@ -6,3 +6,4 @@ dist
 .DS_Store
 live-check.json
 .mini-bloomberg/
+*.tgz

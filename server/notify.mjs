@@ -14,8 +14,8 @@ export const pushEnabled = () => channels().length > 0;
 let file = '';
 let state = { watchlist: [], alerts: [], fired: {}, briefDay: '' };
 
-export async function initNotify(root) {
-  file = join(root, '.mini-bloomberg', 'state.json');
+export async function initNotify(home) {
+  file = join(home, 'state.json');
   try { state = { ...state, ...JSON.parse(await readFile(file, 'utf8')) }; } catch { /* first run */ }
 }
 async function persist() {
