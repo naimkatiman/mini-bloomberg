@@ -8,7 +8,7 @@
 ## Run it
 
 ```bash
-git clone https://github.com/OWNER/mini-bloomberg && cd mini-bloomberg
+git clone https://github.com/naimkatiman/mini-bloomberg && cd mini-bloomberg
 npm install
 npm run dev        # → http://127.0.0.1:5173
 ```
