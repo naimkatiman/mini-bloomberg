@@ -60,7 +60,8 @@ export const useStore = create<S>((set, get) => ({
   calendar: [],
   yields: null,
   sources: {},
-  symbol: hash.get('s') ?? load('symbol', 'NVDA'),
+  // A link to the Bursa map with no symbol opens on Maybank rather than a US stock.
+  symbol: hash.get('s') ?? (hash.get('u') === 'my' ? '1155.KL' : load('symbol', 'NVDA')),
   compare: [],
   view: initialView,
   range: load<Range>('range', '6M'),
