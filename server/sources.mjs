@@ -137,6 +137,9 @@ const FEEDS = [
   { url: 'https://feeds.marketwatch.com/marketwatch/topstories', src: 'MarketWatch' },
   { url: 'https://www.federalreserve.gov/feeds/press_monetary.xml', src: 'Federal Reserve', kind: 'macro' },
   { url: 'https://www.ecb.europa.eu/rss/press.html', src: 'ECB', kind: 'macro' },
+  // Malaysia (checked from GitHub's servers, Dec 2026). Headline, source and link only.
+  { url: 'https://www.freemalaysiatoday.com/category/business/feed/', src: 'FMT Business', region: 'MY' },
+  { url: 'https://www.malaymail.com/feed/rss/money', src: 'Malay Mail Money', region: 'MY' },
 ];
 const POS = /\b(surge|soar|jump|rall(y|ies)|beat|beats|record|gain|gains|rise|rises|climb|upgrade|raise[sd]?|boost|strong|tops)\b/i;
 const NEG = /\b(plunge|slump|tumble|fall|falls|drop|drops|sink|miss|misses|cut|cuts|downgrade|warn|weak|fear|selloff|sell-off|slide|lawsuit|probe)\b/i;
@@ -149,7 +152,7 @@ function parseRss(text, feed) {
     const title = String(it.title?.['#text'] ?? it.title ?? '').trim();
     const link = typeof it.link === 'string' ? it.link : it.link?.href ?? it.guid?.['#text'] ?? it.guid;
     const t = Date.parse(it.pubDate || it.date || it.updated || it.published) || Date.now();
-    return { id: `${feed.src}:${link || title}`, title, src: feed.src, url: typeof link === 'string' && /^https:\/\//.test(link) ? link : undefined, t, syms: [], tone: tone(title), kind: feed.kind || 'news' };
+    return { id: `${feed.src}:${link || title}`, title, src: feed.src, url: typeof link === 'string' && /^https:\/\//.test(link) ? link : undefined, t, syms: [], tone: tone(title), kind: feed.kind || 'news', ...(feed.region ? { region: feed.region } : {}) };
   }).filter((x) => x.title);
 }
 
@@ -192,7 +195,7 @@ async function news({ symbols = '' }) {
     }
   }
   const seen = new Set();
-  const data = items.filter((i) => (seen.has(i.title) ? false : seen.add(i.title))).sort((a, b) => b.t - a.t).slice(0, 80);
+  const data = items.filter((i) => (seen.has(i.title) ? false : seen.add(i.title))).sort((a, b) => b.t - a.t).slice(0, 120);
   const ok = settled.filter((r) => r.status === 'fulfilled').length;
   return { src: `${ok}/${feeds.length} feeds`, data };
 }

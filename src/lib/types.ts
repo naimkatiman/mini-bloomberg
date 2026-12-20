@@ -15,7 +15,7 @@ export type Quote = {
 export type Holding = { qty: number; cost: number }; // cost = average price paid per unit
 export type Candle = { time: number; open: number; high: number; low: number; close: number; volume: number };
 export type Tone = 'pos' | 'neg' | 'neu';
-export type NewsItem = { id: string; title: string; src: string; url?: string; t: number; syms: string[]; tone: Tone; kind: 'news' | 'macro' | 'filing' | 'signal' | 'alert'; demo?: boolean };
+export type NewsItem = { id: string; title: string; src: string; url?: string; t: number; syms: string[]; tone: Tone; kind: 'news' | 'macro' | 'filing' | 'signal' | 'alert'; demo?: boolean; region?: string };
 export type CalEvent = { id: string; t: number; title: string; country: string; impact: 1 | 2 | 3; src: string };
 export type YieldGrid = { dates: string[]; tenors: string[]; grid: (number | null)[][] }; // grid[dateIdx][tenorIdx]
 export type Feed<T> = { data: T; live: boolean; src: string; t: number; note?: string };
