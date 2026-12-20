@@ -2,11 +2,13 @@
 // Run it anywhere with internet: `npm run live-check`. CI runs it daily so a broken source shows up fast.
 import fs from 'node:fs';
 import { sources } from '../server/sources.mjs';
+import { MY_STOCKS } from '../src/data/universe.ts';
+const MY = MY_STOCKS.map((s) => s.s);
 
 const checks = [
   ['Quotes: US stocks', () => sources.quotes({ symbols: 'SPY,AAPL,NVDA,MSFT,JPM' }), (r) => Object.keys(r.data).filter((k) => k !== 'BTC-USD' && k !== 'ETH-USD').length >= 4 && !r.src.startsWith('fallback'), (r) => `${['SPY','AAPL','NVDA','MSFT','JPM'].filter((k) => r.data[k]).length} of 5 · SPY ${r.data.SPY?.price ?? '–'}`],
   ['Quotes: FX, rates, futures', () => sources.quotes({ symbols: 'EURUSD=X,MYR=X,^TNX,GC=F,CL=F,^VIX' }), (r) => Object.keys(r.data).length >= 4, (r) => `${['EURUSD=X','MYR=X','^TNX','GC=F','CL=F','^VIX'].filter((k) => r.data[k]).length} of 6`],
-  ['Quotes: Bursa Malaysia', () => sources.quotes({ symbols: '^KLSE,1155.KL,1295.KL,5347.KL' }), (r) => Object.keys(r.data).length >= 3, (r) => `${['^KLSE','1155.KL','1295.KL','5347.KL'].filter((k) => r.data[k]).length} of 4 · KLCI ${r.data['^KLSE']?.price ?? '–'}`],
+  ['Quotes: Bursa Malaysia', () => sources.quotes({ symbols: ['^KLSE', ...MY].join(',') }), (r) => MY.filter((k) => r.data[k]).length >= MY.length - 2, (r) => `${MY.filter((k) => r.data[k]).length} of ${MY.length} stocks · KLCI ${r.data['^KLSE']?.price ?? '–'}`],
   ['Crypto (Binance)', () => sources.quotes({ symbols: 'BTC-USD' }), (r) => !!r.data['BTC-USD'], (r) => `BTC ${Math.round(r.data['BTC-USD']?.price ?? 0)}`],
   ['Sparklines (intraday)', () => sources.quotes({ symbols: 'AAPL', spark: 'AAPL' }), (r) => (r.data.AAPL?.spark?.length ?? 0) > 3, (r) => `${r.data.AAPL?.spark?.length ?? 0} points`],
   ['Chart history', () => sources.history({ symbol: 'NVDA', range: '6M' }), (r) => r.data.length > 100, (r) => `${r.data.length} candles`],
