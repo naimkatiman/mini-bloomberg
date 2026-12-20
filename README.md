@@ -4,6 +4,7 @@
 <p align="center"><a href="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/live.yml"><img src="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/live.yml/badge.svg" alt="Live data check" /></a> <a href="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/ci.yml"><img src="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/ci.yml/badge.svg" alt="CI" /></a></p>
 
 <p align="center"><img src="docs/media/hero.webp" alt="Typing show me banks highlights the banks, then typing tour turns the market map into a 3D city and flies the camera over it" width="100%" /></p>
+<p align="center"><b><a href="https://naimkatiman.github.io/mini-bloomberg/">Try the demo in your browser</a></b> (demo data) · or run it with live data in one command below</p>
 <p align="center"><sub>Type <code>show me banks</code>, then <code>tour</code>. Recorded on the built-in demo data; run it locally for live prices.</sub></p>
 
 ## Run it
@@ -97,7 +98,7 @@ server/index.mjs ── one Node process: serves the app + proxies free sources
 
 - `src/three/` the three 3D views. One instanced mesh draws all 101 towers in a single draw call.
 - **Adaptive quality.** `Max` (pixel ratio up to 2, 4× MSAA, bloom), `Balanced` (pixel ratio 1.25, bloom, no MSAA) and `Lite` (pixel ratio 0.75, no post effects). It starts at Max and steps down automatically when the frame rate drops; the status bar shows the current tier. Phones get a flat SVG treemap instead of the 3D map. `prefers-reduced-motion` is respected.
-- **Weight.** The app shell is about 150 KB gzipped and paints first; the 3D bundle (about 416 KB gzipped) loads after it, so panels and the flat map work before WebGL starts. Measured from `npm run build`.
+- **Weight.** The app shell is about 170 KB gzipped and paints first; the 3D bundle (about 416 KB gzipped) loads after it, so panels and the flat map work before WebGL starts. Measured from `npm run build`.
 - **Not measured yet:** frame rates per tier on real GPUs and Lighthouse scores. The screenshots come from a headless browser with software WebGL, where the quality governor sometimes steps down to Balanced; that is the governor working, not a measurement. Numbers from real machines are welcome in a pull request.
 - `src/lib/command.ts` the command bar grammar. Add a code in one place.
 - `src/data/demo.ts` deterministic demo data, always labelled in the UI.
