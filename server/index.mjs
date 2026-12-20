@@ -8,6 +8,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sources } from './sources.mjs';
+import { briefText, channels, initNotify, send as push, startNotify, sync } from './notify.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEV = process.argv.includes('--dev');
@@ -21,8 +22,24 @@ function send(res, code, body, headers = {}) {
   res.end(typeof body === 'string' ? body : JSON.stringify(body));
 }
 
+// Writes and pushes come only from this app's own pages, never from another site open in the same browser.
+const sameSite = (req) => !['cross-site', 'same-site'].includes(String(req.headers['sec-fetch-site'] || '')) && (!req.headers.origin || new URL(req.headers.origin).host === req.headers.host);
+const readBody = (req) => new Promise((ok, bad) => { let b = ''; req.on('data', (c) => { b += c; if (b.length > 200_000) { bad(new Error('too large')); req.destroy(); } }); req.on('end', () => ok(b)); req.on('error', bad); });
+
 async function handleApi(req, res, url) {
   const name = url.pathname.replace(/^\/api\//, '');
+  if (name === 'sync' || name === 'push-test') {
+    if (!sameSite(req)) return send(res, 403, { ok: false, error: 'forbidden' });
+    try {
+      if (name === 'sync') {
+        if (req.method !== 'POST' || !String(req.headers['content-type']).includes('application/json')) return send(res, 405, { ok: false, error: 'POST json' });
+        return send(res, 200, { ok: true, src: 'local', data: await sync(JSON.parse(await readBody(req))) });
+      }
+      if (!channels().length) return send(res, 200, { ok: false, error: 'no push channel set' });
+      const n = await push('Mini Bloomberg test', await briefText(sources));
+      return send(res, 200, { ok: n > 0, src: 'local', data: { sent: n }, error: n ? undefined : 'push failed' });
+    } catch (err) { return send(res, 200, { ok: false, error: String(err?.message || err).slice(0, 200) }); }
+  }
   const route = sources[name];
   if (!route) return send(res, 404, { ok: false, error: 'unknown route' });
   try {
@@ -53,6 +70,9 @@ if (DEV) {
   vite = await createServer({ root: ROOT, server: { middlewareMode: true }, appType: 'spa' });
 }
 
+await initNotify(ROOT);
+startNotify(sources);
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   if (url.pathname.startsWith('/api/')) return handleApi(req, res, url);
@@ -64,5 +84,6 @@ server.listen(PORT, HOST, () => {
   const link = `http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`;
   console.log(`\n  \x1b[38;5;214m▮▮▮ Mini Bloomberg\x1b[0m  ${DEV ? 'dev' : 'ready'} on \x1b[1m${link}\x1b[0m`);
   console.log('  Live data: Yahoo (unofficial), Binance, US Treasury, BLS/BEA, Fed, ECB, CNBC, MarketWatch RSS');
-  console.log(`  SEC filings: ${process.env.SEC_USER_AGENT ? 'on' : 'off (set SEC_USER_AGENT="Your Name you@example.com")'}  ·  OpenBB: ${process.env.OPENBB_API_URL ? process.env.OPENBB_API_URL : 'off (optional, set OPENBB_API_URL)'}\n`);
+  console.log(`  SEC filings: ${process.env.SEC_USER_AGENT ? 'on' : 'off (set SEC_USER_AGENT="Your Name you@example.com")'}  ·  OpenBB: ${process.env.OPENBB_API_URL ? process.env.OPENBB_API_URL : 'off (optional, set OPENBB_API_URL)'}`);
+  console.log(`  Phone alerts: ${channels().length ? `on (${channels().join(', ')})${process.env.BRIEF_AT ? ` · brief at ${process.env.BRIEF_AT}` : ''}` : 'off (optional, set NTFY_TOPIC or TELEGRAM_BOT_TOKEN in .env)'}\n`);
 });

@@ -251,7 +251,7 @@ async function yields() {
 }
 
 async function health() {
-  return { src: 'local', data: { version: '0.1.0', sec: !!SEC_UA, openbb: !!process.env.OPENBB_API_URL } };
+  return { src: 'local', data: { version: '0.2.0', sec: !!SEC_UA, openbb: !!process.env.OPENBB_API_URL, push: [process.env.NTFY_TOPIC && 'ntfy', process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID && 'telegram'].filter(Boolean) } };
 }
 
 export const sources = { health, quotes, history, news, calendar, yields };

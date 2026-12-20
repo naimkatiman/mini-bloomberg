@@ -1,7 +1,7 @@
 // The data engine: polls the proxy, falls back to demo data, runs alerts and movement signals.
 import { useEffect } from 'react';
 import { useStore } from '../store';
-import { api, isProxyDown } from './api';
+import { api, isProxyDown, post } from './api';
 import type { CalEvent, NewsItem, Quote, YieldGrid } from './types';
 import { demoNews, demoQuotes, demoYields, seedCalendar, tickDemo } from '../data/demo';
 import { MACRO, MARKETS, SECTORS, ALL_STOCKS, nameOf } from '../data/universe';
@@ -108,7 +108,15 @@ export function useDataEngine() {
     const st = useStore.getState();
     st.set({ quotes: demoQuotes() });
     (async () => {
-      await api('health', 3000);
+      const h = await api<{ push?: string[] }>('health', 3000);
+      if (h && !isProxyDown()) {
+        // Keep the local server's copy of your watchlist and alerts, so it can alert your phone with the browser closed.
+        const push = () => { const s = useStore.getState(); post('sync', { watchlist: s.watchlist, alerts: s.alerts }); };
+        push();
+        useStore.setState({ push: h.data.push ?? [] });
+        let last = '';
+        useStore.subscribe((s) => { const k = JSON.stringify([s.watchlist, s.alerts]); if (k !== last) { last = k; push(); } });
+      }
       if (!alive) return;
       await Promise.all([refreshQuotes(true), refreshYields(), refreshCalendar()]);
       await refreshNews();

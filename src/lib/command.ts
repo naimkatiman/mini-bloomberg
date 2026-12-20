@@ -73,7 +73,7 @@ export function parse(input: string): Action[] {
     const op = /[>]|above|over/.test(am[2]) ? '>' : '<';
     let pxv = parseFloat(am[3].replace(/,/g, ''));
     if (/k$/i.test(am[3])) pxv *= 1000;
-    out.push({ id: 'alert', kind: 'alert', sym, label: `Alert me when ${sym} goes ${op === '>' ? 'above' : 'below'} ${pxv.toLocaleString()}`, hint: 'ALRT', run: () => { st.addAlert({ s: sym, op, px: pxv }); st.toast({ title: `Alert set: ${sym} ${op} ${pxv.toLocaleString()}`, tone: 'neu', sym }); try { Notification.requestPermission?.(); } catch { /* ignore */ } } });
+    out.push({ id: 'alert', kind: 'alert', sym, label: `Alert me when ${sym} goes ${op === '>' ? 'above' : 'below'} ${pxv.toLocaleString()}`, hint: 'ALRT', run: () => { st.addAlert({ s: sym, op, px: pxv }); st.toast({ title: `Alert set: ${sym} ${op} ${pxv.toLocaleString()}`, body: st.push.length ? `Your phone gets it too (${st.push.join(', ')})` : undefined, tone: 'neu', sym }); try { Notification.requestPermission?.(); } catch { /* ignore */ } } });
     return out;
   }
 
@@ -138,6 +138,7 @@ export function parse(input: string): Action[] {
   if (/\b(3d|three ?d|city)\b/.test(lower)) out.push({ id: '3d', kind: 'view', label: 'Market map in 3D', hint: '3D', run: () => { st.setView('map'); st.set({ map3d: true }); } });
   if (/\b(malaysia|malaysian|bursa|klci|klse|my stocks|my market)\b/.test(lower)) out.push({ id: 'u-my', kind: 'view', label: 'Map: Bursa Malaysia large caps', hint: 'MY', run: () => { st.setView('map'); st.set({ universe: 'my' }); } });
   if (/\b(us stocks|s&p|sp500|spx|wall street|us market|america)\b/.test(lower)) out.push({ id: 'u-us', kind: 'view', label: 'Map: US large caps', hint: 'US', run: () => { st.setView('map'); st.set({ universe: 'us' }); } });
+  if (/\b(test (phone|push|alerts?)|phone test|push test)\b/.test(lower)) out.push({ id: 'push-test', kind: 'misc', label: st.push.length ? 'Send a test brief to your phone' : 'Phone alerts are off: set NTFY_TOPIC or TELEGRAM_BOT_TOKEN in .env', hint: 'PUSH', run: async () => { if (!st.push.length) return; const r = await fetch('/api/push-test').then((x) => x.json()).catch(() => null); st.toast({ title: r?.ok ? 'Test sent to your phone' : 'Could not reach your phone', body: r?.ok ? undefined : r?.error, tone: r?.ok ? 'pos' : 'neg' }); } });
   if (/\b(brief|since|morning|catch ?up|what changed)\b/.test(lower)) out.push({ id: 'brief', kind: 'misc', label: 'What changed since you last looked', hint: 'BRIEF', run: () => st.set({ briefOpen: true }) });
   if (/\b(tour|fly ?over|cinematic|demo)\b/.test(lower)) out.push({ id: 'tour', kind: 'view', label: 'Cinematic tour of this view in 3D', hint: 'TOUR', run: () => { (window as any).__mbTourPending = true; if (st.view === 'map') st.set({ map3d: true }); window.dispatchEvent(new Event('mb:tour')); } });
   if (/\b(flat|2d|treemap)\b/.test(lower)) out.push({ id: '2d', kind: 'view', label: 'Flat market map', hint: '2D', run: () => { st.setView('map'); st.set({ map3d: false }); } });

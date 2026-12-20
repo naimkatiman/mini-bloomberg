@@ -1,0 +1,96 @@
+// Phone alerts and a morning brief, sent by the local server so they arrive even when the browser is closed.
+// Off unless you set a channel in .env: NTFY_TOPIC (free ntfy.sh app, no account) or TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID.
+// Nothing is sent anywhere until you do.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+
+const NTFY = process.env.NTFY_TOPIC ? `${(process.env.NTFY_SERVER || 'https://ntfy.sh').replace(/\/$/, '')}/${encodeURIComponent(process.env.NTFY_TOPIC)}` : '';
+const TG = process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID ? { token: process.env.TELEGRAM_BOT_TOKEN, chat: process.env.TELEGRAM_CHAT_ID } : null;
+const BRIEF_AT = /^\d{1,2}:\d{2}$/.test(process.env.BRIEF_AT || '') ? process.env.BRIEF_AT : '';
+
+export const channels = () => [NTFY && 'ntfy', TG && 'telegram'].filter(Boolean);
+export const pushEnabled = () => channels().length > 0;
+
+let file = '';
+let state = { watchlist: [], alerts: [], fired: {}, briefDay: '' };
+
+export async function initNotify(root) {
+  file = join(root, '.mini-bloomberg', 'state.json');
+  try { state = { ...state, ...JSON.parse(await readFile(file, 'utf8')) }; } catch { /* first run */ }
+}
+async function persist() {
+  if (!file) return;
+  await mkdir(join(file, '..'), { recursive: true });
+  await writeFile(file, JSON.stringify(state, null, 1));
+}
+
+const SYM = /^[A-Za-z0-9.\-=^&]{1,15}$/;
+/** The app tells the server what you watch and which alerts you set. Validated and capped. */
+export async function sync(body) {
+  const wl = Array.isArray(body?.watchlist) ? body.watchlist.filter((s) => typeof s === 'string' && SYM.test(s)).slice(0, 100) : state.watchlist;
+  const al = Array.isArray(body?.alerts)
+    ? body.alerts.filter((a) => a && typeof a.id === 'string' && SYM.test(a.s) && (a.op === '>' || a.op === '<') && Number.isFinite(a.px)).slice(0, 200).map((a) => ({ id: a.id.slice(0, 64), s: a.s, op: a.op, px: a.px, fired: a.fired || 0 }))
+    : state.alerts;
+  state.watchlist = wl; state.alerts = al;
+  for (const a of al) if (a.fired) state.fired[a.id] = state.fired[a.id] || a.fired; // fired in the app already
+  await persist();
+  return { push: channels(), brief: BRIEF_AT || null };
+}
+
+export async function send(title, body, { tags = '' } = {}) {
+  const jobs = [];
+  if (NTFY) jobs.push(fetch(NTFY, { method: 'POST', body, headers: { Title: title.replace(/[^\x20-\x7e]/g, ''), Tags: tags } }));
+  if (TG) jobs.push(fetch(`https://api.telegram.org/bot${TG.token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: TG.chat, text: `${title}\n${body}` }) }));
+  const res = await Promise.allSettled(jobs);
+  return res.filter((r) => r.status === 'fulfilled' && r.value.ok).length;
+}
+
+const fmt = (v) => (Math.abs(v) >= 1000 ? v.toLocaleString('en-US', { maximumFractionDigits: 0 }) : v.toFixed(2));
+const pct = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`;
+
+async function checkAlerts(sources) {
+  const open = state.alerts.filter((a) => !state.fired[a.id]);
+  if (!open.length) return;
+  const { data } = await sources.quotes({ symbols: [...new Set(open.map((a) => a.s))].join(',') });
+  let changed = false;
+  for (const a of open) {
+    const q = data[a.s]; if (!q) continue;
+    if (a.op === '>' ? q.price >= a.px : q.price <= a.px) {
+      state.fired[a.id] = Date.now(); changed = true;
+      await send(`${a.s} ${a.op === '>' ? 'above' : 'below'} ${fmt(a.px)}`, `Now ${fmt(q.price)} (${pct(q.pct)} today)`, { tags: a.op === '>' ? 'chart_with_upwards_trend' : 'chart_with_downwards_trend' });
+    }
+  }
+  if (changed) await persist();
+}
+
+export async function briefText(sources) {
+  const wl = state.watchlist.length ? state.watchlist : ['SPY', 'QQQ', 'BTC-USD'];
+  const { data } = await sources.quotes({ symbols: wl.join(',') });
+  const moves = wl.map((s) => data[s]).filter(Boolean).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 5);
+  const lines = moves.map((q) => `${q.s.replace('-USD', '')} ${fmt(q.price)} ${pct(q.pct)}`);
+  try {
+    const cal = await sources.calendar();
+    const next = cal.data.filter((e) => e.t > Date.now()).sort((a, b) => a.t - b.t)[0];
+    if (next) lines.push(`Next: ${next.title}, ${new Date(next.t).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}`);
+  } catch { /* calendar optional */ }
+  return lines.join('\n');
+}
+
+async function maybeBrief(sources) {
+  if (!BRIEF_AT) return;
+  const now = new Date();
+  const day = now.toLocaleDateString('en-CA');
+  const [h, m] = BRIEF_AT.split(':').map(Number);
+  const mins = now.getHours() * 60 + now.getMinutes();
+  if (state.briefDay === day || mins < h * 60 + m || mins > h * 60 + m + 180) return; // only in the 3 hours after BRIEF_AT
+  state.briefDay = day; await persist();
+  await send('Your market brief', await briefText(sources), { tags: 'coffee' });
+}
+
+export function startNotify(sources) {
+  if (!pushEnabled()) return;
+  const tick = async () => { try { await checkAlerts(sources); await maybeBrief(sources); } catch { /* try again next minute */ } };
+  setTimeout(tick, 5000);
+  setInterval(tick, 60_000);
+}
+export const _state = () => state; // for tests

@@ -37,6 +37,7 @@ That's it. Node 20+ only. No accounts, no keys, no database. If a data source is
 - **Your own numbers.** Type `hold 25 aapl at 190` and the watchlist shows today's and total profit and loss, with ringgit and dollars kept apart. Holdings stay in your browser and never leave your machine.
 - **Bursa Malaysia built in.** Press **MY** on the map (or type `malaysia`) for the 39 biggest Bursa names, Maybank to Inari, shown by their board names.
 - **Install it like an app.** Your browser's Install button puts it in your dock or home screen. Offline, it opens on the last prices you saw, marked **SAVED**, instead of a blank page.
+- **Alerts on your phone, browser closed.** Set `NTFY_TOPIC` (the free ntfy app, no account) or a Telegram bot in `.env`, and the local server sends your price alerts to your phone, plus a short watchlist brief each morning at `BRIEF_AT`. Off until you set it; type `test phone` to check.
 - **Data you can trust to be there.** A [daily check](.github/workflows/live.yml) calls every free source from GitHub's servers before the US open, so a source that changes shows up as a red badge here, not as a broken terminal. Run it yourself with `npm run live-check`.
 
 Plus a live watchlist with sparklines, candlestick charts with volume and comparison overlays, a news wire (Fed, ECB, CNBC, MarketWatch, Yahoo per ticker, optional SEC filings), a macro calendar with countdowns (BLS, BEA, FOMC), price alerts with desktop notifications, a colour-blind palette, a market pulse (breadth and top movers), and a phone layout with a flat treemap.

@@ -8,6 +8,16 @@ export type ApiResult<T> = { data: T; src: string; note?: string; stale?: number
 let proxyDown = DEMO_ONLY;
 export const isProxyDown = () => proxyDown;
 
+/** Sends JSON to the local server (only ever this machine's own server). */
+export async function post<T>(path: string, body: unknown): Promise<T | null> {
+  if (proxyDown) return null;
+  try {
+    const res = await fetch(`/api/${path}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await res.json();
+    return j?.ok ? (j.data as T) : null;
+  } catch { return null; }
+}
+
 export async function api<T>(path: string, timeoutMs = 12000): Promise<ApiResult<T> | null> {
   if (proxyDown) return null;
   const ctl = new AbortController();
