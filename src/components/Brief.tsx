@@ -119,7 +119,7 @@ function Welcome({ onClose }: { onClose: () => void }) {
         {TRY.map(([cmd, what]) => <li key={cmd} onClick={() => run(cmd)}><kbd>{cmd}</kbd><span className="muted">{what}</span></li>)}
       </ul>
       <p className="brief-line"><button className="linkish" onClick={() => { onClose(); useStore.getState().set({ phoneOpen: true }); }}>Get this brief on your phone every morning →</button></p>
-      <footer><button onClick={onClose}>Got it</button><span className="muted">Press <kbd>/</kbd> any time to type</span></footer>
+      <footer><button onClick={onClose}>Got it</button><span className="muted desk-only">Press <kbd>/</kbd> any time to type</span></footer>
     </section>
   );
 }

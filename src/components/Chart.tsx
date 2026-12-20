@@ -4,7 +4,7 @@ import { useStore } from '../store';
 import { api } from '../lib/api';
 import { demoCandles } from '../data/demo';
 import { palette } from '../lib/color';
-import { MARKETS } from '../data/universe';
+import { MARKETS, disp } from '../data/universe';
 import { isOpen, lastCloseLabel } from '../lib/sessions';
 import type { Candle, Range } from '../lib/types';
 
@@ -94,9 +94,9 @@ export function Chart() {
     <section className="panel chart">
       <div className="panel-head">
         <h2>
-          {compare.length ? <>{[symbol, ...compare].map((s, i) => <span key={s} style={{ color: i ? CMP_COLORS[i - 1] : '#ffb547' }}>{s}{i < compare.length ? ' vs ' : ''}</span>)}</> : symbol}
+          {compare.length ? <>{[symbol, ...compare].map((s, i) => <span key={s} style={{ color: i ? CMP_COLORS[i - 1] : '#ffb547' }}>{disp(s)}{i < compare.length ? ' vs ' : ''}</span>)}</> : disp(symbol)}
           {live === false && <span className="tag demo">demo</span>}
-          {!isOpen(MARKETS[0]) && !symbol.endsWith('-USD') && <span className="tag closed">{lastCloseLabel(MARKETS[0]).replace(/^\w+ /, '')}</span>}
+          {(() => { const mk = symbol.endsWith('.KL') ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0]; return !isOpen(mk) && !symbol.endsWith('-USD') ? <span className="tag closed">{lastCloseLabel(mk).replace(/^\w+ /, '')}</span> : null; })()}
           <a className="chart-attr" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a>
         </h2>
         <div className="seg">
