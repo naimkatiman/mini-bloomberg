@@ -129,6 +129,19 @@ export const MACRO: Macro[] = [
   { s: 'MYR=X', label: 'USD/MYR', kind: 'fx', base: 4.18, vol: 0.3, dp: 4 },
 ];
 
+// The strip a Bursa trader watches: the index, the ringgit, palm oil, oil and gold, plus the US for context.
+// Codes checked on Yahoo (Dec 2026). CPO=F is CME's USD Malaysian crude palm oil future.
+export const MY_MACRO: Macro[] = [
+  { s: '^KLSE', label: 'KLCI', kind: 'index', base: 1516, vol: 0.5, dp: 2 },
+  { s: 'MYR=X', label: 'USD/MYR', kind: 'fx', base: 4.18, vol: 0.3, dp: 4 },
+  { s: 'SGDMYR=X', label: 'SGD/MYR', kind: 'fx', base: 3.21, vol: 0.25, dp: 4 },
+  { s: 'CPO=F', label: 'Palm oil', kind: 'cmdty', base: 820, vol: 1.4, dp: 1 },
+  { s: 'BZ=F', label: 'Brent', kind: 'cmdty', base: 87.8, vol: 1.8, dp: 2 },
+  { s: 'GC=F', label: 'Gold', kind: 'cmdty', base: 4180, vol: 1.1, dp: 1 },
+  { s: 'SPY', label: 'SPY', kind: 'index', base: 682, vol: 0.9, dp: 2 },
+  { s: 'BTC-USD', label: 'Bitcoin', kind: 'crypto', base: 98500, vol: 2.4, dp: 0 },
+];
+
 // World markets for the globe. Hours are local exchange time (regular session, no lunch breaks modelled).
 export const MARKETS: Market[] = [
   { s: '^GSPC', n: 'S&P 500', city: 'New York', lat: 40.71, lon: -74.01, tz: 'America/New_York', open: '09:30', close: '16:00', ccy: 'USD' },
@@ -170,7 +183,7 @@ export const STARTERS: { id: string; label: string; list: string[]; universe?: '
 ];
 
 export function nameOf(sym: string): string {
-  return STOCK_BY_SYMBOL.get(sym)?.n ?? MACRO.find((m) => m.s === sym)?.label ?? MARKETS.find((m) => m.s === sym)?.n ?? sym;
+  return STOCK_BY_SYMBOL.get(sym)?.n ?? MACRO.find((m) => m.s === sym)?.label ?? MY_MACRO.find((m) => m.s === sym)?.label ?? MARKETS.find((m) => m.s === sym)?.n ?? sym;
 }
 
 // 2027 FOMC meeting dates as published on the Federal Reserve FOMC calendar page (tentative until confirmed).

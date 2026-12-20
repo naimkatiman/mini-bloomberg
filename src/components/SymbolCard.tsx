@@ -36,7 +36,7 @@ export function SymbolCard() {
     <section className="panel card">
       <div className="card-top">
         <div>
-          <div className="card-sym">{disp(symbol)}{symbol.endsWith('.KL') && <span className="muted code">{symbol.replace('.KL', '')}</span>}{q?.live && (symbol.endsWith('-USD') || isOpen(symbol.endsWith('.KL') ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0])) ? <span className="tag live">live</span> : null}</div>
+          <div className="card-sym">{disp(symbol)}{symbol.endsWith('.KL') && <span className="muted code" style={{ marginLeft: 8, fontSize: "0.6em", fontWeight: 500 }}>{symbol.replace('.KL', '')}</span>}{q?.live && (symbol.endsWith('-USD') || isOpen(symbol.endsWith('.KL') ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0])) ? <span className="tag live">live</span> : null}</div>
           <div className="card-name">{nameOf(symbol)}{sec ? <span className="muted"> · {sec.name}</span> : null}</div>
         </div>
         <div className="card-actions">

@@ -4,10 +4,10 @@ import { useStore } from '../store';
 import { api, isProxyDown, post } from './api';
 import type { CalEvent, NewsItem, Quote, YieldGrid } from './types';
 import { demoNews, demoQuotes, demoYields, seedCalendar, tickDemo } from '../data/demo';
-import { MACRO, MARKETS, SECTORS, ALL_STOCKS, nameOf } from '../data/universe';
+import { MACRO, MY_MACRO, MARKETS, SECTORS, ALL_STOCKS, nameOf } from '../data/universe';
 import { isOpen } from './sessions';
 
-const ALL = [...new Set([...MACRO.map((m) => m.s), ...SECTORS.map((s) => s.etf), ...ALL_STOCKS.map((s) => s.s), ...MARKETS.map((m) => m.s)])];
+const ALL = [...new Set([...MACRO.map((m) => m.s), ...MY_MACRO.map((m) => m.s), ...SECTORS.map((s) => s.etf), ...ALL_STOCKS.map((s) => s.s), ...MARKETS.map((m) => m.s)])];
 
 async function refreshQuotes(first: boolean) {
   const st = useStore.getState();

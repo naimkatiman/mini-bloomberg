@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Coffee, X, Bell, CalendarClock, Sparkles } from 'lucide-react';
 import { useStore } from '../store';
 import { GAP_MS, movesSince, readSeen, writeSeen, type Seen } from '../lib/brief';
-import { MARKETS, STARTERS, disp, nameOf } from '../data/universe';
+import { MARKETS, STARTERS, STOCK_BY_SYMBOL, UNIVERSES, disp, nameOf } from '../data/universe';
+import { sectorPct } from '../lib/universe';
 import { parse } from '../lib/command';
 import { isOpen, nextOpen, fmtLocal } from '../lib/sessions';
 import { countdown, px } from '../lib/format';
@@ -73,7 +74,12 @@ export function Brief() {
           {moves.map((m) => (
             <li key={m.s} onClick={() => { setSymbol(m.s); close(); }}>
               <b>{disp(m.s)}</b><span className="muted">{px(m.from)} → {px(m.to)}</span><Pill v={m.pct} size="sm" />
-              {Math.abs(m.pct) >= 1 && (() => { const w = whyMoved(m.s, news, nameOf); return w ? <small className="brief-why">{w.title}</small> : null; })()}
+              {Math.abs(m.pct) >= 1 && (() => {
+                const w = whyMoved(m.s, news, nameOf);
+                if (w && Date.now() - w.t < 36 * 3600_000) return <small className="brief-why">{w.title}</small>;
+                const st = STOCK_BY_SYMBOL.get(m.s), u = st && (m.s.endsWith('.KL') ? UNIVERSES.my : UNIVERSES.us), sec = u?.sectors.find((x) => x.id === st!.sec);
+                return sec ? <small className="brief-why muted">No company news. {sec.name} moved {sectorPct(sec, u!.stocks, quotes) >= 0 ? '+' : '−'}{Math.abs(sectorPct(sec, u!.stocks, quotes)).toFixed(1)}% today.</small> : null;
+              })()}
             </li>
           ))}
         </ul>

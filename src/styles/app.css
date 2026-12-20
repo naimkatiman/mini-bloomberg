@@ -444,6 +444,10 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
 .phone-steps ol { margin: 0; padding-left: 18px; display: grid; gap: 6px; color: #c3c9d6; }
 .phone-steps code { word-break: break-all; }
 .phone-msg { color: var(--amber) !important; }
+.phone-cloud { margin: 8px 0; padding: 8px 10px; border: 1px solid var(--line-2); border-radius: 10px; background: #0c0f15; }
+.phone-cloud summary { cursor: pointer; color: var(--amber); font-weight: 600; font-size: 12.5px; }
+.phone-cloud dl { margin: 6px 0 0; display: grid; gap: 6px; font-size: 12px; }
+.phone-cloud dt { color: var(--muted); } .phone-cloud dd { margin: 2px 0 0; word-break: break-all; }
 .linkish { color: var(--amber); font-size: 12px; padding: 0; background: none; }
 .linkish:hover { text-decoration: underline; }
 

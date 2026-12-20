@@ -34,7 +34,7 @@ export function Calendar() {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return (
     <section className="panel cal" ref={ref}>
-      <div className="panel-head"><h2><CalendarClock size={14} /> {mine.length ? 'Coming up' : 'Macro'}</h2><span className="muted" title={src?.src}>{tz.split('/').pop()?.replace('_', ' ')} time</span></div>
+      <div className="panel-head"><h2><CalendarClock size={14} /> Coming up</h2><span className="muted" title={src?.src}>{tz.split('/').pop()?.replace('_', ' ')} time</span></div>
       <ul className="events">
         {next.map((e, i) => {
           const d = new Date(e.t);

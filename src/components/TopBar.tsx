@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Command, Radio, Search } from 'lucide-react';
 import { useStore } from '../store';
-import { MACRO, MARKETS } from '../data/universe';
+import { MACRO as US_MACRO, MY_MACRO, MARKETS } from '../data/universe';
 import { fmtLocal, isOpen, nextOpen } from '../lib/sessions';
 import { countdown, px } from '../lib/format';
 import { signCss } from '../lib/color';
@@ -10,6 +10,7 @@ import { Pill } from './Pill';
 
 
 export function TopBar() {
+  const MACRO = useStore((st) => st.universe) === 'my' ? MY_MACRO : US_MACRO;
   const quotes = useStore((s) => s.quotes);
   const cb = useStore((s) => s.colorblind);
   const setSymbol = useStore((s) => s.setSymbol);

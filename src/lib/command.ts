@@ -1,7 +1,8 @@
 // The command bar brain: Bloomberg-style codes ("NVDA GP", "HMAP", "YC") and plain-English shortcuts
 // ("show me banks", "alert btc above 100000", "compare aapl msft"). Runs locally, no model or key needed.
 import { useStore } from '../store';
-import { ALL_STOCKS, MACRO, MARKETS, SECTORS, STOCKS, fromLabel, nameOf } from '../data/universe';
+import { ALL_STOCKS, MACRO as US_MACRO, MY_MACRO, MARKETS, SECTORS, STOCKS, fromLabel, nameOf } from '../data/universe';
+const MACRO = [...US_MACRO, ...MY_MACRO.filter((m) => !US_MACRO.some((u) => u.s === m.s))];
 import type { Range } from './types';
 
 export type Action = { id: string; label: string; hint?: string; kind: 'symbol' | 'view' | 'filter' | 'alert' | 'watch' | 'misc'; run: () => void; sym?: string };

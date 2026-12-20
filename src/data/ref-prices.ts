@@ -1,6 +1,9 @@
 // Rough price levels (Yahoo, Dec 2026, 4 significant figures). Used only so the demo
 // shows believable prices; demo data is always labelled as demo, and live mode replaces all of it.
 export const REF_PX: Record<string, number> = {
+  'BZ=F': 87.8,
+  'CPO=F': 820,
+  'SGDMYR=X': 3.212,
   '000001.SS': 3620,
   '0166.KL': 2.23,
   '1015.KL': 6.08,

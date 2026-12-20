@@ -61,7 +61,17 @@ export function PhoneSetup() {
               </ol>
             </div>
           ) : <p>Telegram is already set up, so the brief goes there.</p>}
-          <p className="muted">Brief every day at {setup.brief}, while this app is running. The topic name works like a password, so keep it to yourself.</p>
+          <p className="muted">Brief every day at {setup.brief} while this app is running. The topic name works like a password, so keep it to yourself.</p>
+          {setup.ntfy && (
+            <details className="phone-cloud">
+              <summary>Want it with your computer off?</summary>
+              <p>Your copy of this project on GitHub can send it instead, free, at 08:00 Kuala Lumpur time on weekdays. In the repo, open Settings, then Secrets and variables, then Actions, and add:</p>
+              <dl>
+                <div><dt>Secret <code>NTFY_TOPIC</code></dt><dd><code>{setup.ntfy.topic}</code> <button className="linkish" onClick={() => navigator.clipboard?.writeText(setup.ntfy!.topic)}>Copy</button></dd></div>
+                <div><dt>Variable <code>WATCHLIST</code></dt><dd><code>{useStore.getState().watchlist.join(',')}</code> <button className="linkish" onClick={() => navigator.clipboard?.writeText(useStore.getState().watchlist.join(','))}>Copy</button></dd></div>
+              </dl>
+            </details>
+          )}
           <button className="primary" disabled={busy} onClick={test}>{busy ? 'Sending…' : 'Send a test'}</button>
         </>)}
         {msg && <p className="phone-msg">{msg}</p>}

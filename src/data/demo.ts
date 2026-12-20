@@ -3,7 +3,8 @@
 import { gauss, hash, mulberry32 } from '../lib/rng';
 import type { CalEvent, Candle, NewsItem, Quote, YieldGrid } from '../lib/types';
 import { REF_PX } from './ref-prices';
-import { ALL_SECTORS, ALL_STOCKS, FOMC_2027, MACRO, MARKETS, MATURITIES, SECTORS, STOCKS } from './universe';
+import { ALL_SECTORS, ALL_STOCKS, FOMC_2027, MACRO as US_MACRO, MY_MACRO, MARKETS, MATURITIES, SECTORS, STOCKS } from './universe';
+const MACRO = [...US_MACRO, ...MY_MACRO.filter((m) => !US_MACRO.some((u) => u.s === m.s))];
 
 const DAY = new Date().toISOString().slice(0, 10);
 const daySeed = hash(DAY);
