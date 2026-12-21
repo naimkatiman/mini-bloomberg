@@ -124,8 +124,6 @@ From the same author: each one starts with one command, with no API key or accou
 - [TradeClaw](https://github.com/naimkatiman/tradeclaw): audit a Telegram signal channel before you pay for it
 - [TradingRail](https://github.com/naimkatiman/tradingrail): check a signal feed after spread, slippage and delay; CLI, CI gate and MCP server
 - [Holy Grail](https://github.com/naimkatiman/holygrail): replay published signals in your browser at the price you could act on
-<!-- Uncomment once mini-hedge-fund is public:
 - [Mini Hedge Fund](https://github.com/naimkatiman/mini-hedge-fund): paper-trade simple strategies against buy-and-hold on live prices
--->
 
 All five on one page: [naimkatiman.github.io/trading](https://naimkatiman.github.io/trading/)
