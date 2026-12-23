@@ -25,7 +25,7 @@ const DOWN = /\b(fall|falls|fell|drop|drops|dropped|slide|slides|slid|sink|sinks
 const CAUSE = /\b(why|after|on|as|amid|earnings|results|profit|revenue|guidance|forecast|outlook|downgrade|upgrade|deal|acquisition|ruling|probe|lawsuit|launch|tariffs?|rate)\b/i;
 const NOISE = /\$\d[\d,]* in|\bvs\.?\b|\b(buy|avoid|sell) (1|one|the other)\b|\b(should you|is it time|buy now|best .* to buy|could be worth|prediction|here'?s why .* (buy|own)|\d+ reasons?)\b|\?$/i;
 /** Orders a day's headlines so the one most likely to say why it moved comes first: a move word in the same direction, a cause, no listicle. */
-export function rankHeadlines<T extends { title: string }>(list: T[], pct: number, bait: (t: string) => boolean = () => false): T[] {
+export function rankHeadlines<T extends { title: string; src?: string }>(list: T[], pct: number, bait: (t: string) => boolean = () => false): T[] {
   const score = (t: string) => (pct >= 0 ? (UP.test(t) ? 3 : DOWN.test(t) ? -1 : 0) : (DOWN.test(t) ? 3 : UP.test(t) ? -1 : 0)) + (CAUSE.test(t) ? 1 : 0) - (NOISE.test(t) ? 3 : 0) - (bait(t) ? 5 : 0);
-  return list.map((h, i) => ({ h, i, s: score(h.title) })).filter((x) => x.s > -4).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.h);
+  return list.map((h, i) => ({ h, i, s: score(h.title) - (/motley fool/i.test(h.src ?? '') ? 2 : 0) })).filter((x) => x.s > -4).sort((a, b) => b.s - a.s || a.i - b.i).map((x) => x.h);
 }
