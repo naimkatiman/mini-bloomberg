@@ -5,7 +5,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
 let file = '', store = {}, dirty = false, timer = null;
-const KEEP_DAYS = 800, PER_DAY = 3, MAX_SYMBOLS = 300;
+const KEEP_DAYS = 800, PER_DAY = 6, MAX_SYMBOLS = 300;
 
 /** The trading day a moment belongs to, in that market's own time zone. */
 const TZ = (s) => (s.endsWith('.KL') ? 'Asia/Kuala_Lumpur' : s.endsWith('-USD') ? 'UTC' : 'America/New_York');

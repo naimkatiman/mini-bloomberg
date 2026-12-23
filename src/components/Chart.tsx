@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createChart, createSeriesMarkers, CandlestickSeries, HistogramSeries, LineSeries, type IChartApi, type UTCTimestamp } from 'lightweight-charts';
 import { X } from 'lucide-react';
-import { bigDays, type BigDay, type Headline } from '../lib/bigdays';
+import { bigDays, rankHeadlines, type BigDay, type Headline } from '../lib/bigdays';
+import { isBait } from '../lib/why';
 import { useStore } from '../store';
 import { api } from '../lib/api';
 import { demoCandles } from '../data/demo';
@@ -129,7 +130,7 @@ export function Chart() {
         {(() => {
           const m = pinned ?? hover;
           if (!m) return marks.length && !compare.length ? <div className="bigday-hint">Dots mark the {marks.length} biggest moves. Point at one to see what happened.</div> : null;
-          const list = heads?.[m.day] ?? [];
+          const list = rankHeadlines(heads?.[m.day] ?? [], m.pct, isBait);
           return (
             <div className="bigday" role="status">
               <header><b>{new Date(`${m.day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</b><span className={m.pct >= 0 ? 'up' : 'down'}>{m.pct >= 0 ? '+' : '−'}{Math.abs(m.pct).toFixed(1)}%</span>{pinned && <button aria-label="Close" onClick={() => setPinned(null)}><X size={12} /></button>}</header>

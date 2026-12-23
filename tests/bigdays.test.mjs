@@ -36,3 +36,11 @@ test('only headlines naming the company are kept, under the day they came out', 
   assert.equal(nameTest('1155.KL', 'MAYBANK').test('Maybank profit rises 5%'), true);
   assert.equal(nameTest('BAC', 'Bank of America Corporation').test('Bank of England holds rates'), false, '"Bank" alone is not a match');
 });
+
+test('the headline that says why it moved comes first; listicles go last or out', async () => {
+  const { rankHeadlines } = await import('../src/lib/bigdays.ts');
+  const day = [{ title: '$10,000 in Apple Stock vs. $10,000 in Alphabet: Which Could Be Worth More?' }, { title: 'Apple raises dividend' }, { title: 'Apple falls after iPhone sales miss estimates' }, { title: 'Apple shares jump on AI deal' }];
+  assert.equal(rankHeadlines(day, -3.1)[0].title, 'Apple falls after iPhone sales miss estimates');
+  assert.equal(rankHeadlines(day, 4)[0].title, 'Apple shares jump on AI deal');
+  assert.ok(!rankHeadlines(day, -3.1).slice(0, 2).some((h) => h.title.startsWith('$10,000')));
+});
