@@ -507,6 +507,7 @@ button.event:hover { background: var(--raised); }
   .icon-btn.reset { width: auto; display: flex; align-items: center; gap: 6px; padding: 0 8px; }
   .icon-btn.reset span { display: inline; font-size: var(--t2); }
   [data-view='map'] .pads { order: 1; }
+  [data-view='map'] .stage-view.stage-view { min-height: 440px; }
   .stage-tools .btn span { display: none; }
   .stage-tools .btn { width: 44px; padding: 0; justify-content: center; }
   .stage-foot .note { flex-basis: 100%; }
@@ -521,4 +522,8 @@ button.event:hover { background: var(--raised); }
   .phone-steps { grid-template-columns: 1fr; }
   .codes div { grid-template-columns: 1fr; gap: 2px; padding: 6px 0; justify-items: start; }
   .cmd-foot span:nth-child(2), .cmd-foot span:first-child { display: none; }
+}
+@media (max-width: 380px) {
+  .stage-tools .icon-btn.reset { padding: 0 12px; }
+  .icon-btn.reset span { display: none; }
 }

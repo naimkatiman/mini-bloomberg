@@ -6,7 +6,7 @@ import { disp, type Stock } from '../data/universe';
 import { sectorPct, useUniverse } from '../lib/universe';
 import { moveCss, signCss } from '../lib/color';
 import { HEAD, HEAD_TWO, layoutMap } from '../lib/map-layout';
-import { fmtMove as fmt, tileLines, tileText } from '../lib/map-text';
+import { ems, fmtMove as fmt, tileLines, tileText } from '../lib/map-text';
 import { useMedia } from '../lib/useMedia';
 import { setHover } from '../three/hover';
 import { SectorList } from './SectorList';
@@ -70,7 +70,7 @@ export function FlatMap() {
                       <title>{t.stocks.map((x) => `${disp(x.s)} ${fmt(pctOf(x.s))}`).join('\n')}</title>
                       <rect x={t.x} y={t.y} width={w} height={h} fill="#20242b" />
                       {t.stocks.some((x) => x.s === symbol) && <rect x={t.x + 1} y={t.y + 1} width={Math.max(0, w - 2)} height={Math.max(0, h - 2)} fill="none" stroke="#ffb02e" strokeWidth={2} />}
-                      <text x={cx} y={y.name} fontSize={one ? 11 : 14} fill="#fff" textAnchor="middle" fontWeight={700}>{one && w > 50 ? `${count} ${word}` : count}</text>
+                      <text x={cx} y={y.name} fontSize={one ? 11 : 14} fill="#fff" textAnchor="middle" fontWeight={700}>{one && w >= ems(`${count} ${word}`) * 11 + 4 ? `${count} ${word}` : count}</text>
                       {!one && <text x={cx} y={y.move} fontSize={11} fill="#fff" textAnchor="middle" fontWeight={500}>{word}</text>}
                     </g>
                   );

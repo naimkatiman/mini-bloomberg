@@ -1,6 +1,6 @@
 // World markets on a dotted globe with a live day/night line. A ring marks an open exchange; tower height is the last move.
 import { useMemo, useRef } from 'react';
-import { useFrame, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import dots from '../data/globe-dots.json';
@@ -110,14 +110,21 @@ function Tower({ m, pct: p, open, color, selected, onClick, onHover, near }: { n
   const base = ll(m.lat, m.lon, R);
   const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), base.clone().normalize()), [base.x, base.y, base.z]);
   const chip = useRef<HTMLDivElement>(null);
+  // A fixed place for the labels: without it the first one is moved after mounting and ends up empty.
+  const canvas = useThree((s) => s.gl.domElement), portal = useMemo(() => ({ current: canvas.parentElement! }), [canvas]);
   const root = useRef<THREE.Group>(null);
   const wp = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ camera }) => {
+  useFrame(({ camera, size }) => {
     if (!root.current) return;
     root.current.getWorldPosition(wp);
     const facing = wp.clone().normalize().dot(camera.position.clone().normalize());
     root.current.visible = facing > 0.12; // towers on the far side or the limb are hidden
-    if (chip.current) chip.current.style.visibility = facing > 0.4 ? 'visible' : 'hidden';
+    if (!chip.current) return;
+    chip.current.style.visibility = facing > 0.4 ? 'visible' : 'hidden';
+    if (facing <= 0.4) return;
+    // Keep the whole label inside the picture on a narrow screen.
+    const x = (root.current.localToWorld(wp.set(0, h, 0)).project(camera).x + 1) / 2 * size.width, half = chip.current.offsetWidth / 2 + 4;
+    chip.current.style.transform = `translate(${Math.max(half, Math.min(size.width - half, x)) - x}px, -14px)`;
   });
   return (
     <group position={base} quaternion={q} ref={root}>
@@ -137,8 +144,8 @@ function Tower({ m, pct: p, open, color, selected, onClick, onHover, near }: { n
         </mesh>
       )}
       {near && (
-        <Html position={[0, h, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-          <div ref={chip} className={`gchip ${selected ? 'sel' : ''}`} style={{ transform: 'translateY(-14px)' }}>
+        <Html portal={portal} position={[0, h, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
+          <div ref={chip} className={`gchip ${selected ? 'sel' : ''}`}>
             <b>{SHORT[m.s] ?? m.n}</b><span style={{ color }}>{pct(p, 1)}</span>{near.length > 0 && <small>with {near.join(', ')}</small>}
           </div>
         </Html>
