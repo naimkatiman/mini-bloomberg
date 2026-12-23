@@ -4,7 +4,7 @@
 import YahooFinance from 'yahoo-finance2';
 import { XMLParser } from 'fast-xml-parser';
 import { cnbcQuotes, cnbcHistory } from './cnbc.mjs';
-import { headlinesFor, nameTest, remember } from './headlines.mjs';
+import { dayOf, headlinesFor, nameTest, remember } from './headlines.mjs';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'], validation: { logErrors: false, logOptionsErrors: false } });
 const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true, attributeNamePrefix: '' });
@@ -271,13 +271,31 @@ async function news({ symbols = '' }) {
 // ---------- what happened on a stock's big days ----------
 const EQUITY = (s) => /^[A-Z]{1,5}(-[A-Z])?$/.test(s) || /^\d{4}\.KL$/.test(s);
 /** Headlines saved per day for one stock. Reads that stock's own feed first, at most every 3 hours. */
-async function events({ symbol = '' }) {
+async function events({ symbol = '', days = '' }) {
   if (!EQUITY(symbol)) return { src: 'none', data: {} };
+  const name = lastGood.get(symbol)?.q?.name, test = nameTest(symbol, name);
   try {
     const items = await cached(`rss1:${symbol}`, 3 * 3600_000, async () => parseRss(await get(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${symbol}&region=US&lang=en-US`), { src: 'Yahoo Finance' }));
-    remember(symbol, items, nameTest(symbol, lastGood.get(symbol)?.q?.name));
+    remember(symbol, items, test);
   } catch { /* keep what was saved before */ }
+  // Older big days: ask Google News for that one day, once a day at most. Only headlines naming the company, from that day, are kept.
+  const want = days.split(',').filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !headlinesFor(symbol)[d]?.length).slice(0, 5);
+  const first = String(name || symbol).split(/[ .,()]/)[0];
+  for (const d of want) {
+    try {
+      const items = await cached(`gn:${symbol}:${d}`, 86400_000, () => gLimit(async () => googleNews(symbol.endsWith('.KL') ? first : `${first} stock`, d, symbol.endsWith('.KL'))));
+      remember(symbol, items.filter((x) => dayOf(x.t, symbol) === d), test);
+    } catch { /* optional */ }
+  }
   return { src: 'headlines saved on this computer', data: headlinesFor(symbol) };
+}
+const gLimit = limiter(1);
+/** Google News search for one day. Titles end in " - Publisher": that becomes the source. */
+async function googleNews(q, day, my) {
+  const next = new Date(Date.parse(day) + 86400_000).toISOString().slice(0, 10), prev = new Date(Date.parse(day) - 86400_000).toISOString().slice(0, 10);
+  const loc = my ? 'hl=en-MY&gl=MY&ceid=MY:en' : 'hl=en-US&gl=US&ceid=US:en';
+  const items = parseRss(await get(`https://news.google.com/rss/search?q=${encodeURIComponent(`${q} after:${prev} before:${next}`)}&${loc}`), { src: 'Google News' });
+  return items.map((x) => { const m = x.title.match(/^(.*) - ([^-]{2,60})$/); return m ? { ...x, title: m[1].trim(), src: m[2].trim() } : x; });
 }
 
 // ---------- calendar (BLS + BEA official ICS) ----------

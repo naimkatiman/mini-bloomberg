@@ -96,7 +96,7 @@ export function Chart() {
         const big = ['1M', '6M', '1Y'].includes(range) ? bigDays(main.c, symbol) : [];
         createSeriesMarkers(cs, big.map((m) => ({ time: m.time as UTCTimestamp, position: m.pct >= 0 ? 'aboveBar' : 'belowBar', shape: 'circle', color: m.pct >= 0 ? pal.up : pal.down, text: `${m.pct >= 0 ? '+' : '−'}${Math.abs(m.pct).toFixed(1)}%`, size: 0.6 } as const)));
         setMarks(big); setPinned(null); setHeads(null);
-        if (big.length && main.live) api<Record<string, Headline[]>>(`events?symbol=${encodeURIComponent(symbol)}`).then((r) => { if (!cancelled) setHeads(r?.data ?? {}); });
+        if (big.length && main.live) api<Record<string, Headline[]>>(`events?symbol=${encodeURIComponent(symbol)}&days=${big.map((b) => b.day).join(',')}`, 30000).then((r) => { if (!cancelled) setHeads(r?.data ?? {}); });
       }
       if (compare.length) { setMarks([]); setPinned(null); }
       (c as any).__series = series;
