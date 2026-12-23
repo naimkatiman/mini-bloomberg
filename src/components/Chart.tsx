@@ -45,28 +45,34 @@ export function Chart() {
   const [cur, setCur] = useState<string | undefined>();
   const [hover, setHover] = useState<BigDay | null>(null);
   const [pinned, setPinned] = useState<BigDay | null>(null);
-  const [side, setSide] = useState<'left' | 'right'>('left');
+  const [place, setPlace] = useState<{ side: 'left' | 'right'; width: number }>({ side: 'left', width: 300 });
   const marksRef = useRef<BigDay[]>([]);
   marksRef.current = marks;
   const dots = useRef<{ api: ISeriesMarkersPluginApi<Time>; series: ISeriesApi<'Candlestick'>; close: Map<number, number>; pal: { up: string; down: string } } | null>(null);
   const picked = pinned ?? hover;
   const draw = useRef(() => {});
-  // The biggest move gets its label first; a label that would run into another one is left out, its dot stays.
+  // Above the bar for a rise, below for a fall. When that spot is taken by a bigger move close by, the other side;
+  // when both are taken, or the bigger move's bar would run through the label, the dot stays without one.
   draw.current = () => {
     const c = chart.current, d = dots.current;
     if (!c || !d) return;
     const x = (m: BigDay) => c.timeScale().timeToCoordinate(m.time as UTCTimestamp) ?? -1;
-    const named: BigDay[] = [];
-    for (const m of [...marks].sort((a, b) => Number(b === picked) - Number(a === picked) || Math.abs(b.pct) - Math.abs(a.pct))) {
-      if (x(m) > LABEL_W / 2 && !named.some((n) => (n.pct >= 0) === (m.pct >= 0) && Math.abs(x(n) - x(m)) < LABEL_W)) named.push(m);
+    const put: { m: BigDay; above: boolean }[] = [], text = new Set<BigDay>();
+    for (const m of [...marks].sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct))) {
+      const up = m.pct >= 0, free = [up, !up].find((above) => !put.some((n) => n.above === above && Math.abs(x(n.m) - x(m)) < LABEL_W));
+      if (free !== undefined && x(m) > LABEL_W / 2 && !put.some((n) => Math.abs(x(n.m) - x(m)) < LABEL_W * 0.6)) text.add(m);
+      put.push({ m, above: free ?? up });
     }
-    d.api.setMarkers(marks.map((m) => ({ time: m.time as UTCTimestamp, position: m.pct >= 0 ? 'aboveBar' : 'belowBar', shape: 'circle', color: m.pct >= 0 ? d.pal.up : d.pal.down, text: named.includes(m) ? pctText(m.pct) : undefined, size: m === picked ? 1.2 : 0.7 } as const)));
+    put.sort((a, b) => a.m.time - b.m.time);
+    d.api.setMarkers(put.map(({ m, above }) => ({ time: m.time as UTCTimestamp, position: above ? 'aboveBar' : 'belowBar', shape: 'circle', color: m.pct >= 0 ? d.pal.up : d.pal.down, text: text.has(m) ? pctText(m.pct) : undefined, size: m === picked ? 1.2 : 0.7 } as const)));
   };
   useEffect(() => {
     draw.current();
-    // The card sits on the half of the chart the marked day is not in.
+    // The card sits beside the marked day, on the side with more room, so it never covers it.
     const c = chart.current;
-    if (c && picked) setSide((c.timeScale().timeToCoordinate(picked.time as UTCTimestamp) ?? 0) > c.timeScale().width() / 2 ? 'left' : 'right');
+    if (!c || !picked) return;
+    const x = c.timeScale().timeToCoordinate(picked.time as UTCTimestamp) ?? 0, left = x, right = (el.current?.clientWidth ?? 0) - x;
+    setPlace({ side: left > right ? 'left' : 'right', width: Math.min(400, Math.max(left, right) - 34) });
   }, [marks, picked]);
   // The crosshair stays on the open day, also when it was picked with the buttons.
   useEffect(() => {
@@ -177,7 +183,7 @@ export function Chart() {
       </div>
       <div className="chart-area">
         <div className="chart-box" ref={el}>{loading && <div className="chart-loading">Loading prices</div>}</div>
-        {picked && <BigDayCard m={picked} heads={heads} marks={dayMarks} cur={cur} live={live} side={side} onClose={pinned ? () => setPinned(null) : undefined} />}
+        {picked && <BigDayCard m={picked} heads={heads} marks={dayMarks} cur={cur} live={live} {...place} onClose={pinned ? () => setPinned(null) : undefined} />}
       </div>
       <div className="chart-foot">
         {marks.length ? (<>

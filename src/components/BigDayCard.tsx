@@ -10,13 +10,13 @@ export type Heads = Record<string, Headline[]> | null | 'failed';
 export const pctText = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}%`;
 const longDay = (day: string) => new Date(`${day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-type Props = { m: BigDay; heads: Heads; marks: DayMarks; cur?: string; live: boolean | null; side: 'left' | 'right'; onClose?: () => void };
+type Props = { m: BigDay; heads: Heads; marks: DayMarks; cur?: string; live: boolean | null; side: 'left' | 'right'; width: number; onClose?: () => void };
 
-export function BigDayCard({ m, heads, marks, cur, live, side, onClose }: Props) {
+export function BigDayCard({ m, heads, marks, cur, live, side, width, onClose }: Props) {
   const day = live === false ? undefined : marks[m.day];
   const list = heads && heads !== 'failed' ? rankHeadlines(heads[m.day] ?? [], m.pct, isBait) : [];
   return (
-    <div className={`bigday ${side} ${onClose ? 'pinned' : ''}`} role="status">
+    <div className={`bigday ${side} ${onClose ? 'pinned' : ''}`} style={{ width }} role="status">
       <header>
         <b>{longDay(m.day)}</b>
         <span className={`num ${m.pct >= 0 ? 'up' : 'down'}`} title="From the day before's close to this day's close">{pctText(m.pct)}</span>
