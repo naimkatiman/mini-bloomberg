@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Smartphone, Wifi, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { useStore } from '../store';
 import { api, DEMO_ONLY, isProxyDown, post } from '../lib/api';
@@ -10,9 +10,10 @@ type Lan = { on: boolean; port: number; urls: string[] };
 /** Opens the app on a phone on the same Wi-Fi, with this computer's watchlist and holdings. */
 function WifiPhone() {
   const [lan, setLan] = useState<Lan | null>(null);
+  const [asked, setAsked] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
-  useEffect(() => { api<Lan>('lan').then((r) => r && setLan(r.data)); }, []);
+  useEffect(() => { api<Lan>('lan').then((r) => { if (r) setLan(r.data); setAsked(true); }); }, []);
   const change = async (body: { on?: boolean; fresh?: boolean }) => {
     setBusy(true); setErr('');
     const res = await fetch('/api/lan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).then((x) => x.json()).catch(() => null);
@@ -21,10 +22,10 @@ function WifiPhone() {
   };
   return (
     <div className="phone-wifi">
-      <h4><Wifi size={14} />Open it on your phone</h4>
+      <h3>Open it on your phone</h3>
       {!lan?.on && <>
         <p className="muted">Your watchlist, holdings and alerts from this computer, with live prices, on any phone on the same Wi-Fi. It only reads: changes stay on this computer.</p>
-        <button disabled={busy} onClick={() => change({ on: true })}>{busy ? 'Opening…' : 'Open on my phone'}</button>
+        <button className="btn" disabled={busy || !asked} onClick={() => change({ on: true })}>{busy ? 'Opening…' : 'Open on my phone'}</button>
       </>}
       {lan?.on && (lan.urls.length ? <>
         <div className="phone-steps">
@@ -37,12 +38,12 @@ function WifiPhone() {
         </div>
         {lan.urls.length > 1 && <p className="muted">Other addresses for this computer: {lan.urls.slice(1).map((u) => new URL(u).host).join(', ')}</p>}
         <p className="muted">The link carries a secret, so only phones that scanned it get in, and Turn off locks them all out. It isn't encrypted, so use it on your home Wi-Fi, not in a cafe or on shared office Wi-Fi.</p>
-        <div className="row-btns"><button disabled={busy} onClick={() => change({ fresh: true })}>New link</button><button disabled={busy} onClick={() => change({ on: false })}>Turn off</button></div>
+        <div className="row-btns"><button className="btn" disabled={busy} onClick={() => change({ fresh: true })}>New link</button><button className="btn" disabled={busy} onClick={() => change({ on: false })}>Turn off</button></div>
       </> : <>
         <p className="muted">This computer isn't on a home or office network right now, so a phone can't reach it. Join Wi-Fi and open this again.</p>
-        <div className="row-btns"><button disabled={busy} onClick={() => change({ on: false })}>Turn off</button></div>
+        <div className="row-btns"><button className="btn" disabled={busy} onClick={() => change({ on: false })}>Turn off</button></div>
       </>)}
-      {err && <p className="phone-msg">{err}</p>}
+      {err && <p className="phone-msg" role="alert">{err}</p>}
     </div>
   );
 }
@@ -84,14 +85,15 @@ export function PhoneSetup() {
   return (
     <div className="modal-back" onClick={close}>
       <section className="phone" role="dialog" aria-label="Your phone" onClick={(e) => e.stopPropagation()}>
-        <header><Smartphone size={16} /><b>Your phone</b><button aria-label="Close" onClick={close}><X size={15} /></button></header>
+        <header><b>Your phone</b><button className="icon-btn" aria-label="Close" onClick={close}><X size={16} strokeWidth={1.75} /></button></header>
         {remote && <p>This phone is showing your computer's copy over Wi-Fi. To get the morning brief here, open Phone on the computer.</p>}
         {!local && !remote && <p>This needs the app running on your computer, because your computer sends the brief. Start it with <code>npx github:naimkatiman/mini-bloomberg</code>, then open this again.</p>}
+        {!remote && <h3>Morning brief on your phone</h3>}
         {local && !setup && (<>
           <p>Every morning: your watchlist's biggest moves and the next big event. Plus your price alerts the moment they trigger, even with this tab closed.</p>
           <p className="muted">It uses <b>ntfy</b>, a free app with no account. Your computer sends it to a random topic name that only you know.</p>
           <label className="phone-time">Brief at <input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
-          <button className="primary" disabled={busy} onClick={turnOn}>{busy ? 'Setting up…' : 'Turn it on'}</button>
+          <button className="btn primary" disabled={busy} onClick={turnOn}>{busy ? 'Setting up…' : 'Turn it on'}</button>
         </>)}
         {local && setup && (<>
           {setup.ntfy ? (
@@ -115,7 +117,7 @@ export function PhoneSetup() {
               </dl>
             </details>
           )}
-          <button className="primary" disabled={busy} onClick={test}>{busy ? 'Sending…' : 'Send a test'}</button>
+          <button className="btn primary" disabled={busy} onClick={test}>{busy ? 'Sending…' : 'Send a test'}</button>
         </>)}
         {msg && <p className="phone-msg">{msg}</p>}
         {local && <WifiPhone />}

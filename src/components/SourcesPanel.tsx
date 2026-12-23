@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { X } from 'lucide-react';
 import { api, isProxyDown } from '../lib/api';
 import { ago } from '../lib/format';
@@ -19,24 +19,27 @@ const NAMES: [string, string, string][] = [
 /** Which upstream answered, and when. Opens from "Prices" in the status bar. */
 export function SourcesPanel({ onClose }: { onClose: () => void }) {
   const [up, setUp] = useState<Up | null>(null);
+  const ref = useRef<HTMLDialogElement>(null);
   const quotes = useStore((s) => s.quotes);
   useEffect(() => {
     let on = true;
+    ref.current?.showModal();
     const load = () => api<{ upstream?: Up }>('health').then((r) => on && setUp(r?.data.upstream ?? null));
     load();
     const t = setInterval(load, 10_000);
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    addEventListener('keydown', esc);
-    return () => { on = false; clearInterval(t); removeEventListener('keydown', esc); };
-  }, [onClose]);
+    return () => { on = false; clearInterval(t); };
+  }, []);
   const all = Object.values(quotes);
   const backup = all.filter((q) => q.via === 'CNBC' && q.live).length;
   const saved = all.filter((q) => q.saved).length;
   const demo = !useStore((s) => s.sources.quotes?.live);
   return (
-    <div className="sources-pop" role="dialog" aria-label="Data sources">
-      <header><b>Where the data comes from</b><button onClick={onClose} aria-label="Close"><X size={14} /></button></header>
-      {isProxyDown() || !up ? <p className="muted">{isProxyDown() ? 'This copy runs without its server, so every number is demo data. Run it on your computer for real prices.' : 'Checking…'}</p> : (
+    <dialog ref={ref} className="sources" aria-label="Data sources" onClose={onClose} onKeyDown={(e) => e.stopPropagation()} onClick={(e) => { if (e.target === ref.current) ref.current?.close(); }}>
+      <div className="panel-head">
+        <h2>Where the data comes from</h2>
+        <button className="icon-btn" onClick={() => ref.current?.close()} aria-label="Close" title="Close"><X size={16} strokeWidth={1.75} /></button>
+      </div>
+      {isProxyDown() || !up ? <p>{isProxyDown() ? 'This copy runs without its server, so every number is demo data. Run it on your computer for real prices.' : 'Checking…'}</p> : (
         <ul>
           {NAMES.map(([k, name, what]) => {
             const u = up[k];
@@ -51,7 +54,7 @@ export function SourcesPanel({ onClose }: { onClose: () => void }) {
           })}
         </ul>
       )}
-      <p className="foot">{demo ? 'Prices on screen are demo data until a price source answers.' : <>{backup ? `${backup} price${backup > 1 ? 's' : ''} on screen came from the backup source. ` : ''}{saved ? `${saved} ${saved > 1 ? 'are saved copies' : 'is a saved copy'}, shown with their age, and never trigger alerts.` : backup ? '' : 'Every price on screen came from the main source.'}</>}</p>
-    </div>
+      <p>{demo ? 'Prices on screen are demo data until a price source answers.' : <>{backup ? `${backup} price${backup > 1 ? 's' : ''} on screen came from the backup source. ` : ''}{saved ? `${saved} ${saved > 1 ? 'are saved copies' : 'is a saved copy'}, shown with their age, and never trigger alerts.` : backup ? '' : 'Every price on screen came from the main source.'}</>}</p>
+    </dialog>
   );
 }

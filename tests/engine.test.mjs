@@ -1,6 +1,8 @@
 // The browser's side of an outage: what is shown as live, and which prices may set off an alert.
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
 
 let vite, engine, priceLabel, useStore, answer;
@@ -90,6 +92,29 @@ test('the shared picture says "Live" only for live prices', () => {
   assert.match(label(Array(10).fill(row({ t: then }))).text, /^Prices from/, 'the computer slept since the last answer');
   assert.deepEqual([label([...ten.slice(4), ...Array(4).fill(quote('X', 1))]).demo, label([...ten.slice(4), undefined]).text.endsWith('1 missing')], [false, true]);
   assert.equal(label([...ten.slice(6), ...Array(6).fill(quote('X', 1))]).demo, true, 'mostly demo prices');
+});
+
+/** A real component drawn with this state (a server render reads the store's first state). */
+const draw = async (file, name, state) => {
+  const C = (await vite.ssrLoadModule(file))[name], first = useStore.getInitialState(), before = { ...first };
+  try { Object.assign(first, state); return renderToStaticMarkup(createElement(C)); } finally { Object.assign(first, before); }
+};
+const live = (s, more) => ({ ...quote(s, 100), live: true, t: Date.now(), ...more });
+
+test('the world view says how many of its prices are demo or old', async () => {
+  const { MARKETS } = await vite.ssrLoadModule('/src/data/universe.ts');
+  assert.equal(MARKETS.length, 20);
+  const status = async (f) => (await draw('/src/components/StagePanel.tsx', 'WorldSummary', { quotes: Object.fromEntries(MARKETS.map((m, i) => [m.s, f(m.s, i)])), sources: { quotes: { live: true } } })).match(/class="status[^"]*">([^<]*)</)[1];
+  assert.equal(await status((s) => live(s)), 'Last moves, delayed');
+  assert.equal(await status((s, i) => (i < 11 ? live(s) : quote(s, 100))), 'Last moves, delayed · 9 on demo prices');
+  assert.equal(await status((s, i) => (i ? live(s) : live(s, { saved: true, t: Date.now() - 3_600_000 }))), 'Last moves, delayed · 1 older price');
+  assert.equal(await status((s, i) => (i < 9 ? live(s) : quote(s, 100))), 'Demo data, not real prices');
+});
+
+test('the quote card says Low and High only when it has the prices of the day', async () => {
+  const words = async (spark) => (await draw('/src/components/SymbolCard.tsx', 'SymbolCard', { symbol: 'NVDA', quotes: { NVDA: live('NVDA', { prev: 98, spark }) } })).split('class="range-bar"')[1].replace(/^[^>]*>/, '').split('<dl')[0].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  assert.equal(await words([98, 100]), 'Prev close 98.00 Last 100.00');
+  assert.equal(await words([98, 97, 101, 99, 100]), 'Low 97.00 High 101.00');
 });
 
 test('a map whose own prices are all old is not live, even while other lists are', async () => {

@@ -39,7 +39,7 @@ export function lanGate(req, url, key) {
 }
 
 const DENIED = `<!doctype html><meta name="viewport" content="width=device-width"><body style="font:16px system-ui;background:#0b0e14;color:#cfd6e4;padding:28px">
-<h3>Mini Bloomberg</h3><p>Scan the code on your computer again to open it here. On the computer: Phone, then Open on this phone.</p>`;
+<h3>Mini Bloomberg</h3><p>Scan the code on your computer again to open it here. On the computer: Phone, then Open on my phone.</p>`;
 
 async function start() {
   if (server) return;

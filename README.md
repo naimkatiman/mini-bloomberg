@@ -29,15 +29,15 @@ No accounts, no keys, no database. If a data source is down or blocked, the term
 
 ## What you get
 
-<sub>These screenshots are taken on live data every Friday by a [workflow](.github/workflows/shots.yml). Prices are delayed.</sub>
+<sub>Shown on the built-in demo data, not real prices. A [workflow](.github/workflows/shots.yml) retakes these screenshots on live data every Friday.</sub>
 
 | | |
 |---|---|
-| <img src="docs/screenshots/live/map.png" alt="Market map" /> | **Market map `HMAP`**<br>101 large caps, sized by market cap and coloured by today's move, readable at a glance. Hover for the number and the latest headline, click to chart. Press **3D** (or type `3d`) to turn it into a city where towers rise with gains and sink below the glass with losses. |
-| <img src="docs/screenshots/live/city.png" alt="The 3D market city" /> | **Market map in 3D**<br>The same map as a city: footprint is market cap, towers rise with gains and sink below the glass with losses. Orbit, hover, click a tower to fly to it. Share it with `#v=map&m=3d`, or type `tour` for a cinematic fly-over. |
+| <img src="docs/screenshots/live/map.png" alt="Market map" /> | **Market map `HMAP`**<br>101 large caps, sized by market cap and coloured by today's move, readable at a glance. Hover for the number and the latest headline, click to chart. Press **3D** (or type `3d`) to turn it into a city where towers rise with gains and sink below the floor with losses. |
+| <img src="docs/screenshots/live/city.png" alt="The 3D market city" /> | **Market map in 3D**<br>The same map as a city: footprint is market cap, towers rise with gains and sink below the floor with losses. Orbit, hover, click a tower to fly to it. Share it with `#v=map&m=3d`, or type `tour` for a cinematic fly-over. |
 | <img src="docs/screenshots/live/bursa.png" alt="Bursa Malaysia market map" /> | **Bursa Malaysia `MY`**<br>The 39 biggest Bursa names by board name, Maybank to Inari, sized by market cap in ringgit. Press **MY** on the map or type `malaysia`. |
 | <img src="docs/screenshots/live/curve.png" alt="Yield curve surface" /> | **Yield curve `YC`**<br>90 days of the US Treasury curve as a surface, coloured by yield level, with inverted days tinted red. Today in amber, a month ago in white. 2s10s and 3m10y spreads update live. |
-| <img src="docs/screenshots/live/globe.png" alt="World markets globe" /> | **World `WEI`**<br>20 exchanges on a dotted globe with a real day/night line. Open sessions pulse, towers show the last move, and a 48-hour strip shows who trades now and who opens next. |
+| <img src="docs/screenshots/live/globe.png" alt="World markets globe" /> | **World `WEI`**<br>20 exchanges on a dotted globe with a real day/night line. Open sessions carry a ring, towers show the last move, and a 48-hour strip shows who trades now and who opens next. |
 | <img src="docs/screenshots/command.png" alt="Command bar" /> | **Just type**<br>Bloomberg-style codes or plain English, no AI key needed: `NVDA`, `show me banks`, `top losers`, `compare aapl msft`, `alert btc above 100k`, `who's open now`. |
 
 ## Built for every day
@@ -52,7 +52,7 @@ No accounts, no keys, no database. If a data source is down or blocked, the term
 - **Alerts on your phone, browser closed.** Type `phone`, pick a time, scan the code with the free ntfy app, and the app on your computer sends your price alerts and a short watchlist brief every morning, even with the tab closed. Prefer Telegram? Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `.env`. Off until you turn it on. Want it with your computer off? Add an `NTFY_TOPIC` secret to your copy of this repo and the [Morning brief workflow](.github/workflows/brief.yml) sends it from GitHub's servers at 08:00 Kuala Lumpur time on weekdays; set `WATCHLIST` and `ALERTS` as repository variables.
 - **Data you can trust to be there.** A [daily check](.github/workflows/live.yml) calls every free source from GitHub's servers before the US open, so a source that changes shows up as a red badge here, not as a broken terminal. Run it yourself with `npm run live-check`.
 
-Plus a live watchlist with sparklines, candlestick charts with volume and comparison overlays, a news wire (Fed, ECB, CNBC, MarketWatch, Yahoo per ticker, optional SEC filings), a macro calendar with countdowns (BLS, BEA, FOMC), price alerts with desktop notifications, a colour-blind palette, a market pulse (breadth and top movers), and a phone layout with a flat treemap.
+Plus a live watchlist with sparklines, candlestick charts with volume and comparison overlays, a news wire (Fed, ECB, CNBC, MarketWatch, Yahoo per ticker, optional SEC filings), a macro calendar with countdowns (BLS, BEA, FOMC), price alerts with desktop notifications, a colour-blind palette, a market pulse (breadth and top movers), and a phone layout that opens on the flat map.
 
 <p align="center"><img src="docs/screenshots/mobile.png" alt="Phone layout" width="280" /></p>
 
@@ -102,9 +102,9 @@ server/index.mjs ── one Node process: serves the app + proxies free sources
    └─ sources.mjs ── cache · rate limiter · Yahoo · CNBC backup (cnbc.mjs) · Binance · Treasury · BLS/BEA ICS · RSS · SEC · OpenBB
 ```
 
-- `src/three/` the three 3D views. One instanced mesh draws all 101 towers in a single draw call.
-- **Adaptive quality.** `Max` (pixel ratio up to 2, 4× MSAA, bloom), `Balanced` (pixel ratio 1.25, bloom, no MSAA) and `Lite` (pixel ratio 0.75, no post effects). It starts at Max and steps down automatically when the frame rate drops; the status bar shows the current tier. Phones get a flat SVG treemap instead of the 3D map. `prefers-reduced-motion` is respected.
-- **Weight.** The app shell is about 170 KB gzipped and paints first; the 3D bundle (about 416 KB gzipped) loads after it, so panels and the flat map work before WebGL starts. Measured from `npm run build`.
+- `src/three/` the three 3D views. Two instanced meshes (gains above the floor, losses below it) draw all 101 towers in two draw calls.
+- **Adaptive quality.** `Max` (pixel ratio up to 2, antialiased), `Balanced` (pixel ratio up to 1.25, antialiased) and `Lite` (pixel ratio 0.75). It starts at Max and steps down automatically when the frame rate drops; the status bar shows the current tier. Phones open on the flat SVG treemap; 3D is one tap away. `prefers-reduced-motion` is respected.
+- **Weight.** The app shell is about 194 KB gzipped (182 KB script, 11 KB styles, fonts not counted) and paints first; the 3D bundle (about 376 KB gzipped) loads after it, so panels and the flat map work before WebGL starts. Measured from `npm run build`.
 - **Not measured yet:** frame rates per tier on real GPUs and Lighthouse scores. The screenshots come from a headless browser with software WebGL, where the quality governor sometimes steps down to Balanced; that is the governor working, not a measurement. Numbers from real machines are welcome in a pull request.
 - `src/lib/command.ts` the command bar grammar. Add a code in one place.
 - `src/data/demo.ts` deterministic demo data, always labelled in the UI.
