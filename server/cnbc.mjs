@@ -59,3 +59,21 @@ export async function cnbcQuotes(symbols, get, known = new Map()) {
   if (chunks.length && settled.every((r) => r.status === 'rejected')) throw settled[0].reason;
   return out;
 }
+
+/** Chart history from CNBC, in the same candle shape as Yahoo's: { time (s), open, high, low, close, volume }. */
+export async function cnbcHistory(sym, range, days, get) {
+  const code = cnbcSymbol(sym);
+  if (!code) throw new Error(`no backup chart for ${sym}`);
+  const file = ['1D', '5D', '1M', '6M', '1Y', '5Y'].includes(range) ? range : '6M';
+  const j = await get(`https://ts-api.cnbc.com/harmony/app/charts/${file}.json?symbol=${encodeURIComponent(code)}`, { type: 'json', timeout: 12000 });
+  const since = Date.now() - days * 86400_000;
+  const ok = (v) => Number.isFinite(v) && v > 0; // FX rows carry -9999401 where there is no open, high or low
+  let rows = (j?.barData?.priceBars || []).map((b) => {
+    const close = +b.close, t = +b.tradeTimeinMills;
+    const open = ok(+b.open) ? +b.open : close, high = ok(+b.high) ? +b.high : Math.max(open, close), low = ok(+b.low) ? +b.low : Math.min(open, close);
+    return { time: Math.floor(t / 1000), open, high, low, close, volume: +b.volume || 0 };
+  }).filter((c) => ok(c.close) && c.time * 1000 >= since);
+  if (range === '1D' && rows.length) { const d = new Date(rows.at(-1).time * 1000).toISOString().slice(0, 10); rows = rows.filter((c) => new Date(c.time * 1000).toISOString().slice(0, 10) === d); }
+  if (rows.length < 2) throw new Error(`no backup chart for ${sym}`);
+  return rows;
+}

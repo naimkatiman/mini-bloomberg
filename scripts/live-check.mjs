@@ -26,6 +26,14 @@ const checks = [
   ['Crypto (Binance)', () => sources.quotes({ symbols: 'BTC-USD' }), (r) => !!r.data['BTC-USD'], (r) => `BTC ${Math.round(r.data['BTC-USD']?.price ?? 0)}`],
   ['Sparklines (intraday)', () => sources.quotes({ symbols: 'AAPL', spark: 'AAPL' }), (r) => (r.data.AAPL?.spark?.length ?? 0) > 3, (r) => `${r.data.AAPL?.spark?.length ?? 0} points`],
   ['Chart history', () => sources.history({ symbol: 'NVDA', range: '6M' }), (r) => r.data.length > 100, (r) => `${r.data.length} candles`],
+  ['Chart switch-over, Yahoo cut off', async () => {
+    const real = _internal.yf.chart;
+    _internal.yf.chart = async () => { throw new Error('Yahoo cut off for this check'); };
+    try {
+      const [a, b, c] = await Promise.all([sources.history({ symbol: 'MSFT', range: '6M' }), sources.history({ symbol: '1155.KL', range: '1D' }), sources.history({ symbol: '^KLSE', range: '1Y' })]);
+      return { src: a.src, a, b, c };
+    } finally { _internal.yf.chart = real; }
+  }, (r) => r.a.data.length > 100 && r.b.data.length > 5 && r.c.data.length > 200, (r) => `MSFT 6M ${r.a.data.length}, MAYBANK 1D ${r.b.data.length}, KLCI 1Y ${r.c.data.length} candles`],
   ['News wire', () => sources.news({ symbols: 'AAPL' }), (r) => r.data.length >= 5, (r) => `${r.data.length} headlines from ${[...new Set(r.data.map((x) => x.src))].length} feeds, ${r.data.filter((x) => x.region === 'MY').length} Malaysian`],
   ['Macro calendar', () => sources.calendar(), (r) => r.data.length >= 1, (r) => `${r.data.length} events (${r.data.filter((e) => e.country === 'MY').length} Malaysian; next MY: ${r.data.filter((e) => e.country === 'MY' && e.src !== 'bnm.gov.my').slice(0, 2).map((e) => `${e.title} ${new Date(e.t).toISOString().slice(0, 16)}Z`).join(' | ') || 'none'})`],
   ['Yield curve', () => sources.yields(), (r) => r.data.dates.length >= 20, (r) => `${r.data.dates.length} days, latest ${r.data.dates.at(-1)}`],

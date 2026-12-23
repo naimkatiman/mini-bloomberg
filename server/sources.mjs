@@ -3,7 +3,7 @@
 // RSS publishers allow headline + link. We only ever show headline, source and link.
 import YahooFinance from 'yahoo-finance2';
 import { XMLParser } from 'fast-xml-parser';
-import { cnbcQuotes } from './cnbc.mjs';
+import { cnbcQuotes, cnbcHistory } from './cnbc.mjs';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'], validation: { logErrors: false, logOptionsErrors: false } });
 const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true, attributeNamePrefix: '' });
@@ -179,6 +179,22 @@ async function history({ symbol, range = '6M' }) {
   });
   return { src: 'Yahoo Finance (free, delayed)', data, stale: staleSince(`h:${symbol}:${range}`) };
 }
+/** Chart history from Yahoo, or from CNBC when Yahoo can't answer or only has an old copy. */
+async function historyWithBackup(args) {
+  const { symbol, range = '6M' } = args;
+  let main, mainErr;
+  try { main = await history(args); if (!main.stale && main.data.length > 1) { note('history'); return main; } note('history', main.stale ? 'not answering, using its last answer' : 'empty answer'); } catch (e) { mainErr = e; note('history', e); }
+  if (!process.env.NO_BACKUP) {
+    try {
+      const cfg = RANGE[range] || RANGE['6M'];
+      const data = await cached(`ch:${symbol}:${range}`, range === '1D' ? 60_000 : 600_000, () => cnbcHistory(symbol, range, cfg.days, get));
+      note('cnbc-chart');
+      return { src: 'CNBC (backup)', data, stale: staleSince(`ch:${symbol}:${range}`) };
+    } catch (e) { note('cnbc-chart', e); }
+  }
+  if (main) return main;
+  throw mainErr;
+}
 
 // ---------- news ----------
 const FEEDS = [
@@ -327,6 +343,6 @@ async function health() {
 const watched = (name, fn) => async (args) => {
   try { const r = await fn(args); note(name, r?.stale && 'not answering, using its last answer'); return r; } catch (e) { note(name, e); throw e; }
 };
-export const sources = { health, quotes, history: watched('history', history), news: watched('news', news), calendar: watched('calendar', calendar), yields: watched('treasury', yields) };
+export const sources = { health, quotes, history: historyWithBackup, news: watched('news', news), calendar: watched('calendar', calendar), yields: watched('treasury', yields) };
 // Exposed for tests.
 export const _internal = { parseRss, parseIcs, toQuote, tone, cached, get, yf, upstream };

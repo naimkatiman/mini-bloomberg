@@ -88,3 +88,18 @@ test('every route still answers or fails cleanly after the source log was added'
     await run().catch((e) => assert.ok(!(e instanceof ReferenceError), e.message));
   }
 });
+
+test('chart history comes from CNBC when Yahoo fails, with FX gaps filled from the close', async () => {
+  yf.chart = async () => { throw new Error('Yahoo 429'); };
+  const now = Date.now();
+  globalThis.fetch = async (url) => {
+    assert.match(String(url), /ts-api\.cnbc\.com\/harmony\/app\/charts\/6M\.json\?symbol=MYR%3D/);
+    const bars = [3, 2, 1].map((d) => ({ close: String(4 + d / 100), open: '-9999401.0000', high: '-9999401.0000', low: '-9999401.0000', tradeTimeinMills: String(now - d * 86400_000), volume: '0' }));
+    bars.unshift({ close: '9', open: '9', high: '9', low: '9', tradeTimeinMills: String(now - 400 * 86400_000) }); // older than 6 months: dropped
+    return { ok: true, status: 200, json: async () => ({ barData: { priceBars: bars } }) };
+  };
+  const r = await sources.history({ symbol: 'MYR=X', range: '6M' });
+  assert.equal(r.src, 'CNBC (backup)');
+  assert.equal(r.data.length, 3);
+  assert.deepEqual([r.data[0].open, r.data[0].high, r.data[0].low, r.data[0].close], [4.03, 4.03, 4.03, 4.03]);
+});
