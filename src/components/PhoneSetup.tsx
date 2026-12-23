@@ -36,7 +36,7 @@ function WifiPhone() {
           </ol>
         </div>
         {lan.urls.length > 1 && <p className="muted">Other addresses for this computer: {lan.urls.slice(1).map((u) => new URL(u).host).join(', ')}</p>}
-        <p className="muted">The link carries a secret, so only phones that scanned it get in. It works while this app runs.</p>
+        <p className="muted">The link carries a secret, so only phones that scanned it get in, and Turn off locks them all out. It isn't encrypted, so use it on your home Wi-Fi, not in a cafe or on shared office Wi-Fi.</p>
         <div className="row-btns"><button disabled={busy} onClick={() => change({ fresh: true })}>New link</button><button disabled={busy} onClick={() => change({ on: false })}>Turn off</button></div>
       </> : <>
         <p className="muted">This computer isn't on a home or office network right now, so a phone can't reach it. Join Wi-Fi and open this again.</p>

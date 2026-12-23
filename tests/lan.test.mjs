@@ -21,7 +21,7 @@ test('the gate: secret link sets a cookie, wrong or missing secret is refused, w
   assert.equal(lanGate(req(), url('?k=nope'), key).code, 403);
   const ok = lanGate(req(), url(`?k=${key}`), key);
   assert.equal(ok.code, 302);
-  assert.match(ok.cookie, /HttpOnly; SameSite=Strict/);
+  assert.match(ok.cookie, /HttpOnly; SameSite=Lax/);
   assert.equal(lanGate(req('GET', `mbk=${key}`), url('api/quotes'), key).code, 200);
   assert.equal(lanGate(req('POST', `mbk=${key}`), url('api/sync'), key).code, 405);
   assert.equal(lanGate(req('GET', `mbk=${key}`), url(), '').code, 403, 'no secret yet: nobody gets in');
@@ -50,4 +50,37 @@ test('end to end: off at first, on with a link, a new link locks old phones out,
   assert.equal((await get(port, '/', cookie)).statusCode, 403, 'old link no longer works');
   } finally { await setLan({ on: false }); }
   await assert.rejects(get(port, '/'));
+});
+
+test('Docker, VM and VPN interfaces are skipped, and home Wi-Fi addresses come first', () => {
+  const ifaces = { docker0: [{ address: '172.17.0.1', family: 'IPv4' }], tun0: [{ address: '10.8.0.2', family: 'IPv4' }], eth1: [{ address: '10.0.0.9', family: 'IPv4' }], 'Wi-Fi': [{ address: '192.168.0.12', family: 'IPv4' }] };
+  assert.deepEqual(lanAddresses(ifaces), ['192.168.0.12', '10.0.0.9']);
+});
+
+test('a malformed request can not crash the Wi-Fi listener, and Turn off locks old phones out', async () => {
+  const net = await import('node:net');
+  const port = 20000 + Math.floor(Math.random() * 20000);
+  await initLan(mkdtempSync(join(tmpdir(), 'mb-lan-')), port, (rq, res) => res.end('app'));
+  await setLan({ on: true });
+  try {
+    const reply = await new Promise((ok) => { const c = net.connect(port, '127.0.0.1', () => c.write('GET http://[x HTTP/1.1\r\nHost: a\r\n\r\n')); let d = ''; c.on('data', (b) => { d += b; c.end(); }); c.on('close', () => ok(d)); });
+    assert.match(reply, /^HTTP\/1\.1 400/);
+    const key = _lanKey();
+    const r = await get(port, `/?k=${key}`);
+    const cookie = r.headers['set-cookie'][0].split(';')[0];
+    assert.equal((await get(port, '/', cookie)).statusCode, 200, 'still up after the bad request');
+    await setLan({ on: false });
+    await setLan({ on: true });
+    assert.notEqual(_lanKey(), key);
+    assert.equal((await get(port, '/', cookie)).statusCode, 403, 'a phone from before Turn off is locked out');
+  } finally { await setLan({ on: false }); }
+});
+
+test('a failed start does not read as on', async () => {
+  const blocker = http.createServer().listen(0, '0.0.0.0');
+  await new Promise((r) => blocker.once('listening', r));
+  await initLan(mkdtempSync(join(tmpdir(), 'mb-lan-')), blocker.address().port, () => {});
+  await assert.rejects(setLan({ on: true }));
+  assert.equal(lanStatus().on, false);
+  blocker.close();
 });

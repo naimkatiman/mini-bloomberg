@@ -25,7 +25,7 @@ npm run dev        # → http://127.0.0.1:5173
 
 No accounts, no keys, no database. If a data source is down or blocked, the terminal keeps working on clearly labelled demo data.
 
-`npm start` serves an optimised build · `docker build -t mb . && docker run -p 5173:5173 mb` · `npm run build:demo` makes a static demo for GitHub Pages.
+`npm start` serves an optimised build · `docker build -t mb . && docker run -p 127.0.0.1:5173:5173 -e TRUST_NETWORK=1 mb` (without `TRUST_NETWORK`, a Docker copy serves market data but keeps watchlist sync and phone setup off, since it can't tell your browser from another device) · `npm run build:demo` makes a static demo for GitHub Pages.
 
 ## What you get
 
@@ -46,7 +46,7 @@ No accounts, no keys, no database. If a data source is down or blocked, the term
 - **Your own numbers.** Type `hold 25 aapl at 190` and the watchlist shows today's and total profit and loss, with ringgit and dollars kept apart. Holdings stay on your computer, and reach your phone only if you turn on the Wi-Fi link below.
 - **Bursa Malaysia built in.** Press **MY** on the map (or type `malaysia`) for the 39 biggest Bursa names by board name, Maybank to Inari, priced in RM. The top strip switches to KLCI, USD/MYR, SGD/MYR, palm oil, Brent and gold, the calendar to DOSM releases and Bank Negara rate decisions, and the news to Malaysian business outlets.
 - **Install it like an app.** Your browser's Install button puts it in your dock or home screen. Offline, it opens on the last prices you saw, marked **SAVED**, instead of a blank page.
-- **Your watchlist on your phone.** Type `phone`, press **Open on my phone** and scan the code. Any phone on the same Wi-Fi gets your watchlist, holdings and alerts with live prices from your computer. Off until you turn it on, the link carries a secret, and the phone can only look, never change anything. **New link** locks out phones that scanned the old one.
+- **Your watchlist on your phone.** Type `phone`, press **Open on my phone** and scan the code. Any phone on the same Wi-Fi gets your watchlist, holdings and alerts with live prices from your computer. Off until you turn it on, the link carries a secret, and the phone can only look, never change anything. **New link** or **Turn off** locks out phones that scanned before. The link isn't encrypted, so it's for your home Wi-Fi, not public Wi-Fi.
 - **Alerts on your phone, browser closed.** Type `phone`, pick a time, scan the code with the free ntfy app, and the app on your computer sends your price alerts and a short watchlist brief every morning, even with the tab closed. Prefer Telegram? Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `.env`. Off until you turn it on. Want it with your computer off? Add an `NTFY_TOPIC` secret to your copy of this repo and the [Morning brief workflow](.github/workflows/brief.yml) sends it from GitHub's servers at 08:00 Kuala Lumpur time on weekdays; set `WATCHLIST` and `ALERTS` as repository variables.
 - **Data you can trust to be there.** A [daily check](.github/workflows/live.yml) calls every free source from GitHub's servers before the US open, so a source that changes shows up as a red badge here, not as a broken terminal. Run it yourself with `npm run live-check`.
 

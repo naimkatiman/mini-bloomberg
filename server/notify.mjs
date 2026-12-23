@@ -1,7 +1,7 @@
 // Phone alerts and a morning brief, sent by the local server so they arrive even when the browser is closed.
 // Off unless you set a channel in .env: NTFY_TOPIC (free ntfy.sh app, no account) or TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID.
 // Nothing is sent anywhere until you do.
-import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile, chmod } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 
@@ -24,7 +24,8 @@ export async function initNotify(dir) {
 async function persist() {
   if (!file) return;
   await mkdir(join(file, '..'), { recursive: true });
-  await writeFile(file, JSON.stringify(state, null, 1));
+  await writeFile(file, JSON.stringify(state, null, 1), { mode: 0o600 }); // holds your holdings: yours only
+  await chmod(file, 0o600).catch(() => {}); // files written before this change
 }
 
 const SYM = /^[A-Za-z0-9.\-=^&]{1,15}$/;
