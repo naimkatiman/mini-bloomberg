@@ -181,7 +181,7 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
         );
       })}
       {labels.map(({ t, i, size, old }) => <TileLabel key={t.st.s} t={t} idx={i} size={size} dim={isDim(i)} heights={heights} pct={quotes[t.st.s]?.pct ?? 0} old={old} />)}
-      {bare && <Tag t={bare} text={`${disp(bare.st.s)}${isOld(bare) ? '*' : ''} ${fmtMove(quotes[bare.st.s]?.pct ?? 0)}`} />}
+      {bare && <Tag t={bare} W={W} D={D} text={`${disp(bare.st.s)}${isOld(bare) ? '*' : ''} ${fmtMove(quotes[bare.st.s]?.pct ?? 0)}`} />}
     </group>
   );
 }
@@ -189,13 +189,13 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
 const MIN_LABEL = 0.72; // a narrower column stays blank and is named on hover or tap
 const labelSize = (t: Tile, old: boolean) => Math.min((t.w - 0.2) / ((disp(t.st.s).length + (old ? 1 : 0)) * 0.6), t.d / 1.4, 1.9);
 
-/** The name and move of a selected column too narrow to carry them, on a plate just above it. */
-function Tag({ t, text }: { t: Tile; text: string }) {
-  const fs = 1, w = text.length * 0.6 * fs + 0.7, over = { depthTest: false, transparent: true, toneMapped: false } as const;
+/** The name and move of a selected column too narrow to carry them, on a plate beyond its far edge, inside the map. */
+function Tag({ t, text, W, D }: { t: Tile; text: string; W: number; D: number }) {
+  const fs = 0.9, w = text.length * 0.6 * fs + 0.7, edge = W / 2 - w / 2 - 0.8, over = { depthTest: false, transparent: true, toneMapped: false } as const;
   return (
-    <group position={[t.x, H_PER_PCT * PCT_MAX, t.z]} rotation-x={-Math.PI / 2}>
-      <mesh renderOrder={31}><planeGeometry args={[w + 0.12, 1.72]} /><meshBasicMaterial color="#ffb02e" {...over} /></mesh>
-      <mesh renderOrder={32}><planeGeometry args={[w, 1.6]} /><meshBasicMaterial color="#0a0b0d" {...over} /></mesh>
+    <group position={[Math.max(-edge, Math.min(edge, t.x)), H_PER_PCT * PCT_MAX, Math.max(1.2 - D / 2, t.z - t.d / 2 - 0.5)]} rotation-x={-Math.PI / 2}>
+      <mesh renderOrder={31}><planeGeometry args={[w + 0.12, 1.52]} /><meshBasicMaterial color="#ffb02e" {...over} /></mesh>
+      <mesh renderOrder={32}><planeGeometry args={[w, 1.4]} /><meshBasicMaterial color="#0a0b0d" {...over} /></mesh>
       <Text font={FONT} fontSize={fs} color="#fff" anchorX="center" anchorY="middle" renderOrder={33} material-depthTest={false}>{text}</Text>
     </group>
   );

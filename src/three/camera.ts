@@ -26,11 +26,13 @@ export function dragSpeed(view: keyof typeof LIMITS, aspect: number) {
   return { turn: 80 / 360 / aspect, tilt: 50 / 360 };
 }
 
+/** Free floor that may show beyond the edge of the map, so a column at the edge is seen whole. */
+export const MARGIN = 1;
 /** The nearest point to (x, z) the camera can look at with the map still filling the frame, but for small corners. */
 export function keepOnMap(x: number, z: number, turn: number, tilt: number, distance: number, aspect: number) {
   const { W, D } = mapSize(aspect), h = distance * HALF, w = h * aspect, d = h / Math.cos(tilt);
-  const roomX = Math.max(0, W / 2 - Math.hypot(w * Math.cos(turn), d * Math.sin(turn)));
-  const roomZ = Math.max(0, D / 2 - Math.hypot(w * Math.sin(turn), d * Math.cos(turn)));
+  const roomX = Math.max(0, W / 2 + MARGIN - Math.hypot(w * Math.cos(turn), d * Math.sin(turn)));
+  const roomZ = Math.max(0, D / 2 + MARGIN - Math.hypot(w * Math.sin(turn), d * Math.cos(turn)));
   return { x: Math.min(roomX, Math.max(-roomX, x)), z: Math.min(roomZ, Math.max(-roomZ, z)) };
 }
 

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { STRETCH, squarifyWide } from '../src/lib/treemap.ts';
 import { groupPct } from '../src/lib/map-text.ts';
-import { HALF, LIMITS, dragSpeed, keepOnMap, mapHome, mapShot, mapSize, mapTour, rad } from '../src/three/camera.ts';
+import { HALF, LIMITS, MARGIN, dragSpeed, keepOnMap, mapHome, mapShot, mapSize, mapTour, rad } from '../src/three/camera.ts';
 
 test('laying tiles out wider never changes their areas', () => {
   const items = [90, 40, 22, 9, 4, 1], total = 166, box = { x: 10, y: 5, w: 120, h: 70 };
@@ -44,10 +44,10 @@ test('a closer look keeps the map in the whole frame, whatever the turn', () => 
     const { W, D } = mapSize(aspect), distance = 34, tilt = rad(34), h = distance * HALF, w = h * aspect, d = h / Math.cos(tilt);
     for (const deg of [-35, -15, 0, 15, 35]) for (const [x, z] of [[-W / 2, -D / 2], [W / 2, D / 2], [0, 0]]) {
       const at = keepOnMap(x, z, rad(deg), tilt, distance, aspect), c = Math.cos(rad(deg)), s = Math.sin(rad(deg));
-      // the middles of the four edges of the frame all lie on the map
+      // the middles of the four edges of the frame all lie on the map or its narrow margin
       for (const [a, b] of [[w, 0], [-w, 0], [0, d], [0, -d]]) {
         const px = at.x + a * c + b * s, pz = at.z - a * s + b * c;
-        assert.ok(Math.abs(px) <= W / 2 + 0.01 && Math.abs(pz) <= D / 2 + 0.01, `${aspect} ${deg} ${px} ${pz}`);
+        assert.ok(Math.abs(px) <= W / 2 + MARGIN + 0.01 && Math.abs(pz) <= D / 2 + MARGIN + 0.01, `${aspect} ${deg} ${px} ${pz}`);
       }
       assert.deepEqual(mapShot(x, z, rad(deg), tilt, distance, aspect).slice(3), [at.x, 0, at.z]);
     }
