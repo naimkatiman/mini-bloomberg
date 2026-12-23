@@ -74,6 +74,8 @@ Everything runs through one small local proxy (`server/`) that caches and rate-l
 | Filings (optional) | [SEC EDGAR](https://www.sec.gov/os/accessing-edgar-data) | SEC asks you to identify yourself: set `SEC_USER_AGENT="Your Name you@example.com"`. Off until you do. |
 | Anything else (optional) | [OpenBB Open Data Platform](https://github.com/OpenBB-finance/OpenBB) (Apache-2.0) | Run `openbb-api` and set `OPENBB_API_URL=http://127.0.0.1:6900` to use it as a quote backend. |
 
+**When a source goes down,** the last saved prices stay on screen and are marked as saved, never passed off as live. A failing source is tried again after a minute. Coins switch to Binance when Yahoo is down or the two disagree by more than 2%. Price alerts never fire on a saved or demo price, and an alert counts as sent only once your phone service accepted it.
+
 Copy `.env.example` to `.env` for the optional settings.
 
 ## Honest scope

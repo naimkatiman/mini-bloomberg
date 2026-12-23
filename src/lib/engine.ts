@@ -1,7 +1,7 @@
 // The data engine: polls the proxy, falls back to demo data, runs alerts and movement signals.
 import { useEffect } from 'react';
 import { useStore } from '../store';
-import { api, isProxyDown, post } from './api';
+import { api, DEMO_ONLY, isProxyDown, post } from './api';
 import type { CalEvent, NewsItem, Quote, YieldGrid } from './types';
 import { demoNews, demoQuotes, demoYields, seedCalendar, tickDemo } from '../data/demo';
 import { MACRO, MY_MACRO, MARKETS, SECTORS, ALL_STOCKS, nameOf } from '../data/universe';
@@ -23,6 +23,9 @@ async function refreshQuotes(first: boolean) {
     st.setSource('quotes', res.stale
       ? { live: true, src: res.src, t: res.stale, note: 'offline: saved copy', stale: true }
       : { live: true, src: res.src, t: Date.now(), note: `${liveCount}/${ALL.length + extra.length} live` });
+  } else if (st.sources.quotes?.live) {
+    // Real prices were on screen: keep them, marked as saved, instead of drifting them with the demo generator.
+    st.setSource('quotes', { ...st.sources.quotes, note: 'source unavailable: saved copy', stale: true });
   } else {
     st.set({ quotes: base });
     st.setSource('quotes', { live: false, src: 'Demo generator', t: Date.now(), note: isProxyDown() ? 'proxy offline' : 'live source unavailable' });
@@ -75,6 +78,8 @@ async function refreshYields() {
 const announced = new Set<string>();
 function checkAlerts(prev: Record<string, Quote>) {
   const st = useStore.getState();
+  const src = st.sources.quotes;
+  if (!DEMO_ONLY && (!src?.live || src.stale)) return; // a made-up or old price must not use up a real alert
   let changed = false;
   const alerts = st.alerts.map((a) => {
     const q = st.quotes[a.s];

@@ -43,8 +43,8 @@ export async function sync(body) {
 export async function send(title, body, { tags = '' } = {}) {
   const jobs = [];
   const NTFY = ntfyUrl(), TG = tg();
-  if (NTFY) jobs.push(fetch(NTFY, { method: 'POST', body, headers: { Title: title.replace(/[^\x20-\x7e]/g, ''), Tags: tags } }));
-  if (TG) jobs.push(fetch(`https://api.telegram.org/bot${TG.token}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: TG.chat, text: `${title}\n${body}` }) }));
+  if (NTFY) jobs.push(fetch(NTFY, { method: 'POST', signal: AbortSignal.timeout(10_000), body, headers: { Title: title.replace(/[^\x20-\x7e]/g, ''), Tags: tags } }));
+  if (TG) jobs.push(fetch(`https://api.telegram.org/bot${TG.token}/sendMessage`, { method: 'POST', signal: AbortSignal.timeout(10_000), headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: TG.chat, text: `${title}\n${body}` }) }));
   const res = await Promise.allSettled(jobs);
   return res.filter((r) => r.status === 'fulfilled' && r.value.ok).length;
 }
@@ -55,13 +55,14 @@ const pct = (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`;
 async function checkAlerts(sources) {
   const open = state.alerts.filter((a) => !state.fired[a.id]);
   if (!open.length) return;
-  const { data } = await sources.quotes({ symbols: [...new Set(open.map((a) => a.s))].join(',') });
+  const { data, stale, fresh = [] } = await sources.quotes({ symbols: [...new Set(open.map((a) => a.s))].join(',') });
   let changed = false;
   for (const a of open) {
-    const q = data[a.s]; if (!q) continue;
+    const q = data[a.s];
+    if (!q || (stale && !fresh.includes(a.s))) continue; // the source is down: an old price must not set off an alert
     if (a.op === '>' ? q.price >= a.px : q.price <= a.px) {
-      state.fired[a.id] = Date.now(); changed = true;
-      await send(`${a.s} ${a.op === '>' ? 'above' : 'below'} ${fmt(a.px)}`, `Now ${fmt(q.price)} (${pct(q.pct)} today)`, { tags: a.op === '>' ? 'chart_with_upwards_trend' : 'chart_with_downwards_trend' });
+      const delivered = await send(`${a.s} ${a.op === '>' ? 'above' : 'below'} ${fmt(a.px)}`, `Now ${fmt(q.price)} (${pct(q.pct)} today)`, { tags: a.op === '>' ? 'chart_with_upwards_trend' : 'chart_with_downwards_trend' });
+      if (delivered) { state.fired[a.id] = Date.now(); changed = true; } // otherwise try again next minute
     }
   }
   if (changed) await persist();
@@ -69,14 +70,15 @@ async function checkAlerts(sources) {
 
 export async function briefText(sources) {
   const wl = state.watchlist.length ? state.watchlist : ['SPY', 'QQQ', 'BTC-USD'];
-  const { data } = await sources.quotes({ symbols: wl.join(',') });
+  const { data, stale } = await sources.quotes({ symbols: wl.join(',') });
   const moves = wl.map((s) => data[s]).filter(Boolean).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 5);
   const label = (q) => (q.s.endsWith('.KL') && q.name ? q.name.toUpperCase() : q.s.replace('-USD', '').replace('=F', '').replace('=X', ''));
   const money = (q) => `${q.cur === 'MYR' || q.s.endsWith('.KL') ? 'RM' : ''}${fmt(q.price)}`;
   let heads = [];
   try { heads = (await sources.news({ symbols: moves.map((q) => q.s).join(',') })).data; } catch { /* news optional */ }
   const why = (q) => { const n = (q.name || '').split(/[ .,]/)[0]; const re = n.length >= 4 ? new RegExp(`\\b${n.replace(/[^\w]/g, '')}\\b`, 'i') : null; return heads.find((h) => h.syms.includes(q.s) || re?.test(h.title))?.title; };
-  const lines = moves.flatMap((q) => { const w = Math.abs(q.pct) >= 1 ? why(q) : null; return [`${label(q)} ${money(q)} ${pct(q.pct)}`, ...(w ? [`  ${w.slice(0, 110)}`] : [])]; });
+  const lines = stale ? [`Prices are from ${new Date(stale).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}: the price source is not answering.`] : [];
+  lines.push(...moves.flatMap((q) => { const w = Math.abs(q.pct) >= 1 ? why(q) : null; return [`${label(q)} ${money(q)} ${pct(q.pct)}`, ...(w ? [`  ${w.slice(0, 110)}`] : [])]; }));
   try {
     const cal = await sources.calendar();
     const next = cal.data.filter((e) => e.t > Date.now()).sort((a, b) => a.t - b.t)[0];
@@ -93,12 +95,17 @@ async function maybeBrief(sources) {
   const [h, m] = BRIEF_AT.split(':').map(Number);
   const mins = now.getHours() * 60 + now.getMinutes();
   if (state.briefDay === day || mins < h * 60 + m || mins > h * 60 + m + 180) return; // only in the 3 hours after BRIEF_AT
+  if (!(await send('Your market brief', await briefText(sources), { tags: 'coffee' }))) return; // try again next minute
   state.briefDay = day; await persist();
-  await send('Your market brief', await briefText(sources), { tags: 'coffee' });
 }
 
 export function startNotify(sources) {
-  const tick = async () => { if (!pushEnabled()) return; try { await checkAlerts(sources); await maybeBrief(sources); } catch { /* try again next minute */ } };
+  let busy = false; // a slow check must not overlap the next one and send twice
+  const tick = async () => {
+    if (busy || !pushEnabled()) return;
+    busy = true;
+    try { await checkAlerts(sources); await maybeBrief(sources); } catch { /* try again next minute */ } finally { busy = false; }
+  };
   setTimeout(tick, 5000);
   setInterval(tick, 60_000);
 }
@@ -114,3 +121,4 @@ export async function setupPush({ brief } = {}) {
 }
 
 export const _state = () => state; // for tests
+export const _checkAlerts = checkAlerts;
