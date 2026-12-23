@@ -70,7 +70,7 @@ export function drawSnapshot(): HTMLCanvasElement {
 
   // Footer: how to read it, and where it comes from.
   g.font = `400 13px ${SANS}`; g.fillStyle = '#a0a6b0';
-  g.fillText('Size = market cap · Colour = today\u2019s move · Delayed data from free sources', SIDE, H - 16);
+  g.fillText('Bigger tile = bigger company in its sector · Colour = today\u2019s move · Delayed data from free sources', SIDE, H - 16);
   g.textAlign = 'right'; g.fillStyle = '#e6e8eb';
   g.fillText('Free and open source · github.com/naimkatiman/mini-bloomberg', W - SIDE, H - 16);
   g.textAlign = 'left';

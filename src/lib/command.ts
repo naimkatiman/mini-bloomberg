@@ -122,8 +122,11 @@ export function parse(input: string): Action[] {
   if (/\b(hmap|map|heat ?map|treemap|market|markets? map|sectors?)\b/.test(lower)) view('map', 'Market map', 'HMAP');
   if (/\b(yc|ycrv|yield|yields|curve|rates?|treasur(y|ies)|bonds?|inversion)\b/.test(lower)) view('curve', 'Treasury yield curve surface', 'YC');
   if (/\b(wei|world|globe|global|asia|europe|who'?s open|open now|sessions?)\b/.test(lower)) view('globe', 'World markets', 'WEI');
-  if (/\b(gainers?|winners?|leaders?|best|top|up|rally|rallying|green)\b/.test(lower)) out.push({ id: 'gain', kind: 'filter', label: 'Highlight the top gainers', hint: 'MOV+', run: () => { st.setView('map'); st.set({ highlight: { kind: 'gainers' } }); } });
-  if (/\b(losers?|laggards?|worst|down|falling|red|selloff|sell-off)\b/.test(lower)) out.push({ id: 'lose', kind: 'filter', label: 'Highlight the top losers', hint: 'MOV−', run: () => { st.setView('map'); st.set({ highlight: { kind: 'losers' } }); } });
+  const mover = (kind: 'gainers' | 'losers') => out.push({ id: kind === 'gainers' ? 'gain' : 'lose', kind: 'filter', label: `Highlight the top ${kind}`, hint: kind === 'gainers' ? 'MOV+' : 'MOV−', run: () => { st.setView('map'); st.set({ highlight: { kind } }); } });
+  const rose = /\b(gainers?|winners?|leaders?|best|up|rally|rallying|green)\b/.test(lower), fell = /\b(losers?|laggards?|worst|down|falling|red|selloff|sell-off)\b/.test(lower);
+  if (fell && !rose) mover('losers'); // "top losers": the word "top" alone also offers the gainers, but after what was asked for
+  if (rose || /\btop\b/.test(lower)) mover('gainers');
+  if (fell && rose) mover('losers');
   for (const [id, ws] of Object.entries(SECTOR_WORDS)) {
     if (ws.some((w) => words.includes(w)) || (id === 're' && /real\s*estate/.test(lower))) {
       const sec = SECTORS.find((s) => s.id === id)!;

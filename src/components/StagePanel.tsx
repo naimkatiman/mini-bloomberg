@@ -112,7 +112,7 @@ function MapFoot() {
         <span className="swatches">{[-3, -2, -1, 0, 1, 2, 3].map((p) => <i key={p} style={{ background: moveCss(p, cb) }} />)}</span>
         <span className="num">+3%</span>
       </span>
-      <span className="note">{map3d ? 'Height = move, up to 6% · Sunk = down' : 'Size = market cap · Colour = today\'s move'}{mixed ? (map3d ? ' · * = not a live price' : ' · Hatched = not a live price') : ''}</span>
+      <span className="note">{map3d ? 'Height = move, up to 6% · Sunk = down' : 'Bigger tile = bigger company in its sector · Colour\u00a0=\u00a0today\'s\u00a0move'}{mixed ? (map3d ? ' · * = not a live price' : ' · Hatched = not a live price') : ''}</span>
       <span className="filters">
         <span className="seg" role="group" aria-label="Highlight">
           <button className={hl.kind === 'none' ? 'on' : ''} aria-pressed={hl.kind === 'none'} onClick={() => pick('none')}>All</button>
