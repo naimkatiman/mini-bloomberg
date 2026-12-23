@@ -20,7 +20,7 @@ export function bigDays(c: Candle[], sym: string, n = 5): BigDay[] {
 const UP = /\b(jump|jumps|jumped|surge|surges|surged|soar|soars|soared|rall(y|ies|ied)|climb|climbs|climbed|rise|rises|rose|gain|gains|gained|rebound|rebounds|rebounded|pop|pops|spike|spikes|higher|record high|beats?)\b/i;
 const DOWN = /\b(fall|falls|fell|drop|drops|dropped|slide|slides|slid|sink|sinks|sank|plunge|plunges|plunged|tumble|tumbles|tumbled|slump|slumps|slumped|sell-?off|lower|misses?|cuts?|warns?)\b/i;
 const CAUSE = /\b(why|after|on|as|amid|earnings|results|profit|revenue|guidance|forecast|outlook|downgrade|upgrade|deal|acquisition|ruling|probe|lawsuit|launch|tariffs?|rate)\b/i;
-const NOISE = /\$\d[\d,]* in|\bvs\.?\b|\b(should you|is it time|buy now|best .* to buy|could be worth|prediction|here'?s why .* (buy|own)|\d+ reasons?)\b|\?$/i;
+const NOISE = /\$\d[\d,]* in|\bvs\.?\b|\b(buy|avoid|sell) (1|one|the other)\b|\b(should you|is it time|buy now|best .* to buy|could be worth|prediction|here'?s why .* (buy|own)|\d+ reasons?)\b|\?$/i;
 /** Orders a day's headlines so the one most likely to say why it moved comes first: a move word in the same direction, a cause, no listicle. */
 export function rankHeadlines<T extends { title: string }>(list: T[], pct: number, bait: (t: string) => boolean = () => false): T[] {
   const score = (t: string) => (pct >= 0 ? (UP.test(t) ? 3 : DOWN.test(t) ? -1 : 0) : (DOWN.test(t) ? 3 : UP.test(t) ? -1 : 0)) + (CAUSE.test(t) ? 1 : 0) - (NOISE.test(t) ? 3 : 0) - (bait(t) ? 5 : 0);

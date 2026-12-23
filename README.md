@@ -43,6 +43,8 @@ No accounts, no keys, no database. If a data source is down or blocked, the term
 ## Built for every day
 
 - **Since you last looked.** Open it in the morning and the first thing you see is what changed while you were away: your biggest watchlist moves, alerts that fired, how your holdings did, and when the US opens next. Type `brief` to see it again.
+- **What happened on the big days.** Dots on the 1M, 6M and 1Y chart mark the biggest moves. Point at one for that day's headline naming the company, with its source, or a plain "no headline found". Headlines are filed by the day they came out, in that market's time, so a headline never explains the wrong day.
+- **How far each alert is.** Type `alerts` for every waiting alert and the move it still needs, nearest first. The brief names the nearest one.
 - **Your own numbers.** Type `hold 25 aapl at 190` and the watchlist shows today's and total profit and loss, with ringgit and dollars kept apart. Holdings stay on your computer, and reach your phone only if you turn on the Wi-Fi link below.
 - **Bursa Malaysia built in.** Press **MY** on the map (or type `malaysia`) for the 39 biggest Bursa names by board name, Maybank to Inari, priced in RM. The top strip switches to KLCI, USD/MYR, SGD/MYR, palm oil, Brent and gold, the calendar to DOSM releases and Bank Negara rate decisions, and the news to Malaysian business outlets.
 - **Install it like an app.** Your browser's Install button puts it in your dock or home screen. Offline, it opens on the last prices you saw, marked **SAVED**, instead of a blank page.
@@ -72,7 +74,7 @@ Everything runs through one small local proxy (`server/`) that caches and rate-l
 | Malaysian calendar | [DOSM advance release calendar](https://open.dosm.gov.my/data-catalogue/arc_dosm) (CC BY 4.0) and Bank Negara rate decision dates | Public. Only BNM dates the bank has named are built in. |
 | Malaysian news | FMT Business and Malay Mail Money RSS | Headline, source and link only. |
 | Phone alerts (optional) | [ntfy](https://ntfy.sh) or a Telegram bot you create | Off until you turn it on. Your brief goes to a random topic name only you know. |
-| News | Fed, ECB, CNBC, MarketWatch RSS and Yahoo per-ticker RSS | Headline, source and link only. |
+| News | Fed, ECB, CNBC, MarketWatch RSS and Yahoo per-ticker RSS; Google News search for one past day when a chart marks it | Headline, source and link only. |
 | Filings (optional) | [SEC EDGAR](https://www.sec.gov/os/accessing-edgar-data) | SEC asks you to identify yourself: set `SEC_USER_AGENT="Your Name you@example.com"`. Off until you do. |
 | Anything else (optional) | [OpenBB Open Data Platform](https://github.com/OpenBB-finance/OpenBB) (Apache-2.0) | Run `openbb-api` and set `OPENBB_API_URL=http://127.0.0.1:6900` to use it as a quote backend. |
 
