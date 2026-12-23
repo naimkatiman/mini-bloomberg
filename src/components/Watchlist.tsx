@@ -48,7 +48,7 @@ export function Watchlist() {
           ))}
         </div>
       )}
-      <ul className="rows">
+      <ul className={`rows ${remote ? 'look' : ''}`}>
         {wl.map((s) => {
           const q = quotes[s];
           return (
@@ -61,7 +61,7 @@ export function Watchlist() {
                 {q ? <Spark data={q.spark} color={signCss(q.pct, cb)} w={52} h={24} /> : <span className="skeleton" />}
                 <span className="row-px"><span className="num">{q ? `${s.endsWith('.KL') ? 'RM' : ''}${px(q.price)}` : '—'}</span>{q && <Pill v={q.pct} size="sm" />}</span>
               </button>
-              <button className="row-x" onClick={() => toggle(s, false)} aria-label={`Remove ${s}`} title={`Remove ${disp(s)}`}><X size={14} strokeWidth={1.75} /></button>
+              {!remote && <button className="row-x" onClick={() => toggle(s, false)} aria-label={`Remove ${s}`} title={`Remove ${disp(s)}`}><X size={14} strokeWidth={1.75} /></button>}
             </li>
           );
         })}

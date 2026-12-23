@@ -22,6 +22,7 @@ export function News() {
   const setSymbol = useStore((s) => s.setSymbol);
   const alerts = useStore((s) => s.alerts);
   const removeAlert = useStore((s) => s.removeAlert);
+  const remote = useStore((s) => s.remote); // a linked phone only looks
   const holdings = useStore((s) => s.holdings);
   const universe = useStore((s) => s.universe);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Mine');
@@ -54,7 +55,7 @@ export function News() {
       </div>
       {src && !src.live && <p className="wire-banner">Sample headlines written from the demo prices. Real headlines appear when you run it on your computer.</p>}
       {tab === 'Alerts' && pending.length > 0 && (
-        <ul className="alert-list">
+        <ul className={`alert-list ${remote ? 'look' : ''}`}>
           <li className="alert-head"><span>Nearest to firing first</span><span>needs to go</span></li>
           {pending.map(({ a, price, move, real, kind }) => {
             const name = `${disp(a.s)} ${a.op === '>' ? 'above' : 'below'} ${a.px.toLocaleString()}`;
@@ -65,7 +66,7 @@ export function News() {
                   <span className="num">{move === undefined ? 'no price yet' : moveText(move)}</span>
                   {move !== undefined && !real && <small>{kind} price</small>}
                 </span>
-                <button className="icon-btn" onClick={() => removeAlert(a.id)} aria-label={`Delete alert: ${name}`} title="Delete alert"><X size={14} strokeWidth={1.75} /></button>
+                {!remote && <button className="icon-btn" onClick={() => removeAlert(a.id)} aria-label={`Delete alert: ${name}`} title="Delete alert"><X size={14} strokeWidth={1.75} /></button>}
               </li>
             );
           })}

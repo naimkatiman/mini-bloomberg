@@ -46,10 +46,10 @@ export function SymbolCard() {
           <h2>{disp(symbol)}{klse && <span className="code">{symbol.replace('.KL', '')}</span>}{live ? <span className="tag live-tag">live</span> : <PriceTag q={q} />}{q?.live && !q.saved && q.via && <span className="tag" title={`The main source missed this price, so it came from ${q.via}`}>via {q.via}</span>}</h2>
           <span className="card-name">{nameOf(symbol)}{sec ? ` · ${sec.name}` : ''}</span>
         </div>
-        <div className="card-actions">
+        {!remote && <div className="card-actions">
           <button className={`icon-btn ${watch ? 'on' : ''}`} aria-pressed={watch} onClick={() => toggle(symbol)} title={watch ? 'Remove from watchlist' : 'Add to watchlist'} aria-label={watch ? 'Remove from watchlist' : 'Add to watchlist'}><Star size={17} strokeWidth={1.75} fill={watch ? 'currentColor' : 'none'} /></button>
           <button className={`icon-btn ${alerts.length ? 'on' : ''}`} onClick={quickAlert} title="Alert me on a ±3% move" aria-label={`Alert me on a ±3% move${alerts.length ? `, ${alerts.length} set` : ''}`}><Bell size={17} strokeWidth={1.75} />{alerts.length ? <i className="badge num">{alerts.length}</i> : null}</button>
-        </div>
+        </div>}
       </div>
       <div className="card-px">
         <span className="big num">{q ? px(q.price) : '—'}{q && st && <small>{klse ? 'RM' : curOf(symbol, q)}</small>}</span>

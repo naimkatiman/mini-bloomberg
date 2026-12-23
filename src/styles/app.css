@@ -465,6 +465,9 @@ button.event:hover { background: var(--raised); }
   .deck { grid-template-columns: 320px minmax(0, 1fr) 400px; }
   .under { height: 320px; grid-template-columns: minmax(0, 1fr) 320px; }
 }
+/* a linked phone only looks, so its rows keep no room for a delete button */
+.rows.look .row .row-main { padding-right: 12px; grid-template-columns: minmax(0, 1fr) 52px 80px; }
+.alert-list.look li, .alert-list.look li.alert-head { grid-template-columns: minmax(0, 1fr) auto; padding-right: 12px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
 
 /* ---------- tablets and small windows: two columns, the page scrolls ---------- */
