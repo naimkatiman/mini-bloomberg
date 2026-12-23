@@ -38,7 +38,7 @@ export function Chart() {
     if (!el.current) return;
     const c = createChart(el.current, {
       autoSize: true,
-      layout: { background: { color: 'transparent' }, textColor: '#a0a6b0', fontFamily: 'Inter Variable, system-ui, sans-serif', fontSize: 12, attributionLogo: false },
+      layout: { background: { color: 'transparent' }, textColor: '#a0a6b0', fontFamily: 'JetBrains Mono Variable, ui-monospace, monospace', fontSize: 12, attributionLogo: false },
       grid: { vertLines: { color: '#191c21' }, horzLines: { color: '#1d2126' } },
       rightPriceScale: { borderColor: '#2a2f37', scaleMargins: { top: 0.08, bottom: 0.12 } },
       timeScale: {

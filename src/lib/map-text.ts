@@ -4,16 +4,24 @@ import type { Sector } from '../data/universe';
 export const MIN_FS = 11;
 const SHORT: Record<string, string> = { tech: 'Tech', comm: 'Comm.', disc: 'Cons. disc.', fin: 'Financials', health: 'Health', ind: 'Indust.', staples: 'Staples', energy: 'Energy', util: 'Utils', re: 'REITs', mat: 'Mater.', 'my-fin': 'Financials', 'my-plant': 'Plant.', 'my-build': 'Constr.', 'my-health': 'Health', 'my-ind': 'Indust.' };
 
-/** Rough width of a semibold Inter label, in ems: enough to know whether it fits. */
-export const ems = (s: string) => [...s].reduce((a, c) => a + (/[MW]/.test(c) ? 0.92 : /[IJ1.\-]/.test(c) ? 0.42 : /[a-z]/.test(c) ? 0.58 : 0.74), 0);
-export const fmtMove = (p: number) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(2)}%`;
+/** Width of a label in ems. Every map label is JetBrains Mono, whose letters are all 0.6 em wide. */
+export const ems = (s: string) => s.length * 0.6;
+export const fmtMove = (p: number, digits = 2) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(digits)}%`;
 
-/** Text sizes for one tile. `fs` is 0 when the name would be too small to read; `pfs` is 0 when the move does not fit. */
-export function tileText(name: string, w: number, h: number, max = 20) {
+/** Text sizes for one tile. `fs` is 0 when the name would be too small to read; `pfs` is 0 when not even a one-decimal move fits. */
+export function tileText(name: string, w: number, h: number, max = 28) {
   const room = Math.min((w - 10) / ems(name), h / 1.4, max);
-  const fs = room >= MIN_FS ? room : Math.min((w - 2) / ems(name), h / 1.1) >= MIN_FS ? MIN_FS : 0; // small tiles may use their full width
-  const pfs = Math.min(Math.max(MIN_FS, fs * 0.62), 15);
-  return { fs, pfs: fs && w - 4 >= pfs * 3.75 && h >= fs + pfs + 8 ? pfs : 0 };
+  let fs = room >= MIN_FS ? room : Math.min((w - 2) / ems(name), h / 1.1) >= MIN_FS ? MIN_FS : 0; // small tiles may use their full width
+  const two = fs > 0 && h >= MIN_FS * 2 + 6, full = w - 4 >= ems('+0.00%') * MIN_FS;
+  if (!two || (!full && w - 2 < ems('+0.0%') * MIN_FS)) return { fs, pfs: 0, digits: 2 };
+  fs = Math.min(fs, Math.max(MIN_FS, (h - 14) / 1.7)); // room for both lines and some air
+  return { fs, pfs: full ? Math.min(Math.max(MIN_FS, fs * 0.6), (w - 4) / ems('+0.00%'), 16) : MIN_FS, digits: full ? 2 : 1 };
+}
+
+/** Baselines that centre the one or two lines on `cy` (capitals and figures are 0.73 em tall). */
+export function tileLines(cy: number, fs: number, pfs: number) {
+  const gap = pfs ? Math.max(3, fs * 0.22) : 0, top = cy - (fs * 0.73 + gap + pfs * 0.73) / 2;
+  return { name: top + fs * 0.73, move: top + fs * 0.73 + gap + pfs * 0.73 };
 }
 
 /** The longest sector name that fits, with room for its move when possible. */

@@ -3,7 +3,7 @@ import { marketOf, useUniverse } from '../lib/universe';
 import { disp, nameOf } from '../data/universe';
 import { palette } from '../lib/color';
 import { Pill } from './Pill';
-import { DemoTag, PriceTag } from './PriceTag';
+import { PriceTag } from './PriceTag';
 import { isOpen, lastCloseLabel } from '../lib/sessions';
 
 /** Breadth and the day's biggest movers: the first thing a trader asks. */
@@ -28,7 +28,7 @@ export function Pulse() {
   return (
     <section className="panel pulse">
       <div className="panel-head">
-        <h2>Pulse <DemoTag />{allSaved && <PriceTag q={rows[0]} />}</h2>
+        <h2>Pulse {allSaved && <PriceTag q={rows[0]} />}</h2>
         <span className="panel-note" title={`${rows.length} ${u.id === 'my' ? 'Bursa ' : ''}large caps`}>{isOpen(marketOf(u)) ? `${rows.length} large caps, today` : lastCloseLabel(marketOf(u))}</span>
       </div>
       <div className="breadth" title={`${adv} advancing, ${dec} declining of ${rows.length}`}>

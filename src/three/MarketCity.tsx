@@ -168,7 +168,7 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
         const z = d.z + SECTOR_PAD / 2 + 0.4; // against the far edge, clear of the columns in front of it
         return (
           <group key={d.sec.id}>
-            <Text font={FONT} position={[d.x + SECTOR_PAD / 2, 0.02, z]} rotation-x={-Math.PI / 2} fontSize={size} color={sel ? '#ffb02e' : '#e6e8eb'} anchorX="left" anchorY="middle">{label.name}</Text>
+            <Text font={FONT} position={[d.x + SECTOR_PAD / 2, 0.02, z]} rotation-x={-Math.PI / 2} fontSize={size} color={sel ? '#ffffff' : '#ffb02e'} anchorX="left" anchorY="middle">{label.name}</Text>
             {label.move && <Text font={FONT} position={[d.x + d.w - SECTOR_PAD / 2, 0.02, z]} rotation-x={-Math.PI / 2} fontSize={size} color={signCss(p, cb)} anchorX="right" anchorY="middle">{fmtPct(p)}</Text>}
           </group>
         );

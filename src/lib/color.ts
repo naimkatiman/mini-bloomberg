@@ -2,10 +2,10 @@
 // `up` and `down` are for text and lines on the dark panels. `fill` is for areas that carry white text
 // (map tiles, towers): every step keeps white on it at 4.5:1 or better, which tests/color.test.mjs checks.
 export const PALETTES = {
-  classic: { up: '#3fcf8e', down: '#ff6b78', fill: { up: ['#22513f', '#0e754b', '#12855a'], down: ['#5f2a33', '#ad2f3e', '#c93a49'] } },
-  cb: { up: '#6db1ff', down: '#ff9550', fill: { up: ['#22415f', '#1c62a6', '#2672c0'], down: ['#573a1c', '#94540f', '#a95f10'] } },
+  classic: { up: '#35d98f', down: '#ff6370', fill: { up: ['#0b4d38', '#00754a', '#008552'], down: ['#6a1c28', '#b02432', '#cf2e3c'] } },
+  cb: { up: '#6db1ff', down: '#ff9550', fill: { up: ['#173f66', '#1560ad', '#2672c0'], down: ['#5e3a10', '#94540f', '#a95f10'] } },
 };
-const FLAT = '#30343b';
+const FLAT = '#2b2f37';
 export const palette = (cb: boolean) => (cb ? PALETTES.cb : PALETTES.classic);
 
 const rgb = (h: string) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];

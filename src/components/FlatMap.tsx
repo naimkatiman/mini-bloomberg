@@ -6,7 +6,7 @@ import { disp, type Stock } from '../data/universe';
 import { sectorPct, useUniverse } from '../lib/universe';
 import { squarify } from '../lib/treemap';
 import { moveCss, signCss } from '../lib/color';
-import { fmtMove as fmt, sectorText, tileText } from '../lib/map-text';
+import { fmtMove as fmt, sectorText, tileLines, tileText } from '../lib/map-text';
 import { setHover } from '../three/hover';
 
 const HEAD = 22, GAP = 1, SEC_GAP = 3;
@@ -56,15 +56,15 @@ export function FlatMap() {
               <g className="fsec" opacity={secDim ? 0.55 : 1} onClick={() => set({ highlight: on ? { kind: 'none' } : { kind: 'sector', id: sec.id } })}>
                 <title>{`${sec.name} ${fmt(sp)}: click to ${on ? 'clear the highlight' : 'highlight'}`}</title>
                 <rect x={o.x} y={o.y} width={W} height={HEAD} fill="transparent" />
-                <text x={o.x + 1} y={o.y + 15} fontSize={12.5} fill={on ? '#ffb02e' : '#d3d7dd'} fontWeight={600}>{label.name}</text>
+                <text x={o.x + 1} y={o.y + 15} fontSize={12.5} fill={on ? '#fff' : '#ffb02e'} fontWeight={700}>{label.name}</text>
                 {label.move && <text x={o.x + W - 1} y={o.y + 15} fontSize={12.5} fill={signCss(sp, cb)} textAnchor="end" fontWeight={500}>{fmt(sp)}</text>}
               </g>
               {tiles.map((t) => {
                 const s = t.item.s, q = quotes[s], p = pctOf(s), name = disp(s);
                 const dim = secDim || (hl.kind === 'gainers' && !top.has(s)) || (hl.kind === 'losers' && !bottom.has(s));
                 const w = Math.max(0, t.w - GAP), h = Math.max(0, t.h - GAP);
-                const { fs, pfs } = tileText(name, w, h);
-                const cx = t.x + w / 2, cy = t.y + h / 2;
+                const { fs, pfs, digits } = tileText(name, w, h);
+                const cx = t.x + w / 2, y = tileLines(t.y + h / 2, fs, pfs);
                 return (
                   <g key={s} className="ftile" opacity={dim ? 0.28 : 1}
                     onClick={() => setSymbol(s)}
@@ -73,8 +73,8 @@ export function FlatMap() {
                     <rect x={t.x} y={t.y} width={w} height={h} fill={moveCss(p, cb)} />
                     {live && q && (q.saved || !q.live) && <rect x={t.x} y={t.y} width={w} height={h} fill="url(#old-price)" />}
                     {s === symbol && <rect x={t.x + 1} y={t.y + 1} width={Math.max(0, w - 2)} height={Math.max(0, h - 2)} fill="none" stroke="#ffb02e" strokeWidth={2} />}
-                    {fs > 0 && <text x={cx} y={pfs ? cy - 1 : cy + fs * 0.36} fontSize={fs} fill="#fff" textAnchor="middle" fontWeight={600}>{name}</text>}
-                    {pfs > 0 && <text x={cx} y={cy + pfs + 2} fontSize={pfs} fill="#fff" textAnchor="middle" fontWeight={450}>{fmt(p)}</text>}
+                    {fs > 0 && <text x={cx} y={y.name} fontSize={fs} fill="#fff" textAnchor="middle" fontWeight={700}>{name}</text>}
+                    {pfs > 0 && <text x={cx} y={y.move} fontSize={pfs} fill="#fff" textAnchor="middle" fontWeight={500}>{fmt(p, digits)}</text>}
                   </g>
                 );
               })}
