@@ -65,6 +65,7 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
   const portrait = useThree((s) => s.size.width / s.size.height < 0.95);
   const { tiles, districts, floor, W, D } = useLayout(portrait);
   const quotes = useStore((s) => s.quotes);
+  const anyLive = useStore((s) => !!s.sources.quotes?.live && !s.sources.quotes.stale); // then a "*" marks each price that is not live
   const symbol = useStore((s) => s.symbol);
   const highlight = useStore((s) => s.highlight);
   const cb = useStore((s) => s.colorblind);
@@ -172,7 +173,7 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
           </group>
         );
       })}
-      {labels.map(({ t, i, size }) => <TileLabel key={t.st.s} t={t} idx={i} size={size} dim={isDim(i)} heights={heights} pct={quotes[t.st.s]?.pct ?? 0} />)}
+      {labels.map(({ t, i, size }) => <TileLabel key={t.st.s} t={t} idx={i} size={size} dim={isDim(i)} heights={heights} pct={quotes[t.st.s]?.pct ?? 0} old={anyLive && !!quotes[t.st.s] && (quotes[t.st.s].saved || !quotes[t.st.s].live)} />)}
       <HeightScale x={-W / 2 - 0.9} z={D / 2} />
     </group>
   );
@@ -195,13 +196,13 @@ function HeightScale({ x, z }: { x: number; z: number }) {
   );
 }
 
-function TileLabel({ t, idx, size, dim, heights, pct }: { t: Tile; idx: number; size: number; dim: boolean; heights: React.MutableRefObject<Float32Array>; pct: number }) {
+function TileLabel({ t, idx, size, dim, heights, pct, old }: { t: Tile; idx: number; size: number; dim: boolean; heights: React.MutableRefObject<Float32Array>; pct: number; old: boolean }) {
   const g = useRef<THREE.Group>(null);
   useFrame(() => { if (g.current) g.current.position.y = Math.max(0, heights.current[idx] ?? 0) + 0.03; });
   const sub = Math.max(0.64, size * 0.58), two = t.d > size + sub + 0.55 && t.w > sub * 4.4;
   return (
     <group ref={g} position={[t.x, 0, t.z]}>
-      <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={size} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, two ? -sub * 0.62 : 0]} fillOpacity={dim ? 0.35 : 1}>{disp(t.st.s)}</Text>
+      <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={size} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, two ? -sub * 0.62 : 0]} fillOpacity={dim ? 0.35 : 1}>{disp(t.st.s)}{old ? '*' : ''}</Text>
       {two && <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={sub} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, size * 0.62]} fillOpacity={dim ? 0.35 : 1}>{fmtPct(pct)}</Text>}
     </group>
   );

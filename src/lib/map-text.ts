@@ -2,7 +2,7 @@
 import type { Sector } from '../data/universe';
 
 export const MIN_FS = 11;
-const SHORT: Record<string, string> = { tech: 'Tech', comm: 'Comm.', disc: 'Cons. disc.', fin: 'Financials', health: 'Health', ind: 'Indust.', staples: 'Staples', energy: 'Energy', util: 'Utils', re: 'Real est.', mat: 'Mater.', 'my-fin': 'Financials', 'my-plant': 'Plant.', 'my-build': 'Constr.', 'my-health': 'Health', 'my-ind': 'Indust.' };
+const SHORT: Record<string, string> = { tech: 'Tech', comm: 'Comm.', disc: 'Cons. disc.', fin: 'Financials', health: 'Health', ind: 'Indust.', staples: 'Staples', energy: 'Energy', util: 'Utils', re: 'REITs', mat: 'Mater.', 'my-fin': 'Financials', 'my-plant': 'Plant.', 'my-build': 'Constr.', 'my-health': 'Health', 'my-ind': 'Indust.' };
 
 /** Rough width of a semibold Inter label, in ems: enough to know whether it fits. */
 export const ems = (s: string) => [...s].reduce((a, c) => a + (/[MW]/.test(c) ? 0.92 : /[IJ1.\-]/.test(c) ? 0.42 : /[a-z]/.test(c) ? 0.58 : 0.74), 0);

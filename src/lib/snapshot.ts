@@ -31,7 +31,7 @@ export function drawSnapshot(): HTMLCanvasElement {
   const up = rows.filter((x) => x.pct > 0).length, down = rows.filter((x) => x.pct < 0).length;
   g.fillStyle = '#ffb02e'; [10, 16, 22].forEach((h, i) => { g.fillRect(SIDE + i * 8, 40 - h, 5, h); });
   g.font = `700 20px ${SANS}`; g.fillStyle = '#e6e8eb'; g.fillText('mini', SIDE + 30, 38);
-  g.fillStyle = '#ffb02e'; g.fillText('bloomberg', SIDE + 30 + g.measureText('mini').width + 3, 38);
+  g.fillStyle = '#ffb02e'; g.fillText('bloomberg', SIDE + 30 + g.measureText('mini').width, 38);
   g.font = `600 15px ${SANS}`; g.fillStyle = '#e6e8eb'; g.textAlign = 'right';
   g.fillText(`${u.label} · ${when}`, W - SIDE, 30);
   g.font = `500 14px ${SANS}`; g.fillStyle = '#a0a6b0';

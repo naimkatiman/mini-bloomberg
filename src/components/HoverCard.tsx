@@ -13,7 +13,7 @@ export function HoverCard() {
   useEffect(() => { const f = () => setHover(null); window.addEventListener('mb:clear-hover', f); window.addEventListener('scroll', f, { passive: true }); return () => { window.removeEventListener('mb:clear-hover', f); window.removeEventListener('scroll', f); }; }, []);
   if (!h) return null;
   const st = h.sym ? STOCK_BY_SYMBOL.get(h.sym) : undefined;
-  const left = Math.min(window.innerWidth - 260, h.x + 16), top = Math.min(window.innerHeight - 150, h.y + 16);
+  const left = Math.min(window.innerWidth - 300, h.x + 16), top = Math.min(window.innerHeight - 150, h.y + 16);
   return (
     <div className="hovercard" style={{ left, top }}>
       <div className="hc-title">{h.title ?? <><b>{disp(h.sym!)}</b> <span>{nameOf(h.sym!)}</span></>}</div>
