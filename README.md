@@ -64,6 +64,7 @@ Everything runs through one small local proxy (`server/`) that caches and rate-l
 | Data | Source | Terms you should know |
 |---|---|---|
 | Stocks, ETFs, indices, FX, futures | Yahoo Finance via [`yahoo-finance2`](https://github.com/gadicc/yahoo-finance2) | Unofficial endpoints, personal use, delayed. Cached, ≤ 2 requests per second. |
+| Backup prices | CNBC's public quote service | Only for symbols Yahoo misses or has only an old price for. US stocks and ETFs, major indices, ringgit and SGD, gold, oil, the 10-year, 38 of 39 Bursa stocks. |
 | Crypto | [Binance public market data](https://developers.binance.com/docs/binance-spot-api-docs/faqs/market_data_only) | Public market data, no account. |
 | Yield curve | [US Treasury daily par yield curve](https://home.treasury.gov/treasury-daily-interest-rate-xml-feed) | Public domain. |
 | Macro calendar | [BLS](https://www.bls.gov/schedule/news_release/bls.ics) and [BEA](https://www.bea.gov/news/schedule/ics) release calendars, FOMC dates from the [Federal Reserve](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) | Public. FOMC dates are built in and tentative until the Fed confirms them. |
@@ -74,7 +75,7 @@ Everything runs through one small local proxy (`server/`) that caches and rate-l
 | Filings (optional) | [SEC EDGAR](https://www.sec.gov/os/accessing-edgar-data) | SEC asks you to identify yourself: set `SEC_USER_AGENT="Your Name you@example.com"`. Off until you do. |
 | Anything else (optional) | [OpenBB Open Data Platform](https://github.com/OpenBB-finance/OpenBB) (Apache-2.0) | Run `openbb-api` and set `OPENBB_API_URL=http://127.0.0.1:6900` to use it as a quote backend. |
 
-**When a source goes down,** the last saved prices stay on screen and are marked as saved, never passed off as live. A failing source is tried again within a minute. Coins switch to Binance when Yahoo is down or the two disagree by more than 2%. Price alerts never fire on a saved or demo price, and an alert counts as sent only once your phone service accepted it.
+**When a source goes down,** any price Yahoo misses is taken from CNBC instead, and the symbol card says so. Only when both fail do the last saved prices stay on screen and are marked as saved, never passed off as live. A failing source is tried again within a minute. Click **Prices** in the status bar to see every source and when it last answered. The daily check on GitHub cuts Yahoo off on purpose to prove the switch works. Coins switch to Binance when Yahoo is down or the two disagree by more than 2%. Price alerts never fire on a saved or demo price, and an alert counts as sent only once your phone service accepted it.
 
 Copy `.env.example` to `.env` for the optional settings.
 
@@ -95,7 +96,7 @@ Not investment advice.
 browser ── React + three.js (react-three-fiber) ── lightweight-charts
    │  /api/*
 server/index.mjs ── one Node process: serves the app + proxies free sources
-   └─ sources.mjs ── cache · rate limiter · Yahoo · Binance · Treasury · BLS/BEA ICS · RSS · SEC · OpenBB
+   └─ sources.mjs ── cache · rate limiter · Yahoo · CNBC backup (cnbc.mjs) · Binance · Treasury · BLS/BEA ICS · RSS · SEC · OpenBB
 ```
 
 - `src/three/` the three 3D views. One instanced mesh draws all 101 towers in a single draw call.
