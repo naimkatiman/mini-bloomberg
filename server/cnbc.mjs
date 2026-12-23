@@ -61,10 +61,9 @@ export async function cnbcQuotes(symbols, get, known = new Map()) {
 }
 
 /** Chart history from CNBC, in the same candle shape as Yahoo's: { time (s), open, high, low, close, volume }. */
-export async function cnbcHistory(sym, range, days, get) {
+export async function cnbcHistory(sym, range, days, get, file = ['1D', '5D', '1M', '6M', '1Y', '5Y'].includes(range) ? range : '6M') {
   const code = cnbcSymbol(sym);
   if (!code) throw new Error(`no backup chart for ${sym}`);
-  const file = ['1D', '5D', '1M', '6M', '1Y', '5Y'].includes(range) ? range : '6M';
   const j = await get(`https://ts-api.cnbc.com/harmony/app/charts/${file}.json?symbol=${encodeURIComponent(code)}`, { type: 'json', timeout: 12000 });
   const since = Date.now() - days * 86400_000;
   const ok = (v) => Number.isFinite(v) && v > 0; // FX rows carry -9999401 where there is no open, high or low
@@ -74,6 +73,7 @@ export async function cnbcHistory(sym, range, days, get) {
     return { time: Math.floor(t / 1000), open, high, low, close, volume: +b.volume || 0 };
   }).filter((c) => ok(c.close) && c.time * 1000 >= since);
   if (range === '1D' && rows.length) { const d = new Date(rows.at(-1).time * 1000).toISOString().slice(0, 10); rows = rows.filter((c) => new Date(c.time * 1000).toISOString().slice(0, 10) === d); }
+  if (rows.length < 2 && file === '1D') return cnbcHistory(sym, range, 7, get, '5D'); // after the close some markets' 1D is empty: use the last day of 5D
   if (rows.length < 2) throw new Error(`no backup chart for ${sym}`);
   return rows;
 }
