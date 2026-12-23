@@ -83,6 +83,8 @@ export function Chart() {
     addEventListener('keydown', esc);
     return () => { removeEventListener('keydown', esc); chart.current?.clearCrosshairPosition(); };
   }, [pinned]);
+  const next = useRef<HTMLButtonElement>(null);
+  const close = () => { if (document.activeElement?.closest('.bigday')) next.current?.focus({ preventScroll: true }); setPinned(null); };
   const step = (by: 1 | -1) => {
     const i = pinned ? marks.indexOf(pinned) : by > 0 ? -1 : 0;
     setPinned(marks[(i + by + marks.length) % marks.length] ?? null);
@@ -166,7 +168,7 @@ export function Chart() {
   const mk = symbol.endsWith('.KL') ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0];
   const closed = !isOpen(mk) && !symbol.endsWith('-USD');
   return (
-    <section className="panel chart" onKeyDown={(e) => { if (e.key === 'Escape' && pinned) { e.stopPropagation(); setPinned(null); } }}>
+    <section className="panel chart" onKeyDown={(e) => { if (e.key === 'Escape' && pinned) { e.stopPropagation(); close(); } }}>
       <div className="panel-head">
         <h2>
           {compare.length
@@ -183,13 +185,13 @@ export function Chart() {
       </div>
       <div className="chart-area">
         <div className="chart-box" ref={el}>{loading && <div className="chart-loading">Loading prices</div>}</div>
-        {picked && <BigDayCard m={picked} heads={heads} marks={dayMarks} cur={cur} live={live} {...place} onClose={pinned ? () => setPinned(null) : undefined} />}
+        {picked && <BigDayCard m={picked} heads={heads} marks={dayMarks} cur={cur} live={live} {...place} onClose={pinned ? close : undefined} />}
       </div>
       <div className="chart-foot">
         {marks.length ? (<>
           <span className="pad" role="group" aria-label="Biggest moves">
             <button onClick={() => step(-1)} aria-label="Previous big move" title="Previous big move"><ChevronLeft size={16} strokeWidth={1.75} /></button>
-            <button onClick={() => step(1)} aria-label="Next big move" title="Next big move"><ChevronRight size={16} strokeWidth={1.75} /></button>
+            <button ref={next} onClick={() => step(1)} aria-label="Next big move" title="Next big move"><ChevronRight size={16} strokeWidth={1.75} /></button>
           </span>
           <p className="bigday-hint"><span>{marks.length === 1 ? 'The dot marks the biggest move.' : `Dots mark the ${marks.length} biggest moves.`}</span> <span>Point at one to see what happened.</span></p>
         </>) : <span>{compare.length ? '% change since the start of the range' : 'Price and volume'}</span>}
