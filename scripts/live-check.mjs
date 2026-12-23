@@ -18,6 +18,11 @@ const checks = [
   ['Quotes: FX, rates, futures', () => sources.quotes({ symbols: 'EURUSD=X,MYR=X,SGDMYR=X,^TNX,GC=F,CL=F,BZ=F,CPO=F,^VIX' }), (r) => Object.keys(r.data).length >= 7, (r) => `${['EURUSD=X','MYR=X','SGDMYR=X','^TNX','GC=F','CL=F','BZ=F','CPO=F','^VIX'].filter((k) => r.data[k]).length} of 9`],
   ['Quotes: Bursa Malaysia', () => sources.quotes({ symbols: ['^KLSE', ...MY].join(',') }), (r) => MY.filter((k) => r.data[k]).length >= MY.length - 2, (r) => `${MY.filter((k) => r.data[k]).length} of ${MY.length} stocks · KLCI ${r.data['^KLSE']?.price ?? '–'}`],
   ['Backup prices (CNBC)', backupCheck, (r) => r.missing.length <= 2 && r.off.length <= 2, (r) => `${BACKUP.length - r.missing.length} of ${BACKUP.length}${r.missing.length ? `, missing ${r.missing.join(' ')}` : ''}${r.off.length ? `, differ from Yahoo: ${r.off.join(' ')}` : ', agree with Yahoo'}`],
+  ['Switch-over with Yahoo cut off', async () => {
+    const real = _internal.yf.quote;
+    _internal.yf.quote = async () => { throw new Error('Yahoo cut off for this check'); };
+    try { return await sources.quotes({ symbols: 'AMZN,GOOGL,^DJI,1295.KL,5347.KL,MYR=X' }); } finally { _internal.yf.quote = real; }
+  }, (r) => ['AMZN', 'GOOGL', '^DJI', '1295.KL', '5347.KL', 'MYR=X'].filter((k) => r.data[k]?.via === 'CNBC').length >= 5 && !r.stale, (r) => `${['AMZN', 'GOOGL', '^DJI', '1295.KL', '5347.KL', 'MYR=X'].filter((k) => r.data[k]?.via === 'CNBC').length} of 6 live from the backup${r.stale ? ', some saved' : ''}`],
   ['Crypto (Binance)', () => sources.quotes({ symbols: 'BTC-USD' }), (r) => !!r.data['BTC-USD'], (r) => `BTC ${Math.round(r.data['BTC-USD']?.price ?? 0)}`],
   ['Sparklines (intraday)', () => sources.quotes({ symbols: 'AAPL', spark: 'AAPL' }), (r) => (r.data.AAPL?.spark?.length ?? 0) > 3, (r) => `${r.data.AAPL?.spark?.length ?? 0} points`],
   ['Chart history', () => sources.history({ symbol: 'NVDA', range: '6M' }), (r) => r.data.length > 100, (r) => `${r.data.length} candles`],
