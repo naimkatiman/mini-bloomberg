@@ -3,30 +3,30 @@
 // wells sunk into it. Top faces keep the exact legend colour: the light is white and adds up to 1 from above.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
-import { Billboard, Line, Text } from '@react-three/drei';
+import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import { useStore } from '../store';
 import { UNIVERSES, disp, type Stock } from '../data/universe';
 import { sectorPct } from '../lib/universe';
 import { squarify } from '../lib/treemap';
 import { moveCss, signCss } from '../lib/color';
-import { sectorText } from '../lib/map-text';
+import { fmtMove, sectorText } from '../lib/map-text';
+import { mapSize } from './map-size';
 import { FONT } from './fonts';
 import { setHover } from './hover';
 import { REDUCED } from './motion';
 
-const GAP = 0.14, SECTOR_PAD = 0.5, HEAD = 1.35;
-const H_PER_PCT = 0.6, PCT_MAX = 6; // world units per 1%, and where the height stops growing
+const GAP = 0.14, SECTOR_PAD = 0.5, HEAD = 1.6, HEAD_TWO = 2.5, HEAD_FS = 0.92;
+const H_PER_PCT = 0.42, PCT_MAX = 6; // world units per 1%, and where the height stops growing
 const FLOOR = '#14171b';
 
 type Tile = { st: Stock; x: number; z: number; w: number; d: number };
-type District = { sec: (typeof UNIVERSES)['us']['sectors'][number]; x: number; z: number; w: number; d: number };
+type District = { sec: (typeof UNIVERSES)['us']['sectors'][number]; x: number; z: number; w: number; d: number; head: ReturnType<typeof sectorText> };
 
-function useLayout(portrait = false) {
+function useLayout(W: number, D: number) {
   const quotes = useStore((s) => s.quotes);
   const uid = useStore((s) => s.universe);
   const { sectors: SECTORS, stocks: STOCKS } = UNIVERSES[uid];
-  const [W, D] = portrait ? [26, 40] : [44, 26];
   // Re-layout only when the set of caps changes meaningfully (live caps arrive once).
   const capKey = uid + STOCKS.map((s) => Math.round(Math.log(quotes[s.s]?.cap ?? s.cap) * 4)).join(',');
   return useMemo(() => {
@@ -35,13 +35,14 @@ function useLayout(portrait = false) {
     const outer = squarify(secs, (g) => g.stocks.reduce((a, s) => a + Math.sqrt(capOf(s)) * 10, 0), { x: -W / 2, y: -D / 2, w: W, h: D });
     const tiles: Tile[] = [], cells: { x: number; y: number; w: number; h: number }[] = [];
     const districts: District[] = outer.map((o) => {
-      const inner = squarify(o.item.stocks, (s) => Math.sqrt(capOf(s)) * 10, { x: o.x + SECTOR_PAD / 2, y: o.y + SECTOR_PAD / 2 + HEAD, w: o.w - SECTOR_PAD, h: o.h - SECTOR_PAD - HEAD });
+      const label = sectorText(o.item.sec, o.w - SECTOR_PAD, HEAD_FS), head = label.two ? HEAD_TWO : HEAD;
+      const inner = squarify(o.item.stocks, (s) => Math.sqrt(capOf(s)) * 10, { x: o.x + SECTOR_PAD / 2, y: o.y + SECTOR_PAD / 2 + head, w: o.w - SECTOR_PAD, h: o.h - SECTOR_PAD - head });
       for (const r of inner) { cells.push(r); tiles.push({ st: r.item, x: r.x + r.w / 2, z: r.y + r.h / 2, w: Math.max(0.05, r.w - GAP), d: Math.max(0.05, r.h - GAP) }); }
-      return { sec: o.item.sec, x: o.x, z: o.y, w: o.w, d: o.h };
+      return { sec: o.item.sec, x: o.x, z: o.y, w: o.w, d: o.h, head: label };
     });
-    return { tiles, districts, floor: floorWithWells(tiles, cells, districts, W, D), W, D };
+    return { tiles, districts, floor: floorWithWells(tiles, cells, districts, W, D) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [capKey, portrait]);
+  }, [capKey, W, D]);
 }
 
 /** The floor at zero, with an opening under every tile, so a loss can be seen going down. */
@@ -50,7 +51,7 @@ function floorWithWells(tiles: Tile[], cells: { x: number; y: number; w: number;
   const rect = (x0: number, z0: number, x1: number, z1: number) => { if (x1 > x0 && z1 > z0) pos.push(x0, 0, z0, x0, 0, z1, x1, 0, z0, x1, 0, z0, x0, 0, z1, x1, 0, z1); };
   const frame = (X0: number, Z0: number, X1: number, Z1: number, x0: number, z0: number, x1: number, z1: number) => { rect(X0, Z0, X1, z0); rect(X0, z1, X1, Z1); rect(X0, z0, x0, z1); rect(x1, z0, X1, z1); };
   frame(-200, -200, 200, 200, -W / 2, -D / 2, W / 2, D / 2);
-  for (const d of districts) frame(d.x, d.z, d.x + d.w, d.z + d.d, d.x + SECTOR_PAD / 2, d.z + SECTOR_PAD / 2 + HEAD, d.x + d.w - SECTOR_PAD / 2, d.z + d.d - SECTOR_PAD / 2);
+  for (const d of districts) frame(d.x, d.z, d.x + d.w, d.z + d.d, d.x + SECTOR_PAD / 2, d.z + SECTOR_PAD / 2 + (d.head.two ? HEAD_TWO : HEAD), d.x + d.w - SECTOR_PAD / 2, d.z + d.d - SECTOR_PAD / 2);
   tiles.forEach((t, i) => { const c = cells[i]; frame(c.x, c.y, c.x + c.w, c.y + c.h, t.x - t.w / 2, t.z - t.d / 2, t.x + t.w / 2, t.z + t.d / 2); });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -62,8 +63,8 @@ const AWAY = new THREE.Matrix4().compose(new THREE.Vector3(0, -900, 0), new THRE
 
 export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: number) => void }) {
   const uid = useStore((s) => s.universe);
-  const portrait = useThree((s) => s.size.width / s.size.height < 0.95);
-  const { tiles, districts, floor, W, D } = useLayout(portrait);
+  const aspect = useThree((s) => s.size.width / s.size.height), { W, D } = mapSize(aspect);
+  const { tiles, districts, floor } = useLayout(W, D);
   const quotes = useStore((s) => s.quotes);
   const anyLive = useStore((s) => !!s.sources.quotes?.live && !s.sources.quotes.stale); // then a "*" marks each price that is not live
   const symbol = useStore((s) => s.symbol);
@@ -154,7 +155,8 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
   };
 
   // Labels: only on tiles big enough to read.
-  const labels = tiles.map((t, i) => ({ t, i, size: labelSize(t) })).filter(({ size }) => size > 0.6);
+  const isOld = (t: Tile) => { const q = quotes[t.st.s]; return anyLive && !!q && (!!q.saved || !q.live); };
+  const labels = tiles.map((t, i) => ({ t, i, old: isOld(t), size: labelSize(t, isOld(t)) })).filter(({ size }) => size >= 0.72);
   const on = { onPointerMove: onMove, onPointerOut: onOut, onClick };
 
   return (
@@ -165,46 +167,32 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
       <mesh geometry={floor}><meshBasicMaterial color={FLOOR} toneMapped={false} side={THREE.DoubleSide} /></mesh>
       {districts.map((d) => {
         const p = sectorPct(d.sec, UNIVERSES[uid].stocks, quotes), sel = highlight.kind === 'sector' && highlight.id === d.sec.id;
-        const size = 0.95, label = sectorText(d.sec, d.w - SECTOR_PAD, size);
-        const z = d.z + SECTOR_PAD / 2 + 0.4; // against the far edge, clear of the columns in front of it
+        // Flat on the floor at the far edge, with bare floor in front, so the columns of the sector do not reach it.
+        const x = d.x + SECTOR_PAD / 2, z = d.z + 0.62, text = { font: FONT, 'rotation-x': -Math.PI / 2, fontSize: HEAD_FS, anchorX: 'left', anchorY: 'middle' } as const;
         return (
           <group key={d.sec.id}>
-            <Text font={FONT} position={[d.x + SECTOR_PAD / 2, 0.02, z]} rotation-x={-Math.PI / 2} fontSize={size} color={sel ? '#ffffff' : '#ffb02e'} anchorX="left" anchorY="middle">{label.name}</Text>
-            {label.move && <Text font={FONT} position={[d.x + d.w - SECTOR_PAD / 2, 0.02, z]} rotation-x={-Math.PI / 2} fontSize={size} color={signCss(p, cb)} anchorX="right" anchorY="middle">{fmtPct(p)}</Text>}
+            <Text {...text} position={[x, 0.02, z]} color={sel ? '#ffffff' : '#ffb02e'}>{d.head.name}</Text>
+            <Text {...text} position={[x + d.head.dx, 0.02, z + (d.head.two ? 1 : 0)]} color={signCss(p, cb)}>{fmtMove(p, d.head.digits)}</Text>
           </group>
         );
       })}
-      {labels.map(({ t, i, size }) => <TileLabel key={t.st.s} t={t} idx={i} size={size} dim={isDim(i)} heights={heights} pct={quotes[t.st.s]?.pct ?? 0} old={anyLive && !!quotes[t.st.s] && (quotes[t.st.s].saved || !quotes[t.st.s].live)} />)}
-      <HeightScale x={-W / 2 - 0.9} z={D / 2} />
+      {labels.map(({ t, i, size, old }) => <TileLabel key={t.st.s} t={t} idx={i} size={size} dim={isDim(i)} heights={heights} pct={quotes[t.st.s]?.pct ?? 0} old={old} />)}
     </group>
   );
 }
 
-const fmtPct = (p: number) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(2)}%`;
-const labelSize = (t: Tile) => Math.min((t.w - 0.2) / (disp(t.st.s).length * 0.62), t.d / 1.5, 1.15);
-
-/** A ruler standing on the floor: how tall 6% is. */
-function HeightScale({ x, z }: { x: number; z: number }) {
-  const line = { color: '#a0a6b0', lineWidth: 1 };
-  return (
-    <group position={[x, 0, z]}>
-      <Line points={[[0, 0, 0], [0, PCT_MAX * H_PER_PCT, 0]]} {...line} />
-      <group position={[0, PCT_MAX * H_PER_PCT, 0]}>
-        <Line points={[[-0.35, 0, 0], [0, 0, 0]]} {...line} />
-        <Billboard position={[-0.5, 0, 0]}><Text font={FONT} fontSize={0.8} color="#c9ced6" anchorX="right" anchorY="middle">6%+</Text></Billboard>
-      </group>
-    </group>
-  );
-}
+const labelSize = (t: Tile, old: boolean) => Math.min((t.w - 0.2) / ((disp(t.st.s).length + (old ? 1 : 0)) * 0.6), t.d / 1.4, 1.9);
 
 function TileLabel({ t, idx, size, dim, heights, pct, old }: { t: Tile; idx: number; size: number; dim: boolean; heights: React.MutableRefObject<Float32Array>; pct: number; old: boolean }) {
   const g = useRef<THREE.Group>(null);
   useFrame(() => { if (g.current) g.current.position.y = Math.max(0, heights.current[idx] ?? 0) + 0.03; });
-  const sub = Math.max(0.64, size * 0.58), two = t.d > size + sub + 0.55 && t.w > sub * 4.4;
+  // The same rule as the flat map: the name first, then its move, with one decimal when two do not fit.
+  const room = t.w - 0.15, sub = Math.min(1.1, Math.max(0.74, Math.min(size * 0.6, room / 3.6)));
+  const digits = room >= sub * 3.6 ? 2 : 1, two = room >= sub * 3 && t.d >= 0.74 + sub + 0.5, name = two ? Math.min(size, t.d - sub - 0.5) : size;
   return (
     <group ref={g} position={[t.x, 0, t.z]}>
-      <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={size} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, two ? -sub * 0.62 : 0]} fillOpacity={dim ? 0.35 : 1}>{disp(t.st.s)}{old ? '*' : ''}</Text>
-      {two && <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={sub} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, size * 0.62]} fillOpacity={dim ? 0.35 : 1}>{fmtPct(pct)}</Text>}
+      <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={name} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, two ? -sub * 0.55 : 0]} fillOpacity={dim ? 0.35 : 1}>{disp(t.st.s)}{old ? '*' : ''}</Text>
+      {two && <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={sub} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, name * 0.55]} fillOpacity={dim ? 0.35 : 1}>{fmtMove(pct, digits)}</Text>}
     </group>
   );
 }

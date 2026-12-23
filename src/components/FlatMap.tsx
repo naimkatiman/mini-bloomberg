@@ -4,12 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { disp, type Stock } from '../data/universe';
 import { sectorPct, useUniverse } from '../lib/universe';
-import { squarify } from '../lib/treemap';
 import { moveCss, signCss } from '../lib/color';
-import { fmtMove as fmt, sectorText, tileLines, tileText } from '../lib/map-text';
+import { HEAD, HEAD_TWO, layoutMap } from '../lib/map-layout';
+import { fmtMove as fmt, tileLines, tileText } from '../lib/map-text';
+import { useMedia } from '../lib/useMedia';
 import { setHover } from '../three/hover';
-
-const HEAD = 22, GAP = 1, SEC_GAP = 3;
+import { SectorList } from './SectorList';
 
 export function FlatMap() {
   const quotes = useStore((s) => s.quotes);
@@ -18,6 +18,7 @@ export function FlatMap() {
   const hl = useStore((s) => s.highlight);
   const live = useStore((s) => !!s.sources.quotes?.live && !s.sources.quotes.stale);
   const set = useStore((s) => s.set);
+  const touch = useMedia('(hover: none), (max-width: 900px)');
   const u = useUniverse();
   const SECTORS = u.sectors, STOCKS = u.stocks;
   const setSymbol = useStore((s) => s.setSymbol);
@@ -30,43 +31,54 @@ export function FlatMap() {
     return () => ro.disconnect();
   }, []);
   const capKey = u.id + STOCKS.map((s) => Math.round(Math.log(quotes[s.s]?.cap ?? s.cap) * 4)).join(',');
-  const layout = useMemo(() => {
-    const capOf = (s: Stock) => quotes[s.s]?.cap ?? s.cap;
-    const secs = SECTORS.map((sec) => ({ sec, stocks: STOCKS.filter((s) => s.sec === sec.id) }));
-    const outer = squarify(secs, (g) => g.stocks.reduce((a, s) => a + Math.sqrt(capOf(s)), 0), { x: 0, y: 0, w: size.w + SEC_GAP, h: size.h + SEC_GAP });
-    return outer.map((o) => ({ o, tiles: squarify(o.item.stocks, (s) => Math.sqrt(capOf(s)), { x: o.x, y: o.y + HEAD, w: o.w - SEC_GAP + GAP, h: o.h - HEAD - SEC_GAP + GAP }) }));
+  const layout = useMemo(
+    () => layoutMap(SECTORS, STOCKS, (s: Stock) => quotes[s.s]?.cap ?? s.cap, { x: 0, y: 0, ...size }, { gap: 1, secGap: 6, fontSize: 12.5, more: touch ? 44 : 30 }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [capKey, size.w, size.h]);
+    [capKey, size.w, size.h, touch],
+  );
+  const [list, setList] = useState<string | null>(null); // the sector whose full list is open
 
   const ranked = useMemo(() => STOCKS.map((s) => ({ s: s.s, p: quotes[s.s]?.pct ?? 0 })).sort((a, b) => b.p - a.p), [quotes]);
-  const top = new Set(ranked.slice(0, 12).map((x) => x.s)), bottom = new Set(ranked.slice(-12).map((x) => x.s));
+  const winners = new Set(ranked.slice(0, 12).map((x) => x.s)), bottom = new Set(ranked.slice(-12).map((x) => x.s));
   const pctOf = (s: string) => quotes[s]?.pct ?? 0;
 
   return (
     <div className="flatmap" ref={box}>
-      <svg width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`} role="img" aria-label={`Market map: ${u.label} sized by market cap, coloured by today's move`}>
+      <svg width={size.w} height={size.h} viewBox={`0 0 ${size.w} ${size.h}`} role="group" aria-label={`Market map: ${u.label} sized by market cap, coloured by today's move`}>
         <defs><pattern id="old-price" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="2" height="6" fill="#0a0b0d" opacity="0.5" /></pattern></defs>
-        {layout.map(({ o, tiles }) => {
-          const sec = o.item.sec, on = hl.kind === 'sector' && hl.id === sec.id;
+        {layout.map(({ sec, head, tiles, x, y: top, w: W }) => {
+          const on = hl.kind === 'sector' && hl.id === sec.id;
           const secDim = hl.kind === 'sector' && !on;
           const sp = sectorPct(sec, STOCKS, quotes);
-          const W = o.w - SEC_GAP, label = sectorText(sec, W);
+          const dimmed = (s: string) => secDim || (hl.kind === 'gainers' && !winners.has(s)) || (hl.kind === 'losers' && !bottom.has(s));
           return (
             <g key={sec.id}>
-              <g className="fsec" opacity={secDim ? 0.55 : 1} onClick={() => set({ highlight: on ? { kind: 'none' } : { kind: 'sector', id: sec.id } })}>
-                <title>{`${sec.name} ${fmt(sp)}: click to ${on ? 'clear the highlight' : 'highlight'}`}</title>
-                <rect x={o.x} y={o.y} width={W} height={HEAD} fill="transparent" />
-                <text x={o.x + 1} y={o.y + 15} fontSize={12.5} fill={on ? '#fff' : '#ffb02e'} fontWeight={700}>{label.name}</text>
-                {label.move && <text x={o.x + W - 1} y={o.y + 15} fontSize={12.5} fill={signCss(sp, cb)} textAnchor="end" fontWeight={500}>{fmt(sp)}</text>}
+              <g className="fsec" opacity={secDim ? 0.55 : 1} onClick={() => touch ? setList(sec.id) : set({ highlight: on ? { kind: 'none' } : { kind: 'sector', id: sec.id } })}>
+                {/* A finger gets the sector's list, which also reaches the smallest tiles; the menu below still highlights. */}
+                <title>{`${sec.name} ${fmt(sp)}: ${touch ? 'open the list' : `click to ${on ? 'clear the highlight' : 'highlight'}`}`}</title>
+                <rect x={x} y={top} width={W} height={head.two ? HEAD_TWO : HEAD} fill="transparent" />
+                <text x={x} y={top + 15} fontSize={12.5} fill={on ? '#fff' : '#ffb02e'} fontWeight={700}>{head.name}</text>
+                <text x={x + head.dx} y={top + (head.two ? 29 : 15)} fontSize={12.5} fill={signCss(sp, cb)} fontWeight={500}>{fmt(sp, head.digits)}</text>
               </g>
               {tiles.map((t) => {
-                const s = t.item.s, q = quotes[s], p = pctOf(s), name = disp(s);
-                const dim = secDim || (hl.kind === 'gainers' && !top.has(s)) || (hl.kind === 'losers' && !bottom.has(s));
-                const w = Math.max(0, t.w - GAP), h = Math.max(0, t.h - GAP);
-                const { fs, pfs, digits } = tileText(name, w, h);
-                const cx = t.x + w / 2, y = tileLines(t.y + h / 2, fs, pfs);
+                const s = t.stocks[0].s, { w, h } = t, cx = t.x + w / 2;
+                if (t.stocks.length > 1) {
+                  const n = t.stocks.length, all = tiles.length === 1, one = h < 30, y = tileLines(t.y + h / 2, one ? 11 : 14, one ? 0 : 11), count = all ? `${n}` : `+${n}`, word = all ? 'stocks' : 'more', open = () => { setHover(null); setList(sec.id); };
+                  return (
+                    <g key="more" className="ftile" role="button" tabIndex={0} aria-label={`${n} ${word} in ${sec.name}: open the list`} opacity={t.stocks.every((x) => dimmed(x.s)) ? 0.28 : 1}
+                      onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); open(); } }}>
+                      <title>{t.stocks.map((x) => `${disp(x.s)} ${fmt(pctOf(x.s))}`).join('\n')}</title>
+                      <rect x={t.x} y={t.y} width={w} height={h} fill="#20242b" />
+                      {t.stocks.some((x) => x.s === symbol) && <rect x={t.x + 1} y={t.y + 1} width={Math.max(0, w - 2)} height={Math.max(0, h - 2)} fill="none" stroke="#ffb02e" strokeWidth={2} />}
+                      <text x={cx} y={y.name} fontSize={one ? 11 : 14} fill="#fff" textAnchor="middle" fontWeight={700}>{one && w > 50 ? `${count} ${word}` : count}</text>
+                      {!one && <text x={cx} y={y.move} fontSize={11} fill="#fff" textAnchor="middle" fontWeight={500}>{word}</text>}
+                    </g>
+                  );
+                }
+                const q = quotes[s], p = pctOf(s), name = disp(s);
+                const { fs, pfs, digits } = tileText(name, w, h), y = tileLines(t.y + h / 2, fs, pfs);
                 return (
-                  <g key={s} className="ftile" opacity={dim ? 0.28 : 1}
+                  <g key={s} className="ftile" opacity={dimmed(s) ? 0.28 : 1}
                     onClick={() => setSymbol(s)}
                     onMouseMove={(e) => setHover({ sym: s, x: e.clientX, y: e.clientY })}
                     onMouseLeave={() => setHover(null)}>
@@ -82,6 +94,7 @@ export function FlatMap() {
           );
         })}
       </svg>
+      {list && <SectorList id={list} onClose={() => setList(null)} />}
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useStore } from '../store';
 import { MarketCity } from './MarketCity';
 import { YieldSurface } from './YieldSurface';
 import { WorldGlobe } from './WorldGlobe';
+import { mapSize } from './map-size';
 import { REDUCED } from './motion';
 import type { View } from '../lib/types';
 
@@ -14,7 +15,7 @@ const FOV = 20; // a long lens: columns stand up straight instead of leaning awa
 const HALF = Math.tan((FOV * Math.PI) / 360);
 // Home view: where to look, from which direction, and how much width and height must fit in the frame.
 const HOME: Record<View, { at: [number, number, number]; from: [number, number, number]; w: number; h: number }> = {
-  map: { at: [-1.3, 0, 0.4], from: [0, 0.927, 0.375], w: 51.5, h: 26.5 },
+  map: { at: [0, 0, -0.1], from: [0, 0.951, 0.309], w: 0, h: 0 }, // sized by mapSize
   curve: { at: [1, 2.6, 2.2], from: [-0.4, 0.38, 0.84], w: 52, h: 26 },
   globe: { at: [0, 0, 0], from: [0, 0, 1], w: 31, h: 24 },
 };
@@ -27,9 +28,8 @@ const TOURS: Record<View, Shot[]> = {
 
 // Stand back just far enough for the whole scene, whatever the shape of the frame.
 function shot(v: View, aspect: number): Shot {
-  const tall = v === 'map' && aspect < 0.95; // the map itself is laid out upright on a narrow frame
   const { at, from, w, h } = HOME[v];
-  const need = tall ? Math.max(40, 33.5 / aspect) : Math.max(h, w / aspect);
+  const need = v === 'map' ? mapSize(aspect).view : Math.max(h, w / aspect);
   const d = need / 2 / HALF;
   return [at[0] + from[0] * d, at[1] + from[1] * d, at[2] + from[2] * d, ...at];
 }

@@ -3,13 +3,13 @@
 import { useStore } from '../store';
 import { priceLabel } from './price-label';
 import { UNIVERSES, disp, type Stock } from '../data/universe';
-import { squarify } from './treemap';
 import { moveCss, signCss } from './color';
-import { fmtMove, sectorText, tileLines, tileText } from './map-text';
+import { layoutMap } from './map-layout';
+import { fmtMove, tileLines, tileText } from './map-text';
 import { marketOf, sectorPct } from './universe';
 import { isOpen, lastCloseLabel } from './sessions';
 
-const W = 1200, H = 675, TOP = 74, BOTTOM = 40, SIDE = 18, HEAD = 22, GAP = 1, SEC_GAP = 4;
+const W = 1200, H = 675, TOP = 74, BOTTOM = 40, SIDE = 18;
 const MONO = "'JetBrains Mono Variable', ui-monospace, Menlo, monospace";
 const SANS = "'Inter Variable', system-ui, sans-serif";
 
@@ -41,19 +41,18 @@ export function drawSnapshot(): HTMLCanvasElement {
 
   // The map, laid out exactly like the flat map.
   const capOf = (s: Stock) => q[s.s]?.cap ?? s.cap;
-  const box = { x: SIDE, y: TOP - 6, w: W - SIDE * 2 + SEC_GAP, h: H - TOP - BOTTOM + 6 };
-  const secs = u.sectors.map((sec) => ({ sec, stocks: u.stocks.filter((s) => s.sec === sec.id) }));
-  for (const o of squarify(secs, (x) => x.stocks.reduce((a, s) => a + Math.sqrt(capOf(s)), 0), box)) {
-    const sp = sectorPct(o.item.sec, u.stocks, q), w0 = o.w - SEC_GAP, head = sectorText(o.item.sec, w0, 13);
+  const box = { x: SIDE, y: TOP - 6, w: W - SIDE * 2, h: H - TOP - BOTTOM + 2 };
+  for (const o of layoutMap(u.sectors, u.stocks, capOf, box, { gap: 1, secGap: 6, fontSize: 13, more: 0 })) {
+    const sp = sectorPct(o.sec, u.stocks, q);
     g.font = `700 13px ${MONO}`; g.fillStyle = '#ffb02e';
-    g.fillText(head.name, o.x, o.y + 15);
-    if (head.move && o.item.stocks.some((s) => q[s.s])) { g.textAlign = 'right'; g.fillStyle = signCss(sp, cb); g.fillText(fmtMove(sp), o.x + w0, o.y + 15); g.textAlign = 'left'; }
-    for (const t of squarify(o.item.stocks, (s) => Math.sqrt(capOf(s)), { x: o.x, y: o.y + HEAD, w: w0 + GAP, h: o.h - HEAD - SEC_GAP + GAP })) {
-      const s = t.item.s, p = q[s]?.pct ?? 0, w = t.w - GAP, h = t.h - GAP, label = disp(s), cx = t.x + w / 2, cy = t.y + h / 2;
-      g.fillStyle = moveCss(p, cb); g.fillRect(t.x, t.y, w, h);
-      const { fs, pfs, digits } = tileText(label, w, h, 34), showPct = pfs > 0 && !!q[s];
+    g.fillText(o.head.name, o.x, o.y + 15);
+    if (u.stocks.some((s) => s.sec === o.sec.id && q[s.s])) { g.font = `500 13px ${MONO}`; g.fillStyle = signCss(sp, cb); g.fillText(fmtMove(sp, o.head.digits), o.x + o.head.dx, o.y + (o.head.two ? 29 : 15)); }
+    for (const t of o.tiles) {
+      const s = t.stocks[0].s, p = q[s]?.pct ?? 0, label = disp(s), cx = t.x + t.w / 2;
+      g.fillStyle = moveCss(p, cb); g.fillRect(t.x, t.y, t.w, t.h);
+      const { fs, pfs, digits } = tileText(label, t.w, t.h, 34), showPct = pfs > 0 && !!q[s];
       if (!fs) continue;
-      const y = tileLines(cy, fs, showPct ? pfs : 0);
+      const y = tileLines(t.y + t.h / 2, fs, showPct ? pfs : 0);
       g.textAlign = 'center'; g.fillStyle = '#fff'; g.font = `700 ${fs}px ${MONO}`;
       g.fillText(label, cx, y.name);
       if (showPct) { g.font = `500 ${pfs}px ${MONO}`; g.fillText(fmtMove(p, digits), cx, y.move); }

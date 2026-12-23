@@ -2,11 +2,12 @@
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Laid<T> = Rect & { item: T };
 
-export function squarify<T>(items: T[], value: (t: T) => number, box: Rect): Laid<T>[] {
+export function squarify<T>(items: T[], value: (t: T) => number, box: Rect, sort = true): Laid<T>[] {
   const total = items.reduce((s, t) => s + value(t), 0);
   if (!total || !items.length) return [];
   const scale = (box.w * box.h) / total;
-  const nodes = [...items].map((item) => ({ item, a: value(item) * scale })).sort((a, b) => b.a - a.a);
+  const nodes = items.map((item) => ({ item, a: value(item) * scale }));
+  if (sort) nodes.sort((a, b) => b.a - a.a);
   const out: Laid<T>[] = [];
   let { x, y, w, h } = box;
   let row: typeof nodes = [];

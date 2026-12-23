@@ -6,7 +6,7 @@ const SHORT: Record<string, string> = { tech: 'Tech', comm: 'Comm.', disc: 'Cons
 
 /** Width of a label in ems. Every map label is JetBrains Mono, whose letters are all 0.6 em wide. */
 export const ems = (s: string) => s.length * 0.6;
-export const fmtMove = (p: number, digits = 2) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(digits)}%`;
+export const fmtMove = (p: number, digits = 2) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(Math.abs(p) >= 10 ? 1 : digits)}%`;
 
 /** Text sizes for one tile. `fs` is 0 when the name would be too small to read; `pfs` is 0 when not even a one-decimal move fits. */
 export function tileText(name: string, w: number, h: number, max = 28) {
@@ -24,9 +24,13 @@ export function tileLines(cy: number, fs: number, pfs: number) {
   return { name: top + fs * 0.73, move: top + fs * 0.73 + gap + pfs * 0.73 };
 }
 
-/** The longest sector name that fits, with room for its move when possible. */
+/**
+ * A sector heading: the name with its own move right behind it, and clear space before the next sector.
+ * When both do not fit on one line the move goes under the name (`two`), so no sector is left without its figure.
+ */
 export function sectorText(sec: Sector, w: number, size = 12.5) {
-  const names = [sec.name, SHORT[sec.id] ?? sec.name];
-  const withMove = names.find((n) => ems(n) * size + size * 4 < w);
-  return { name: withMove ?? names.find((n) => ems(n) * size < w) ?? (ems(sec.etf || 'WWWWWWWW') * size < w ? sec.etf : ''), move: !!withMove };
+  const short = SHORT[sec.id] ?? sec.name;
+  const fits = (n: string, digits: number) => (ems(n) + 0.6 + ems(digits === 2 ? '+0.00%' : '+0.0%') + 0.5) * size <= w;
+  for (const [name, digits] of [[sec.name, 2], [short, 2], [short, 1]] as const) if (fits(name, digits)) return { name, digits, two: false, dx: (ems(name) + 0.6) * size };
+  return { name: [sec.name, short].find((n) => ems(n) * size <= w) ?? sec.etf, digits: 2, two: true, dx: 0 };
 }
