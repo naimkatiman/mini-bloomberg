@@ -92,7 +92,8 @@ export function YieldSurface() {
           <Billboard position={[0, -0.3, 1.5]}><Text {...label}>{mt.label}</Text></Billboard>
         </group>
       ))}
-      {dates.map((d, i) => ({ d, i })).filter(({ i }) => i % 21 === 0 && i < n - 10).map(({ d, i }) => (
+      {/* The first two days stand behind the surface, where their labels would be half hidden. */}
+      {dates.map((d, i) => ({ d, i })).filter(({ i }) => i > 21 && i % 21 === 0 && i < n - 10).map(({ d, i }) => (
         <group key={d} position={[X1, 0, zOf(i)]}>
           <Line points={[[0, 0, 0], [0.6, 0, 0]]} color="#7c8490" lineWidth={1} />
           <Billboard position={[1, 0, 0]}><Text {...label} anchorX="left">{day(d)}</Text></Billboard>
