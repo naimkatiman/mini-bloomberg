@@ -68,7 +68,7 @@ kbd, code { font: 500 var(--t1)/1.5 var(--mono); padding: 0 5px; border: 1px sol
 .btn.on, select.on { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
 .btn.primary { background: var(--amber); border-color: var(--amber); color: #0a0b0d; font-weight: 600; }
 .btn:disabled { opacity: 0.6; }
-select { padding-right: 6px; cursor: pointer; width: 172px; }
+select { padding-right: 6px; cursor: pointer; width: 156px; }
 .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 2px; flex: none; }
 .seg button { height: 26px; padding: 0 8px; font-size: var(--t1); font-weight: 500; color: var(--muted); white-space: nowrap; }
 .seg button + button { border-left: 1px solid var(--line-2); }
@@ -172,11 +172,11 @@ button.lead:hover > span:first-child, button.fact:hover b { color: var(--amber);
 [data-view='curve'] .stage-view, [data-view='globe'] .stage-view { margin: 0; }
 .stage-canvas { position: absolute !important; inset: 0; }
 .stage-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
-.stage-foot { flex: none; display: flex; align-items: center; gap: 4px 16px; min-height: 42px; padding: 5px 8px 5px 12px; color: var(--text); }
+.stage-foot { flex: none; display: flex; align-items: center; gap: 4px 12px; min-height: 42px; padding: 5px 8px 5px 12px; color: var(--text); }
 .stage-foot .note.end, .filters { margin-left: auto; }
 .scale { display: flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
 .swatches { display: flex; }
-.swatches i { width: 14px; height: 14px; }
+.swatches i { width: 12px; height: 14px; }
 .bar3 { width: 5px; height: 14px; }
 .bar3 + .bar3, .scale i:not(:first-child).bar3 { margin-left: 6px; }
 .lvl-bar { width: 112px; height: 12px; background: linear-gradient(90deg, #22344e, #3f6288, #7797b8, #b4c5d6); }
@@ -492,6 +492,8 @@ button.event:hover { background: var(--raised); }
   .stage-tools .btn span { display: none; }
   .stage-tools .btn { width: 44px; padding: 0; justify-content: center; }
   .stage-foot .note { flex-basis: 100%; order: 3; }
+  .filters { width: 100%; }
+  .filters select { flex: 1; width: 0; }
   .status { margin-left: 0; text-align: left; }
   .intro { padding-right: 12px; gap: 10px; }
   .intro > .icon-btn { top: 0; right: 0; }
