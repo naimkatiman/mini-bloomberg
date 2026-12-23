@@ -10,7 +10,7 @@ const NAMES: [string, string, string][] = [
   ['cnbc', 'CNBC quotes', 'Backup: takes over any price Yahoo misses'],
   ['binance', 'Binance', 'Bitcoin and Ether'],
   ['history', 'Yahoo charts', 'Price history for the chart'],
-  ['cnbc-chart', 'CNBC charts', 'Backup: chart history when Yahoo\u2019s fails'],
+  ['cnbc-chart', 'CNBC charts', 'Backup: chart history when Yahoo\u2019s fails (daily bars only for Bursa stocks)'],
   ['news', 'News feeds', 'Fed, ECB, CNBC, MarketWatch, Malaysian outlets'],
   ['calendar', 'Calendars', 'BLS, BEA, DOSM release dates'],
   ['treasury', 'US Treasury', 'Yield curve'],

@@ -30,7 +30,7 @@ const checks = [
     const real = _internal.yf.chart;
     _internal.yf.chart = async () => { throw new Error('Yahoo cut off for this check'); };
     try {
-      const want = [['MSFT', '6M', 100], ['1155.KL', '1D', 5], ['^KLSE', '1Y', 200], ['MYR=X', '1M', 15]];
+      const want = [['MSFT', '6M', 100], ['AAPL', '1D', 20], ['1155.KL', '6M', 100], ['^KLSE', '1Y', 200], ['MYR=X', '1M', 15]]; // CNBC has no intraday bars for Bursa stocks
       const got = await Promise.all(want.map(([symbol, range]) => sources.history({ symbol, range }).then((r) => r.data.length, (e) => e.message.slice(0, 40))));
       return { src: 'CNBC (backup)', rows: want.map(([s, r, min], i) => ({ s: `${s} ${r}`, n: got[i], ok: typeof got[i] === 'number' && got[i] >= min })), err: _internal.upstream['cnbc-chart']?.err };
     } finally { _internal.yf.chart = real; }
