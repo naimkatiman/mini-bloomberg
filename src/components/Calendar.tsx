@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { CalendarClock } from 'lucide-react';
 import { useStore } from '../store';
 import { countdown } from '../lib/format';
 import { disp } from '../data/universe';
 import type { CalEvent } from '../lib/types';
+
+const IMPACT = { 1: 'low impact', 2: 'medium impact', 3: 'high impact' } as const;
+const KIND: Record<string, string> = { EARN: 'Earnings', DIV: 'Dividend' };
 
 export function Calendar() {
   const events = useStore((s) => s.calendar);
@@ -34,23 +36,21 @@ export function Calendar() {
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return (
     <section className="panel cal" ref={ref}>
-      <div className="panel-head"><h2><CalendarClock size={14} /> Coming up</h2><span className="muted" title={src?.src}>{tz.split('/').pop()?.replace('_', ' ')} time</span></div>
+      <div className="panel-head"><h2>Coming up</h2><span className="panel-note" title={src?.src}>{tz.split('/').pop()?.replace('_', ' ')} time</span></div>
       <ul className="events">
-        {next.map((e, i) => {
-          const d = new Date(e.t);
-          const soon = e.t - Date.now() < 3 * 86400_000;
-          return (
-            <li key={e.id} className={`event ${i === 0 ? 'first' : ''} ${soon ? 'soon' : ''} ${'sym' in e ? 'mine' : ''}`} onClick={'sym' in e ? () => setSymbol((e as { sym: string }).sym) : undefined} title={'sym' in e ? 'Date from Yahoo; companies sometimes move it' : undefined}>
-              <div className="ev-date"><b>{d.toLocaleDateString('en-GB', { day: '2-digit' })}</b><small>{d.toLocaleDateString('en-GB', { month: 'short' })}</small></div>
-              <div className="ev-body">
-                <span className="ev-title">{e.title}</span>
-                <span className="ev-meta"><span className={`flag f-${e.country.toLowerCase()}`}>{e.country}</span>{d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}<span className="impact">{[1, 2, 3].map((k) => <i key={k} className={k <= e.impact ? 'on' : ''} />)}</span></span>
-              </div>
-              <div className="ev-cd num">{countdown(e.t)}</div>
-            </li>
+        {next.map((e) => {
+          const d = new Date(e.t), sym = 'sym' in e ? (e as { sym: string }).sym : null;
+          const body = (
+            <>
+              <span className="ev-date num">{d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}<small>{d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</small></span>
+              <span className="ev-body"><span className="ev-title">{e.title}</span><small>{KIND[e.country] ?? e.country} · {IMPACT[e.impact]}</small></span>
+              <span className="ev-cd num">{countdown(e.t)}</span>
+            </>
           );
+          const cls = `event ${e.t - Date.now() < 3 * 86400_000 ? 'soon' : ''}`;
+          return <li key={e.id}>{sym ? <button className={cls} onClick={() => setSymbol(sym)} title="Date from Yahoo; companies sometimes move it">{body}</button> : <div className={cls} title={`${e.title} (${e.src})`}>{body}</div>}</li>;
         })}
-        {!next.length && <li className="muted">No upcoming events loaded.</li>}
+        {!next.length && <li className="empty">No upcoming events loaded.</li>}
       </ul>
     </section>
   );

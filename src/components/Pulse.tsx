@@ -1,9 +1,9 @@
-import { Activity } from 'lucide-react';
 import { useStore } from '../store';
 import { marketOf, useUniverse } from '../lib/universe';
-import { disp } from '../data/universe';
+import { disp, nameOf } from '../data/universe';
 import { palette } from '../lib/color';
 import { Pill } from './Pill';
+import { DemoTag, PriceTag } from './PriceTag';
 import { isOpen, lastCloseLabel } from '../lib/sessions';
 
 /** Breadth and the day's biggest movers: the first thing a trader asks. */
@@ -17,23 +17,29 @@ export function Pulse() {
   const rows = u.stocks.map((s) => quotes[s.s]).filter(Boolean);
   const adv = rows.filter((q) => q.pct > 0).length, dec = rows.filter((q) => q.pct < 0).length;
   const sorted = [...rows].sort((a, b) => b.pct - a.pct);
-  const top = sorted.slice(0, 3), bottom = sorted.slice(-3).reverse();
-  const Item = ({ q }: { q: (typeof rows)[number] }) => (
-    <li onClick={() => setSymbol(q.s)}><b>{disp(q.s)}</b><Pill v={q.pct} size="sm" /></li>
+  const show = (kind: 'gainers' | 'losers') => { useStore.getState().setView('map'); set({ highlight: { kind } }); };
+  const list = (title: string, kind: 'gainers' | 'losers', qs: typeof rows) => (
+    <div className="movers">
+      <button className="movers-head" onClick={() => show(kind)} title={`Highlight the top ${kind} on the map`}>{title}</button>
+      <ul>{qs.map((q) => <li key={q.s}><button onClick={() => setSymbol(q.s)} title={nameOf(q.s)}><b>{disp(q.s)}</b><PriceTag q={q} /><Pill v={q.pct} size="sm" /></button></li>)}</ul>
+    </div>
   );
   return (
     <section className="panel pulse">
       <div className="panel-head">
-        <h2><Activity size={14} /> Pulse</h2>
-        <button className="muted" style={{ fontSize: 11 }} onClick={() => { set({ highlight: { kind: 'gainers' } }); useStore.getState().setView('map'); }}>{adv} up · {dec} down</button>
+        <h2>Pulse <DemoTag /></h2>
+        <span className="panel-note" title={`${rows.length} ${u.id === 'my' ? 'Bursa ' : ''}large caps`}>{isOpen(marketOf(u)) ? `${rows.length} large caps, today` : lastCloseLabel(marketOf(u))}</span>
       </div>
       <div className="breadth" title={`${adv} advancing, ${dec} declining of ${rows.length}`}>
-        <i style={{ width: `${(adv / rows.length) * 100}%`, background: pal.up }} />
-        <i style={{ width: `${((rows.length - adv - dec) / rows.length) * 100}%`, background: '#3a4050' }} />
-        <i style={{ flex: 1, background: pal.down }} />
+        <span className="num">{adv} up</span>
+        <span className="breadth-bar">
+          <i style={{ width: `${(adv / rows.length) * 100}%`, background: pal.fill.up[2] }} />
+          <i style={{ width: `${((rows.length - adv - dec) / rows.length) * 100}%`, background: '#59616d' }} />
+          <i style={{ flex: 1, background: pal.fill.down[2] }} />
+        </span>
+        <span className="num">{dec} down</span>
       </div>
-      <div className="breadth-labels"><span>{isOpen(marketOf(u)) ? 'today' : lastCloseLabel(marketOf(u))}</span><span>{rows.length} {u.id === 'my' ? 'Bursa' : ''} large caps</span></div>
-      <div className="movers"><ul>{top.map((q) => <Item key={q.s} q={q} />)}</ul><ul>{bottom.map((q) => <Item key={q.s} q={q} />)}</ul></div>
+      <div className="movers-grid">{list('Strongest', 'gainers', sorted.slice(0, 12))}{list('Weakest', 'losers', sorted.slice(-12).reverse())}</div>
     </section>
   );
 }

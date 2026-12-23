@@ -9,7 +9,7 @@ import { isOpen, lastCloseLabel } from '../lib/sessions';
 import type { Candle, Range } from '../lib/types';
 
 const RANGES: Range[] = ['1D', '5D', '1M', '6M', '1Y', '5Y'];
-const CMP_COLORS = ['#7aa2ff', '#c084fc', '#f472b6'];
+const MAIN = '#ffb02e', CMP_COLORS = ['#8ab4f8', '#c9ced6', '#b79cf0'];
 const cache = new Map<string, { t: number; c: Candle[]; live: boolean; saved: boolean }>();
 
 async function loadCandles(sym: string, range: Range, last: number): Promise<{ c: Candle[]; live: boolean; saved: boolean }> {
@@ -38,11 +38,11 @@ export function Chart() {
     if (!el.current) return;
     const c = createChart(el.current, {
       autoSize: true,
-      layout: { background: { color: 'transparent' }, textColor: '#8a93a6', fontFamily: 'JetBrains Mono Variable, ui-monospace, monospace', fontSize: 11, attributionLogo: false },
-      grid: { vertLines: { color: '#151923' }, horzLines: { color: '#151923' } },
-      rightPriceScale: { borderColor: '#1c2130', scaleMargins: { top: 0.08, bottom: 0.12 } },
+      layout: { background: { color: 'transparent' }, textColor: '#a0a6b0', fontFamily: 'Inter Variable, system-ui, sans-serif', fontSize: 12, attributionLogo: false },
+      grid: { vertLines: { color: '#191c21' }, horzLines: { color: '#1d2126' } },
+      rightPriceScale: { borderColor: '#2a2f37', scaleMargins: { top: 0.08, bottom: 0.12 } },
       timeScale: {
-        borderColor: '#1c2130', timeVisible: true, secondsVisible: false, rightOffset: 4, fixLeftEdge: true,
+        borderColor: '#2a2f37', timeVisible: true, secondsVisible: false, rightOffset: 6, fixLeftEdge: true,
         tickMarkFormatter: (t: number, type: number) => {
           const d = new Date(t * 1000);
           if (type === 0) return String(d.getFullYear());
@@ -51,7 +51,7 @@ export function Chart() {
           return d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
         },
       },
-      crosshair: { vertLine: { color: '#ffb54766', labelBackgroundColor: '#2a2112' }, horzLine: { color: '#ffb54766', labelBackgroundColor: '#2a2112' } },
+      crosshair: { vertLine: { color: '#7c8490', labelBackgroundColor: '#343a43' }, horzLine: { color: '#7c8490', labelBackgroundColor: '#343a43' } },
     });
     chart.current = c;
     return () => { c.remove(); chart.current = null; };
@@ -71,7 +71,7 @@ export function Chart() {
       const pal = palette(cb);
       if (compare.length) {
         const norm = (arr: Candle[]) => arr.map((k) => ({ time: k.time as UTCTimestamp, value: (k.close / arr[0].close - 1) * 100 }));
-        const s0 = c.addSeries(LineSeries, { color: '#ffb547', lineWidth: 2, priceFormat: { type: 'custom', formatter: (v: number) => `${v.toFixed(1)}%` } });
+        const s0 = c.addSeries(LineSeries, { color: MAIN, lineWidth: 2, priceFormat: { type: 'custom', formatter: (v: number) => `${v.toFixed(1)}%` } });
         s0.setData(norm(main.c)); series.push(s0);
         cmps.forEach((cm, i) => { const s = c.addSeries(LineSeries, { color: CMP_COLORS[i], lineWidth: 2 }); s.setData(norm(cm.c)); series.push(s); });
       } else {
@@ -92,22 +92,26 @@ export function Chart() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbol, range, compare.join(','), cb]);
 
+  const mk = symbol.endsWith('.KL') ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0];
+  const closed = !isOpen(mk) && !symbol.endsWith('-USD');
   return (
     <section className="panel chart">
       <div className="panel-head">
         <h2>
-          {compare.length ? <>{[symbol, ...compare].map((s, i) => <span key={s} style={{ color: i ? CMP_COLORS[i - 1] : '#ffb547' }}>{disp(s)}{i < compare.length ? ' vs ' : ''}</span>)}</> : disp(symbol)}
+          {compare.length
+            ? <span className="chart-names">{[symbol, ...compare].map((s, i) => <span key={s} style={{ color: i ? CMP_COLORS[i - 1] : MAIN }}>{i ? <i>vs</i> : null}{disp(s)}</span>)}</span>
+            : disp(symbol)}
           {live === false && <span className="tag demo">demo</span>}
-          {saved && <span className="tag demo" title="The source is not answering: these are the last prices it gave">saved</span>}
-          {(() => { const mk = symbol.endsWith('.KL') ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0]; return !isOpen(mk) && !symbol.endsWith('-USD') ? <span className="tag closed">{lastCloseLabel(mk).replace(/^\w+ /, '')}</span> : null; })()}
-          <a className="chart-attr" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a>
+          {saved && <span className="tag saved" title="The source is not answering: these are the last prices it gave">saved</span>}
+          {closed && <span className="tag plain">{lastCloseLabel(mk).replace(/^\w+ /, '')}</span>}
         </h2>
-        <div className="seg">
-          {RANGES.map((r) => <button key={r} className={r === range ? 'on' : ''} onClick={() => set({ range: r })}>{r}</button>)}
-          {compare.length > 0 && <button onClick={() => set({ compare: [] })} title="Clear comparison">×</button>}
+        <div className="seg" role="group" aria-label="Chart range">
+          {RANGES.map((r) => <button key={r} className={r === range ? 'on' : ''} aria-pressed={r === range} onClick={() => set({ range: r })}>{r}</button>)}
+          {compare.length > 0 && <button onClick={() => set({ compare: [] })} title="Clear comparison" aria-label="Clear comparison">×</button>}
         </div>
       </div>
-      <div className="chart-box" ref={el}>{loading && <div className="chart-loading" />}</div>
+      <div className="chart-box" ref={el}>{loading && <div className="chart-loading">Loading prices</div>}</div>
+      <div className="chart-foot"><span>{compare.length ? '% change since the start of the range' : 'Price and volume'}</span><a className="chart-attr" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a></div>
     </section>
   );
 }

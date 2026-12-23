@@ -1,9 +1,8 @@
 import { useStore } from '../store';
 import { pct } from '../lib/format';
-import { palette } from '../lib/color';
+import { signCss } from '../lib/color';
+/** A signed % move. The sign carries the direction, the colour only repeats it. */
 export function Pill({ v, size = 'md' }: { v: number; size?: 'sm' | 'md' | 'lg' }) {
   const cb = useStore((s) => s.colorblind);
-  const p = palette(cb);
-  const c = v >= 0 ? p.up : p.down;
-  return <span className={`pill pill-${size}`} style={{ color: c, background: `${c}1f`, borderColor: `${c}40` }}>{pct(v)}</span>;
+  return <span className={`pct pct-${size} num`} style={{ color: signCss(v, cb) }}>{pct(v)}</span>;
 }
