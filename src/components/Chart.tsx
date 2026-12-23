@@ -39,6 +39,8 @@ export function Chart() {
   // Big days: the largest moves in view, and what was published those days.
   const [marks, setMarks] = useState<BigDay[]>([]);
   const [heads, setHeads] = useState<Record<string, Headline[]> | null>(null);
+  const [dayMarks, setDayMarks] = useState<Record<string, { div?: number; split?: string; earn?: boolean }>>({});
+  const [cur, setCur] = useState<string | undefined>();
   const [hover, setHover] = useState<BigDay | null>(null);
   const [pinned, setPinned] = useState<BigDay | null>(null);
   const marksRef = useRef<BigDay[]>([]);
@@ -96,8 +98,8 @@ export function Chart() {
         series.push(cs, vs);
         const big = ['1M', '6M', '1Y'].includes(range) ? bigDays(main.c, symbol) : [];
         createSeriesMarkers(cs, big.map((m) => ({ time: m.time as UTCTimestamp, position: m.pct >= 0 ? 'aboveBar' : 'belowBar', shape: 'circle', color: m.pct >= 0 ? pal.up : pal.down, text: `${m.pct >= 0 ? '+' : '−'}${Math.abs(m.pct).toFixed(1)}%`, size: 0.6 } as const)));
-        setMarks(big); setPinned(null); setHeads(null);
-        if (big.length && main.live) api<Record<string, Headline[]>>(`events?symbol=${encodeURIComponent(symbol)}&days=${big.map((b) => b.day).join(',')}`, 30000).then((r) => { if (!cancelled) setHeads(r?.data ?? {}); });
+        setMarks(big); setPinned(null); setHeads(null); setDayMarks({});
+        if (big.length && main.live) api<{ days: Record<string, Headline[]>; marks: Record<string, { div?: number; split?: string; earn?: boolean }>; cur?: string }>(`events?symbol=${encodeURIComponent(symbol)}&days=${big.map((b) => b.day).join(',')}`, 30000).then((r) => { if (!cancelled) { setHeads(r?.data.days ?? {}); setDayMarks(r?.data.marks ?? {}); setCur(r?.data.cur); } });
       }
       if (compare.length) { setMarks([]); setPinned(null); }
       (c as any).__series = series;
@@ -134,10 +136,13 @@ export function Chart() {
           return (
             <div className="bigday" role="status">
               <header><b>{new Date(`${m.day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</b><span className={m.pct >= 0 ? 'up' : 'down'} title="From the day before's close to this day's close">{m.pct >= 0 ? '+' : '−'}{Math.abs(m.pct).toFixed(1)}%</span><small className="muted">close to close</small>{pinned && <button aria-label="Close" onClick={() => setPinned(null)}><X size={12} /></button>}</header>
+              {live !== false && dayMarks[m.day]?.div !== undefined && <p className="bigday-event">Ex-dividend day: {cur === 'MYR' ? 'RM' : cur === 'USD' ? '$' : ''}{dayMarks[m.day].div!.toFixed(dayMarks[m.day].div! < 1 ? 3 : 2)} a share went to holders, and the price usually drops by about that much.</p>}
+              {live !== false && dayMarks[m.day]?.earn && <p className="bigday-event">Earnings day.</p>}
+              {live !== false && dayMarks[m.day]?.split && <p className="bigday-event">Share split {dayMarks[m.day].split}.</p>}
               {live === false ? <p className="muted">Demo prices: run it on your computer to see real moves and headlines.</p>
                 : heads === null ? <p className="muted">Looking for that day's headlines…</p>
                 : list.length ? list.slice(0, 2).map((h) => <p key={h.title}>{h.url ? <a href={h.url} target="_blank" rel="noopener noreferrer">{h.title}</a> : h.title}<small>{h.src} · {new Date(h.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}{otherFigure(h.title, m.pct) ? ' · its figure is from during the day' : ''}</small></p>)
-                : <p className="muted">No headline found for that day. Free news feeds only go back a few days, and the app keeps each day's headlines from now on.</p>}
+                : dayMarks[m.day] ? null : <p className="muted">No headline found for that day. Free news feeds only go back a few days, and the app keeps each day's headlines from now on.</p>}
             </div>
           );
         })()}

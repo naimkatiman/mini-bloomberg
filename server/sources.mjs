@@ -272,7 +272,7 @@ async function news({ symbols = '' }) {
 const EQUITY = (s) => /^[A-Z]{1,5}(-[A-Z])?$/.test(s) || /^\d{4}\.KL$/.test(s);
 /** Headlines saved per day for one stock. Reads that stock's own feed first, at most every 3 hours. */
 async function events({ symbol = '', days = '' }) {
-  if (!EQUITY(symbol)) return { src: 'none', data: {} };
+  if (!EQUITY(symbol)) return { src: 'none', data: { days: {}, marks: {} } };
   const name = lastGood.get(symbol)?.q?.name, test = nameTest(symbol, name);
   try {
     const items = await cached(`rss1:${symbol}`, 3 * 3600_000, async () => parseRss(await get(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${symbol}&region=US&lang=en-US`), { src: 'Yahoo Finance' }));
@@ -287,7 +287,20 @@ async function events({ symbol = '', days = '' }) {
       remember(symbol, items.filter((x) => dayOf(x.t, symbol) === d), test);
     } catch { /* optional */ }
   }
-  return { src: 'headlines saved on this computer', data: headlinesFor(symbol) };
+  // Days with a dividend going ex, a split or earnings: these explain a move better than any headline.
+  let marks = {};
+  try {
+    marks = await cached(`ev:${symbol}`, 86400_000, async () => {
+      const r = await yLimit(() => deadline(yf.chart(symbol, { period1: new Date(Date.now() - 760 * 86400_000), interval: '1d', events: 'div|split|earn' }, { validateResult: false })));
+      const ev = r?.events || {}, out = {};
+      const at = (d) => dayOf(new Date(d).getTime(), symbol);
+      for (const d of [].concat(ev.dividends || [])) if (d?.date && Number.isFinite(d.amount)) (out[at(d.date)] ||= {}).div = d.amount;
+      for (const s of [].concat(ev.splits || [])) if (s?.date) (out[at(s.date)] ||= {}).split = String(s.splitRatio || `${s.numerator}:${s.denominator}`);
+      for (const e of [].concat(ev.earnings || [])) if (e?.date) (out[at(e.date)] ||= {}).earn = true;
+      return out;
+    });
+  } catch { /* optional */ }
+  return { src: 'headlines saved on this computer', data: { days: headlinesFor(symbol), marks, cur: lastGood.get(symbol)?.q?.cur } };
 }
 const gLimit = limiter(1);
 /** Google News search for one day. Titles end in " - Publisher": that becomes the source. */

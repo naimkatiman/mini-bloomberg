@@ -518,3 +518,6 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
 .bigday p a { color: var(--text); }
 .bigday p small { display: block; color: var(--muted); font-size: 10.5px; }
 @media (max-width: 760px) { .bigday-hint { display: none; } }
+
+.bigday .bigday-event { color: var(--amber); }
+.bigday header small { font-size: 10.5px; }
