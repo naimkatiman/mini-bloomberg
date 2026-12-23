@@ -3,7 +3,7 @@ import type { Alert, CalEvent, Holding, NewsItem, Quote, Range, View, YieldGrid 
 import { DEFAULT_WATCHLIST, type UniverseId } from './data/universe';
 import { demoQuotes } from './data/demo';
 
-export type SourceState = { live: boolean; src: string; t: number; note?: string; stale?: boolean };
+export type SourceState = { live: boolean; src: string; t: number; note?: string; stale?: boolean; partial?: string };
 export type Toast = { id: string; title: string; body?: string; tone: 'pos' | 'neg' | 'neu'; sym?: string };
 export type Highlight = { kind: 'none' } | { kind: 'gainers' } | { kind: 'losers' } | { kind: 'sector'; id: string };
 

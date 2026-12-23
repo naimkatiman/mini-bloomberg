@@ -8,6 +8,8 @@ export type Quote = {
   name?: string;
   vol?: number;
   live?: boolean;
+  saved?: boolean; // a real price, but not from the latest answer
+  t?: number; // when a real price was read; for a saved one, the oldest it can be
   earn?: number; // next earnings date (ms), when the source gives one
   cur?: string; // trading currency, when the source gives one
   div?: number; // next dividend payment date (ms), when the source gives one

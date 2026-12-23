@@ -10,24 +10,43 @@ const UA = 'Mini-Bloomberg/0.1 (+https://github.com/; open source market termina
 const SEC_UA = process.env.SEC_USER_AGENT || '';
 
 // ---------- tiny cache + limiter ----------
+// When a source fails, the last good answer is served again, but `staleSince` says so and the source is
+// left alone for a while instead of being hit on every request.
 const cache = new Map();
+const RETRY_MS = 45_000; // shorter than the phone-alert check, so that one asks again every minute
 async function cached(key, ttlMs, fn) {
-  const hit = cache.get(key);
-  if (hit && Date.now() - hit.t < ttlMs) return hit.v;
+  const hit = cache.get(key), now = Date.now();
   if (hit?.p) return hit.p;
-  const p = fn().then((v) => { cache.set(key, { t: Date.now(), v }); return v; }).catch((e) => { if (hit?.v) { cache.set(key, hit); return hit.v; } cache.delete(key); throw e; });
+  const within = (t, ms) => Math.abs(now - t) < ms; // either way round, in case the clock is set back
+  if (hit && 'v' in hit && (within(hit.t, ttlMs) || (hit.failed && within(hit.failed, RETRY_MS)))) return hit.v;
+  const p = fn().then(
+    (v) => { cache.set(key, { t: Date.now(), v }); return v; },
+    (e) => {
+      if (!hit || !('v' in hit)) { cache.delete(key); throw e; }
+      cache.set(key, { t: hit.t, v: hit.v, failed: Date.now() });
+      return hit.v;
+    });
   cache.set(key, { ...(hit || {}), p });
   return p;
 }
+/** When the answer for `key` was really read, if the source has failed since; otherwise undefined. */
+const staleSince = (key) => { const hit = cache.get(key); return hit?.failed ? hit.t : undefined; };
+
 function limiter(perSecond) {
   let next = 0;
   return async (fn) => {
-    const now = Date.now();
+    const now = performance.now(); // not the wall clock: setting it back must not stall every request
     const wait = Math.max(0, next - now);
     next = Math.max(now, next) + 1000 / perSecond;
     if (wait) await new Promise((r) => setTimeout(r, wait));
     return fn();
   };
+}
+/** The Yahoo library has no deadline of its own, and one hung call would block its cache entry for good. */
+const YAHOO_TIMEOUT_MS = 15_000;
+function deadline(promise, ms = YAHOO_TIMEOUT_MS) {
+  let timer;
+  return Promise.race([promise, new Promise((_, bad) => { timer = setTimeout(() => bad(new Error('Yahoo timed out')), ms); })]).finally(() => clearTimeout(timer));
 }
 const yLimit = limiter(2); // stay well under Yahoo's informal limits
 const secLimit = limiter(8);
@@ -38,7 +57,7 @@ async function get(url, { headers = {}, timeout = 10000, type = 'text' } = {}) {
   try {
     const res = await fetch(url, { headers: { 'user-agent': UA, ...headers }, signal: ctl.signal });
     if (!res.ok) throw new Error(`${new URL(url).host} ${res.status}`);
-    return type === 'json' ? res.json() : res.text();
+    return await (type === 'json' ? res.json() : res.text()); // await here, so the timeout also covers the body
   } finally { clearTimeout(t); }
 }
 
@@ -46,25 +65,26 @@ async function get(url, { headers = {}, timeout = 10000, type = 'text' } = {}) {
 const toQuote = (r) => {
   const price = r.regularMarketPrice ?? r.postMarketPrice;
   const prev = r.regularMarketPreviousClose ?? r.previousClose ?? price;
-  if (price == null || !prev) return null;
+  if (!Number.isFinite(price) || !Number.isFinite(prev) || !prev) return null;
   const earn = r.earningsTimestamp ? new Date(r.earningsTimestamp).getTime() : undefined;
   const div = r.dividendDate ? new Date(r.dividendDate).getTime() : undefined;
   return { s: r.symbol, price, prev, pct: ((price - prev) / prev) * 100, spark: [prev, price], cap: r.marketCap ? r.marketCap / 1e9 : undefined, name: r.shortName || r.longName, vol: r.regularMarketVolume, earn, div, cur: r.currency };
 };
 
+/** Each symbol's last real price and when it was read, whichever list it was asked in. */
+const lastGood = new Map();
 async function yahooQuotes(symbols) {
-  const out = {};
-  for (let i = 0; i < symbols.length; i += 50) {
-    const chunk = symbols.slice(i, i + 50);
-    const rows = await yLimit(() => yf.quote(chunk, {}, { validateResult: false }));
-    for (const r of [].concat(rows || [])) { const q = toQuote(r); if (q) out[q.s] = q; }
-  }
+  const out = {}, chunks = [];
+  for (let i = 0; i < symbols.length; i += 50) chunks.push(symbols.slice(i, i + 50));
+  const settled = await Promise.allSettled(chunks.map((chunk) => yLimit(() => deadline(yf.quote(chunk, {}, { validateResult: false })))));
+  for (const r of settled) if (r.status === 'fulfilled') for (const x of [].concat(r.value || [])) { const q = toQuote(x); if (q) { out[q.s] = q; lastGood.set(q.s, { q, t: Date.now() }); } }
+  if (chunks.length && settled.every((r) => r.status === 'rejected')) throw settled[0].reason; // one bad batch must not lose the rest
   return out;
 }
 
 async function yahooSpark(sym) {
   return cached(`spark:${sym}`, 120_000, async () => {
-    const res = await yLimit(() => yf.chart(sym, { period1: new Date(Date.now() - 4 * 86400_000), interval: '5m' }, { validateResult: false }));
+    const res = await yLimit(() => deadline(yf.chart(sym, { period1: new Date(Date.now() - 4 * 86400_000), interval: '5m' }, { validateResult: false })));
     const q = (res?.quotes || []).filter((x) => x.close != null);
     if (!q.length) return null;
     const lastDay = new Date(q[q.length - 1].date).toISOString().slice(0, 10);
@@ -95,22 +115,31 @@ async function openbbQuotes(symbols) {
   return out;
 }
 
+/** Two sources for the same coin should agree. Further apart than this, trust the exchange itself. */
+const MAX_GAP = 0.02;
+
 async function quotes({ symbols = '', spark = '' }) {
   const list = [...new Set(symbols.split(',').map((s) => s.trim()).filter(Boolean))].slice(0, 300);
   const sparkList = spark.split(',').filter(Boolean).slice(0, 40);
   let src = 'Yahoo Finance (free, delayed)';
   let data = {};
-  try { data = await cached(`q:${list.join(',')}`, 25_000, () => yahooQuotes(list)); } catch (e) { src = `fallback (${e.message})`; }
+  const key = `q:${list.join(',')}`, obb = `obb:${list.join(',')}`, readAt = {}; // readAt: symbol -> when an OLD price was read
+  const mark = (syms, t) => { for (const s of syms) if (t) readAt[s] = t; else delete readAt[s]; };
+  try { data = { ...(await cached(key, 25_000, () => yahooQuotes(list))) }; mark(Object.keys(data), staleSince(key)); } catch (e) { src = `fallback (${e.message})`; }
   if (Object.keys(data).length < list.length / 3 && process.env.OPENBB_API_URL) {
-    try { Object.assign(data, await cached(`obb:${list.join(',')}`, 30_000, () => openbbQuotes(list))); src = 'OpenBB'; } catch { /* optional */ }
+    try { const o = await cached(obb, 30_000, () => openbbQuotes(list)); Object.assign(data, o); mark(Object.keys(o), staleSince(obb)); src = 'OpenBB'; } catch { /* optional */ }
   }
-  try { const b = await cached('binance', 15_000, binanceQuotes); for (const [k, v] of Object.entries(b)) if (!data[k] || src.startsWith('fallback')) data[k] = v; } catch { /* optional */ }
+  for (const s of list) if (!data[s] && lastGood.has(s)) { const g = lastGood.get(s); data[s] = g.q; readAt[s] = g.t; } // its batch failed, or this list is new
+  try { const b = await cached('binance', 15_000, binanceQuotes), since = staleSince('binance'); for (const [k, v] of Object.entries(b)) {
+    if (!data[k] || (since ? readAt[k] < since : readAt[k] || Math.abs(data[k].price / v.price - 1) > MAX_GAP)) { data[k] = v; mark([k], since); }
+  } } catch { /* optional */ }
   await Promise.all(sparkList.map(async (s) => {
     if (!data[s]) return;
-    try { const sp = await yahooSpark(s); if (sp?.length > 3) data[s].spark = sp; } catch { /* keep 2-point spark */ }
+    try { const sp = await yahooSpark(s); if (sp?.length > 3) data[s] = { ...data[s], spark: sp }; } catch { /* keep 2-point spark */ }
   }));
   if (!Object.keys(data).length) throw new Error('no live quotes');
-  return { src: Object.keys(data).length ? src : 'none', data };
+  const old = list.filter((s) => readAt[s]).map((s) => readAt[s]);
+  return old.length ? { src, data, stale: Math.min(...old), fresh: list.filter((s) => data[s] && !readAt[s]) } : { src, data };
 }
 
 // ---------- history ----------
@@ -122,12 +151,12 @@ async function history({ symbol, range = '6M' }) {
   if (!symbol) throw new Error('symbol required');
   const cfg = RANGE[range] || RANGE['6M'];
   const data = await cached(`h:${symbol}:${range}`, range === '1D' ? 60_000 : 600_000, async () => {
-    const res = await yLimit(() => yf.chart(symbol, { period1: new Date(Date.now() - cfg.days * 86400_000), interval: cfg.interval }, { validateResult: false }));
+    const res = await yLimit(() => deadline(yf.chart(symbol, { period1: new Date(Date.now() - cfg.days * 86400_000), interval: cfg.interval }, { validateResult: false })));
     let rows = (res?.quotes || []).filter((q) => q.open != null && q.close != null);
     if (cfg.lastDay && rows.length) { const d = new Date(rows[rows.length - 1].date).toISOString().slice(0, 10); rows = rows.filter((q) => new Date(q.date).toISOString().slice(0, 10) === d); }
     return rows.map((q) => ({ time: Math.floor(new Date(q.date).getTime() / 1000), open: q.open, high: q.high, low: q.low, close: q.close, volume: q.volume || 0 }));
   });
-  return { src: 'Yahoo Finance (free, delayed)', data };
+  return { src: 'Yahoo Finance (free, delayed)', data, stale: staleSince(`h:${symbol}:${range}`) };
 }
 
 // ---------- news ----------
@@ -201,6 +230,13 @@ async function news({ symbols = '' }) {
 }
 
 // ---------- calendar (BLS + BEA official ICS) ----------
+const NY = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric' });
+/** A New York wall-clock time (given as if it were UTC) to real UTC, on the actual clock-change dates. */
+function newYorkToUtc(wall) {
+  const shown = (t) => { const p = Object.fromEntries(NY.formatToParts(t).map((x) => [x.type, +x.value])); return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute); };
+  const guess = wall + 5 * 3600_000;
+  return guess + (wall - shown(guess));
+}
 function parseIcs(text, src, country = 'US') {
   const out = [];
   for (const block of text.split('BEGIN:VEVENT').slice(1)) {
@@ -209,9 +245,9 @@ function parseIcs(text, src, country = 'US') {
     const tzid = (block.match(/DTSTART;TZID=([^:]+):/) || [])[1];
     const m = dt.match(/(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?/);
     if (!m || !title) continue;
-    let t = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 13), +(m[5] || 30));
+    let t = Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || (country === 'MY' ? 13 : 8)), +(m[5] || 30)); // no time given: US data is out at 8:30
     if (country === 'MY') { if (!dt.endsWith('Z')) t -= 8 * 3600_000; } // DOSM publishes in Malaysia time (UTC+8)
-    else if (!dt.endsWith('Z') && (tzid?.includes('New_York') || tzid?.includes('Eastern') || !tzid)) t += (+m[2] >= 3 && +m[2] <= 10 ? 4 : 5) * 3600_000;
+    else if (!dt.endsWith('Z') && (tzid?.includes('New_York') || tzid?.includes('Eastern') || !tzid)) t = newYorkToUtc(t);
     const impact = country === 'MY'
       ? (/consumer price|gross domestic|^gdp|external trade|industrial production/i.test(title) ? 3 : /producer price|labour force|wholesale|retail|manufacturing/i.test(title) ? 2 : 1)
       : /employment situation|consumer price|gross domestic|personal income|fomc/i.test(title) ? 3 : /producer price|job openings|retail|employment cost|trade/i.test(title) ? 2 : 1;
@@ -259,7 +295,7 @@ async function yields() {
     if (last.length < 5) throw new Error('treasury feed unreachable');
     return { dates: last.map((r) => r.date), tenors: TENORS.map(([k]) => k), grid: last.map((r) => r.v) };
   });
-  return { src: 'US Treasury', data };
+  return { src: 'US Treasury', data, stale: staleSince('yields') };
 }
 
 async function health() {
@@ -268,4 +304,4 @@ async function health() {
 
 export const sources = { health, quotes, history, news, calendar, yields };
 // Exposed for tests.
-export const _internal = { parseRss, parseIcs, toQuote, tone };
+export const _internal = { parseRss, parseIcs, toQuote, tone, cached, get, yf };

@@ -1,0 +1,103 @@
+// The browser's side of an outage: what is shown as live, and which prices may set off an alert.
+import { test, before, after, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+let vite, engine, priceLabel, useStore, answer;
+const quote = (s, price) => ({ s, price, prev: price, pct: 0, spark: [price, price] });
+before(async () => {
+  globalThis.localStorage = { getItem: () => null, setItem: () => {} };
+  globalThis.location = { hash: '' };
+  globalThis.fetch = async () => { if (!answer) throw new Error('offline'); return Response.json({ ok: true, src: 'Yahoo', ...answer }); };
+  vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false, watch: null }, appType: 'custom', logLevel: 'error', optimizeDeps: { noDiscovery: true, include: [] } });
+  engine = (await vite.ssrLoadModule('/src/lib/engine.ts'))._internal;
+  ({ useStore } = await vite.ssrLoadModule('/src/store.ts'));
+  ({ priceLabel } = await vite.ssrLoadModule('/src/lib/snapshot.ts'));
+});
+after(() => vite.close());
+beforeEach(() => useStore.setState({ quotes: {}, sources: {}, alerts: [], watchlist: [] }));
+
+const S = () => useStore.getState();
+const poll = async (a) => { answer = a; const prev = S().quotes; await engine.refreshQuotes(false); engine.checkAlerts(prev); };
+const alert = (s, op, px) => useStore.setState({ alerts: [{ id: s + op, s, op, px }] });
+const fired = () => S().alerts.some((a) => a.fired);
+/** Every symbol on the page at one price. */
+const all = (price) => Object.fromEntries(Object.keys(S().quotes).map((s) => [s, quote(s, price)]));
+
+test('a stock still on its demo price cannot set off an alert, even while coins are live', async () => {
+  await poll({ data: { 'BTC-USD': quote('BTC-USD', 90_000) } });
+  const demo = S().quotes.AAPL.price;
+  assert.ok(demo > 0 && !S().quotes.AAPL.live);
+  alert('AAPL', '>', demo * 0.9);
+  await poll({ data: { 'BTC-USD': quote('BTC-USD', 90_000) } });
+  assert.equal(fired(), false);
+  assert.match(S().sources.quotes.partial, /^1\/\d+ LIVE$/, 'the badge says how many prices are live');
+  await poll({ data: { AAPL: quote('AAPL', demo * 0.95) } });
+  assert.equal(fired(), true, 'the same alert works on a real price');
+});
+
+test('a price missing from the newest answer is kept, marked as saved, and sets off nothing', async () => {
+  await poll({ data: { AAPL: quote('AAPL', 100), MSFT: quote('MSFT', 50) } });
+  alert('AAPL', '<', 101);
+  await poll({ data: { MSFT: quote('MSFT', 51) } });
+  assert.deepEqual([S().quotes.AAPL.price, S().quotes.AAPL.saved, S().quotes.MSFT.saved, fired()], [100, true, false, false]);
+});
+
+test('coins that are still live set off alerts while the stock source is down', async () => {
+  await poll({ data: {} });
+  await poll({ data: all(100) });
+  assert.equal(S().sources.quotes.partial, undefined);
+  alert('BTC-USD', '>', 95_000);
+  await poll({ data: { ...all(100), 'BTC-USD': quote('BTC-USD', 96_000) }, stale: Date.now() - 60_000, fresh: ['BTC-USD'] });
+  assert.equal(S().sources.quotes.stale, true, 'the page as a whole is on saved prices');
+  assert.equal(fired(), true);
+});
+
+test('losing the local server freezes the prices and never swaps in demo ones', async () => {
+  await poll({ data: { AAPL: quote('AAPL', 100) } });
+  alert('AAPL', '<', 101);
+  await poll(null);
+  assert.deepEqual([S().quotes.AAPL.price, S().quotes.AAPL.saved, S().sources.quotes.stale, fired()], [100, true, true, false]);
+  await poll({ data: { AAPL: quote('AAPL', 100) } });
+  assert.equal(fired(), true, 'and it works again once the price is live');
+});
+
+test('an old yield curve keeps the time it was read', async () => {
+  const readAt = Date.now() - 86_400_000, dates = Array.from({ length: 6 }, (_, i) => `2026-12-${10 + i}`);
+  answer = { data: { dates, tenors: [], rows: [] }, stale: readAt };
+  await engine.refreshYields();
+  assert.deepEqual([S().sources.yields.t, S().sources.yields.stale], [readAt, true]);
+});
+
+test('an old price does not announce a big move', async () => {
+  await poll({ data: {} });
+  useStore.setState({ watchlist: ['NVDA'], toasts: [] });
+  const jump = { ...quote('NVDA', 106), pct: 6.2 };
+  await poll({ data: { ...all(100), NVDA: jump }, stale: Date.now() - 72_000_000, fresh: [] });
+  assert.equal(S().toasts.some((t) => /NVDA/.test(t.title)), false);
+});
+
+test('the shared picture says "Live" only for live prices', () => {
+  const now = Date.UTC(2026, 11, 23, 4), then = Date.UTC(2026, 11, 22, 4), row = (more) => ({ ...quote('X', 1), live: true, t: now, ...more });
+  const label = (rows, open = true) => priceLabel(rows, open, 'Close 22 Dec', now), ten = Array(10).fill(row()), old = row({ saved: true, t: then });
+  assert.match(label(ten).text, /^Live · Wed,? 23 Dec/);
+  assert.equal(label(ten, false).text, 'Close 22 Dec');
+  assert.match(label([...ten.slice(1), old]).text, /^Live · .* · 1 older price$/);
+  for (const open of [true, false]) {
+    assert.match(label(Array(10).fill(old), open).text, /^Prices from Tue,? 22 Dec.*\d$/, 'every price is old');
+    assert.match(label([...ten.slice(5), ...Array(5).fill(old)], open).text, /^Prices from Tue,? 22 Dec.* or later$/);
+  }
+  assert.match(label(Array(10).fill(row({ t: then }))).text, /^Prices from/, 'the computer slept since the last answer');
+  assert.deepEqual([label([...ten.slice(4), ...Array(4).fill(quote('X', 1))]).demo, label([...ten.slice(4), undefined]).text.endsWith('1 missing')], [false, true]);
+  assert.equal(label([...ten.slice(6), ...Array(6).fill(quote('X', 1))]).demo, true, 'mostly demo prices');
+});
+
+test('a map whose own prices are all old is not live, even while other lists are', async () => {
+  await poll({ data: {} });
+  await poll({ data: all(100) });
+  const names = Object.keys(S().quotes), malaysian = names.filter((s) => s.endsWith('.KL')), since = Date.now() - 10_800_000;
+  await poll({ data: all(100), stale: since, fresh: names.filter((s) => !s.endsWith('.KL')) });
+  assert.equal(S().sources.quotes.stale, undefined, 'the page as a whole is live');
+  assert.ok(malaysian.length > 20);
+  assert.match(priceLabel(malaysian.map((s) => S().quotes[s]), true, '').text, /^Prices from/);
+});

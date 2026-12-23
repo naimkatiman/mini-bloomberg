@@ -25,6 +25,6 @@ async function apiFirst(req) {
     const hit = await c.match(req);
     if (!hit) return new Response(JSON.stringify({ ok: false, error: 'offline' }), { status: 503, headers: { 'content-type': 'application/json' } });
     const body = await hit.json();
-    return new Response(JSON.stringify({ ...body, stale: body.savedAt }), { headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify({ ...body, stale: body.stale ?? body.savedAt, fresh: [] }), { headers: { 'content-type': 'application/json' } });
   }
 }
