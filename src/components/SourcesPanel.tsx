@@ -31,6 +31,7 @@ export function SourcesPanel({ onClose }: { onClose: () => void }) {
   const all = Object.values(quotes);
   const backup = all.filter((q) => q.via === 'CNBC' && q.live).length;
   const saved = all.filter((q) => q.saved).length;
+  const demo = !useStore((s) => s.sources.quotes?.live);
   return (
     <div className="sources-pop" role="dialog" aria-label="Data sources">
       <header><b>Where the data comes from</b><button onClick={onClose} aria-label="Close"><X size={14} /></button></header>
@@ -42,14 +43,14 @@ export function SourcesPanel({ onClose }: { onClose: () => void }) {
             return (
               <li key={k} className={state}>
                 <i />
-                <span><b>{name}</b><small>{what}</small>{state === 'bad' && <small className="err">Not answering{u?.ok ? `, last answer ${ago(u.ok)}` : ''}</small>}</span>
-                <em>{!u ? 'not asked yet' : state === 'ok' ? `answered ${ago(u.ok!)}` : `failed ${ago(u.fail!)}`}</em>
+                <span><b>{name}</b><small>{what}</small>{state === 'bad' && <small className="err">Not answering, last tried {ago(u!.fail!)} ago{u?.ok ? `; last answer ${ago(u.ok)} ago` : ''}</small>}</span>
+                <em>{!u ? 'not asked yet' : state === 'ok' ? `${ago(u.ok!)} ago` : ''}</em>
               </li>
             );
           })}
         </ul>
       )}
-      <p className="foot">{backup ? `${backup} price${backup > 1 ? 's' : ''} on screen came from the backup source. ` : ''}{saved ? `${saved} ${saved > 1 ? 'are saved copies' : 'is a saved copy'}, shown with their age, and never trigger alerts.` : backup ? '' : 'Every price on screen came from the main source.'}</p>
+      <p className="foot">{demo ? 'Prices on screen are demo data until a price source answers.' : <>{backup ? `${backup} price${backup > 1 ? 's' : ''} on screen came from the backup source. ` : ''}{saved ? `${saved} ${saved > 1 ? 'are saved copies' : 'is a saved copy'}, shown with their age, and never trigger alerts.` : backup ? '' : 'Every price on screen came from the main source.'}</>}</p>
     </div>
   );
 }
