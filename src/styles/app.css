@@ -483,6 +483,7 @@ button.event:hover { background: var(--raised); }
   .side { width: auto; border-left: 0; max-width: 560px; }
   .chart { height: 320px; }
   .watch { min-height: 0; }
+  .position > span:first-child { flex-basis: 100%; }
   .pulse, .movers-grid { flex: none; overflow: visible; min-height: 0; }
   .movers ul { flex-wrap: nowrap; }
   .movers li:nth-child(n+7) { display: none; }
@@ -563,7 +564,7 @@ button.event:hover { background: var(--raised); }
   .cmd-list { max-height: none; }
   .cmd-list li:not(.cmd-group) { min-height: 46px; }
   .cmd-list code { display: none; }
-  .srcs, .clocks { flex-wrap: wrap; gap: 6px 16px; }
+  .srcs, .clocks { flex: 0 1 auto; flex-wrap: wrap; gap: 6px 16px; }
   .disclaimer { margin-left: 0; flex-basis: 100%; }
 }
 @media (max-width: 640px) {

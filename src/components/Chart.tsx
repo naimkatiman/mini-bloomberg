@@ -156,6 +156,7 @@ export function Chart() {
       }
       if (compare.length) { dots.current = null; setMarks([]); setPinned(null); setHover(null); }
       (c as any).__series = series;
+      c.timeScale().applyOptions({ timeVisible: range === '1D' || range === '5D' }); // daily bars have a date, not a time
       c.timeScale().fitContent();
       setLive(main.live);
       setSaved([main, ...cmps].some((x) => x.saved));
