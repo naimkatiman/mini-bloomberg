@@ -4,6 +4,7 @@ import { useStore } from '../store';
 import { ago } from '../lib/format';
 import { MARKETS } from '../data/universe';
 import { isOpen } from '../lib/sessions';
+import { SourcesPanel } from './SourcesPanel';
 
 const CLOCKS = [['NY', 'America/New_York', '^GSPC'], ['LDN', 'Europe/London', '^FTSE'], ['KL', 'Asia/Kuala_Lumpur', '^KLSE'], ['TYO', 'Asia/Tokyo', '^N225']] as const;
 const LABEL: Record<string, string> = { quotes: 'Prices', news: 'Wire', calendar: 'Calendar', yields: 'Curve' };
@@ -16,19 +17,21 @@ export function StatusBar() {
   const set = useStore((s) => s.set);
   const allDemo = Object.keys(LABEL).every((k) => sources[k] && !sources[k].live);
   const [, tick] = useState(0);
+  const [open, setOpen] = useState(false);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 5000); return () => clearInterval(t); }, []);
   return (
     <footer className="statusbar">
       <div className="srcs">
-        {allDemo ? <span className="src" title="Prices, wire, calendar and curve are all demo data"><i className="demo" />All data<small className="num">demo · {ago(sources.quotes.t)}</small></span> : Object.entries(LABEL).map(([k, l]) => {
+        {allDemo ? <button className="src" onClick={() => setOpen(true)} aria-haspopup="dialog" title="Prices, wire, calendar and curve are all demo data · click for every source"><i className="demo" /><b>All data</b><small className="num">demo · {ago(sources.quotes.t)}</small></button> : Object.entries(LABEL).map(([k, l]) => {
           const s = sources[k];
           return (
-            <span key={k} className="src" title={s ? `${s.src}${s.note ? ` · ${s.note}` : ''}` : 'loading'}>
-              <i className={s ? (s.live && !s.stale && !s.partial ? 'ok' : 'demo') : 'wait'} />{l}<small className="num">{s ? `${s.stale ? 'saved' : s.live ? s.src : 'demo'} · ${ago(s.t)}` : '…'}</small>
-            </span>
+            <button key={k} className="src" onClick={() => setOpen(true)} aria-haspopup="dialog" title={`${s ? `${s.src}${s.note ? ` · ${s.note}` : ''}` : 'loading'} · click for every source`}>
+              <i className={s ? (s.live && !s.stale && !s.partial ? 'ok' : 'demo') : 'wait'} /><b>{l}</b><small className="num">{s ? `${s.stale ? 'saved' : s.live ? s.src : 'demo'} · ${ago(s.t)}` : '…'}</small>
+            </button>
           );
         })}
       </div>
+      {open && <SourcesPanel onClose={() => setOpen(false)} />}
       <div className="clocks">
         {CLOCKS.map(([k, tz, mk]) => { const o = isOpen(MARKETS.find((m) => m.s === mk)!); return (
           <span key={k} className="sclock" title={`${k} market ${o ? 'open' : 'closed'}`}><i className={o ? 'ok' : ''} />{k} <span className="num">{new Date().toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit' })}</span></span>); })}

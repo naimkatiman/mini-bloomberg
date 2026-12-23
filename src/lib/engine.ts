@@ -2,7 +2,8 @@
 import { useEffect } from 'react';
 import { useStore } from '../store';
 import { api, DEMO_ONLY, isProxyDown, post } from './api';
-import type { CalEvent, NewsItem, Quote, YieldGrid } from './types';
+import type { Alert, CalEvent, Holding, NewsItem, Quote, YieldGrid } from './types';
+type Mine = { watchlist: string[]; holdings: Record<string, Holding>; alerts: Omit<Alert, 'created'>[]; universe: 'us' | 'my' };
 import { demoNews, demoQuotes, demoYields, seedCalendar, tickDemo } from '../data/demo';
 import { MACRO, MY_MACRO, MARKETS, SECTORS, ALL_STOCKS, nameOf } from '../data/universe';
 import { isOpen } from './sessions';
@@ -113,18 +114,31 @@ export const _internal = { refreshQuotes, refreshYields, checkAlerts }; // for t
 
 export function useDataEngine() {
   useEffect(() => {
-    let alive = true;
+    let alive = true, pullT: ReturnType<typeof setInterval> | undefined;
     const st = useStore.getState();
     st.set({ quotes: demoQuotes() });
     (async () => {
-      const h = await api<{ push?: string[] }>('health', 3000);
-      if (h && !isProxyDown()) {
-        // Keep the local server's copy of your watchlist and alerts, so it can alert your phone with the browser closed.
-        const push = () => { const s = useStore.getState(); post('sync', { watchlist: s.watchlist, alerts: s.alerts }); };
+      const h = await api<{ push?: string[]; remote?: boolean }>('health', 3000);
+      if (h && !isProxyDown() && h.data.remote) {
+        // A phone on the same Wi-Fi: show the computer's watchlist, holdings and alerts, refreshed every minute.
+        let first = true;
+        const pull = async () => {
+          const m = await api<Mine>('mine');
+          if (!m || !alive) return;
+          useStore.setState({ remote: true, watchlist: m.data.watchlist.length ? m.data.watchlist : useStore.getState().watchlist, holdings: m.data.holdings, alerts: m.data.alerts.map((a) => ({ created: 0, ...a })) });
+          if (first && m.data.universe !== useStore.getState().universe) import('./universe').then((u) => u.switchUniverse(m.data.universe));
+          first = false;
+        };
+        await pull();
+        pullT = setInterval(pull, 60_000);
+      } else if (h && !isProxyDown()) {
+        // Keep the local server's copy of your watchlist, holdings and alerts, so it can alert your phone with the browser closed
+        // and show them on your phone over Wi-Fi.
+        const push = () => { const s = useStore.getState(); post('sync', { watchlist: s.watchlist, alerts: s.alerts, holdings: s.holdings, universe: s.universe }); };
         push();
         useStore.setState({ push: h.data.push ?? [] });
         let last = '';
-        useStore.subscribe((s) => { const k = JSON.stringify([s.watchlist, s.alerts]); if (k !== last) { last = k; push(); } });
+        useStore.subscribe((s) => { const k = JSON.stringify([s.watchlist, s.alerts, s.holdings, s.universe]); if (k !== last) { last = k; push(); } });
       }
       if (!alive) return;
       await Promise.all([refreshQuotes(true), refreshYields(), refreshCalendar()]);
@@ -140,6 +154,6 @@ export function useDataEngine() {
     }, 2500);
     const nT = setInterval(refreshNews, 120_000);
     const cT = setInterval(refreshCalendar, 3600_000);
-    return () => { alive = false; clearInterval(qT); clearInterval(tick); clearInterval(nT); clearInterval(cT); };
+    return () => { alive = false; clearInterval(pullT); clearInterval(qT); clearInterval(tick); clearInterval(nT); clearInterval(cT); };
   }, []);
 }

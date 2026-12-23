@@ -3,6 +3,8 @@
 // RSS publishers allow headline + link. We only ever show headline, source and link.
 import YahooFinance from 'yahoo-finance2';
 import { XMLParser } from 'fast-xml-parser';
+import { cnbcQuotes, cnbcHistory } from './cnbc.mjs';
+import { dayOf, headlinesFor, nameTest, remember } from './headlines.mjs';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'], validation: { logErrors: false, logOptionsErrors: false } });
 const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true, attributeNamePrefix: '' });
@@ -31,6 +33,14 @@ async function cached(key, ttlMs, fn) {
 }
 /** When the answer for `key` was really read, if the source has failed since; otherwise undefined. */
 const staleSince = (key) => { const hit = cache.get(key); return hit?.failed ? hit.t : undefined; };
+
+// ---------- which upstream source answered, and when ----------
+/** name -> { ok: last time it answered, fail: last time it didn't, err } — shown in the app's Sources panel. */
+const upstream = {};
+function note(name, err) {
+  const u = (upstream[name] ||= {});
+  if (err) { u.fail = Date.now(); u.err = String(err.message || err).slice(0, 140); } else u.ok = Date.now();
+}
 
 function limiter(perSecond) {
   let next = 0;
@@ -125,14 +135,26 @@ async function quotes({ symbols = '', spark = '' }) {
   let data = {};
   const key = `q:${list.join(',')}`, obb = `obb:${list.join(',')}`, readAt = {}; // readAt: symbol -> when an OLD price was read
   const mark = (syms, t) => { for (const s of syms) if (t) readAt[s] = t; else delete readAt[s]; };
-  try { data = { ...(await cached(key, 25_000, () => yahooQuotes(list))) }; mark(Object.keys(data), staleSince(key)); } catch (e) { src = `fallback (${e.message})`; }
+  try { data = { ...(await cached(key, 25_000, () => yahooQuotes(list))) }; mark(Object.keys(data), staleSince(key)); note('yahoo', staleSince(key) && 'not answering, using its last answer'); } catch (e) { src = `fallback (${e.message})`; note('yahoo', e); }
   if (Object.keys(data).length < list.length / 3 && process.env.OPENBB_API_URL) {
     try { const o = await cached(obb, 30_000, () => openbbQuotes(list)); Object.assign(data, o); mark(Object.keys(o), staleSince(obb)); src = 'OpenBB'; } catch { /* optional */ }
   }
+  // Backup: anything Yahoo didn't answer, or answered with an old price, is asked of CNBC.
+  const need = list.filter((s) => !data[s] || readAt[s]);
+  if (need.length && !process.env.NO_BACKUP) {
+    const ck = `cnbc:${need.join(',')}`;
+    try {
+      const c = await cached(ck, 25_000, () => cnbcQuotes(need, get, lastGood)), since = staleSince(ck);
+      let n = 0;
+      for (const [k, v] of Object.entries(c)) if (!data[k] || (readAt[k] && (!since || since > readAt[k]))) { data[k] = v; mark([k], since); n++; if (!since) lastGood.set(k, { q: v, t: Date.now() }); }
+      note('cnbc', since && 'not answering, using its last answer');
+      if (n) src = src.startsWith('fallback') ? 'CNBC (backup: Yahoo not answering)' : `${src} + CNBC backup for ${n}`;
+    } catch (e) { note('cnbc', e); }
+  }
   for (const s of list) if (!data[s] && lastGood.has(s)) { const g = lastGood.get(s); data[s] = g.q; readAt[s] = g.t; } // its batch failed, or this list is new
-  try { const b = await cached('binance', 15_000, binanceQuotes), since = staleSince('binance'); for (const [k, v] of Object.entries(b)) {
+  try { const b = await cached('binance', 15_000, binanceQuotes), since = staleSince('binance'); note('binance', since && 'not answering, using its last answer'); for (const [k, v] of Object.entries(b)) {
     if (!data[k] || (since ? readAt[k] < since : readAt[k] || Math.abs(data[k].price / v.price - 1) > MAX_GAP)) { data[k] = v; mark([k], since); }
-  } } catch { /* optional */ }
+  } } catch (e) { note('binance', e); }
   await Promise.all(sparkList.map(async (s) => {
     if (!data[s]) return;
     try { const sp = await yahooSpark(s); if (sp?.length > 3) data[s] = { ...data[s], spark: sp }; } catch { /* keep 2-point spark */ }
@@ -157,6 +179,22 @@ async function history({ symbol, range = '6M' }) {
     return rows.map((q) => ({ time: Math.floor(new Date(q.date).getTime() / 1000), open: q.open, high: q.high, low: q.low, close: q.close, volume: q.volume || 0 }));
   });
   return { src: 'Yahoo Finance (free, delayed)', data, stale: staleSince(`h:${symbol}:${range}`) };
+}
+/** Chart history from Yahoo, or from CNBC when Yahoo can't answer or only has an old copy. */
+async function historyWithBackup(args) {
+  const { symbol, range = '6M' } = args;
+  let main, mainErr;
+  try { main = await history(args); if (!main.stale && main.data.length > 1) { note('history'); return main; } note('history', main.stale ? 'not answering, using its last answer' : 'empty answer'); } catch (e) { mainErr = e; note('history', e); }
+  if (!process.env.NO_BACKUP) {
+    try {
+      const cfg = RANGE[range] || RANGE['6M'];
+      const data = await cached(`ch:${symbol}:${range}`, range === '1D' ? 60_000 : 600_000, () => cnbcHistory(symbol, range, cfg.days, get));
+      note('cnbc-chart');
+      return { src: 'CNBC (backup)', data, stale: staleSince(`ch:${symbol}:${range}`) };
+    } catch (e) { note('cnbc-chart', e); }
+  }
+  if (main) return main;
+  throw mainErr;
 }
 
 // ---------- news ----------
@@ -226,7 +264,51 @@ async function news({ symbols = '' }) {
   const seen = new Set();
   const data = items.filter((i) => (seen.has(i.title) ? false : seen.add(i.title))).sort((a, b) => b.t - a.t).slice(0, 120);
   const ok = settled.filter((r) => r.status === 'fulfilled').length;
+  for (const s of eq) remember(s, data, nameTest(s, lastGood.get(s)?.q?.name)); // keep what each day said, for the chart
   return { src: `${ok}/${feeds.length} feeds`, data };
+}
+
+// ---------- what happened on a stock's big days ----------
+const EQUITY = (s) => /^[A-Z]{1,5}(-[A-Z])?$/.test(s) || /^\d{4}\.KL$/.test(s);
+/** Headlines saved per day for one stock. Reads that stock's own feed first, at most every 3 hours. */
+async function events({ symbol = '', days = '' }) {
+  if (!EQUITY(symbol)) return { src: 'none', data: { days: {}, marks: {} } };
+  const name = lastGood.get(symbol)?.q?.name, test = nameTest(symbol, name);
+  try {
+    const items = await cached(`rss1:${symbol}`, 3 * 3600_000, async () => parseRss(await get(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${symbol}&region=US&lang=en-US`), { src: 'Yahoo Finance' }));
+    remember(symbol, items, test);
+  } catch { /* keep what was saved before */ }
+  // Older big days: ask Google News for that one day, once a day at most. Only headlines naming the company, from that day, are kept.
+  const want = days.split(',').filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !headlinesFor(symbol)[d]?.length).slice(0, 5);
+  const first = String(name || symbol).split(/[ .,()]/)[0];
+  for (const d of want) {
+    try {
+      const items = await cached(`gn:${symbol}:${d}`, 86400_000, () => gLimit(async () => googleNews(symbol.endsWith('.KL') ? first : `${first} stock`, d, symbol.endsWith('.KL'))));
+      remember(symbol, items.filter((x) => dayOf(x.t, symbol) === d), test);
+    } catch { /* optional */ }
+  }
+  // Days with a dividend going ex, a split or earnings: these explain a move better than any headline.
+  let marks = {};
+  try {
+    marks = await cached(`ev:${symbol}`, 86400_000, async () => {
+      const r = await yLimit(() => deadline(yf.chart(symbol, { period1: new Date(Date.now() - 760 * 86400_000), interval: '1d', events: 'div|split|earn' }, { validateResult: false })));
+      const ev = r?.events || {}, out = {};
+      const at = (d) => dayOf(new Date(d).getTime(), symbol);
+      for (const d of [].concat(ev.dividends || [])) if (d?.date && Number.isFinite(d.amount)) (out[at(d.date)] ||= {}).div = d.amount;
+      for (const s of [].concat(ev.splits || [])) if (s?.date) (out[at(s.date)] ||= {}).split = String(s.splitRatio || `${s.numerator}:${s.denominator}`);
+      for (const e of [].concat(ev.earnings || [])) if (e?.date) (out[at(e.date)] ||= {}).earn = true;
+      return out;
+    });
+  } catch { /* optional */ }
+  return { src: 'headlines saved on this computer', data: { days: headlinesFor(symbol), marks, cur: lastGood.get(symbol)?.q?.cur } };
+}
+const gLimit = limiter(1);
+/** Google News search for one day. Titles end in " - Publisher": that becomes the source. */
+async function googleNews(q, day, my) {
+  const next = new Date(Date.parse(day) + 86400_000).toISOString().slice(0, 10), prev = new Date(Date.parse(day) - 86400_000).toISOString().slice(0, 10);
+  const loc = my ? 'hl=en-MY&gl=MY&ceid=MY:en' : 'hl=en-US&gl=US&ceid=US:en';
+  const items = parseRss(await get(`https://news.google.com/rss/search?q=${encodeURIComponent(`${q} after:${prev} before:${next}`)}&${loc}`), { src: 'Google News' });
+  return items.map((x) => { const m = x.title.match(/^(.*) - ([^-]{2,60})$/); return m ? { ...x, title: m[1].trim(), src: m[2].trim() } : x; });
 }
 
 // ---------- calendar (BLS + BEA official ICS) ----------
@@ -299,9 +381,13 @@ async function yields() {
 }
 
 async function health() {
-  return { src: 'local', data: { version: '0.2.0', sec: !!SEC_UA, openbb: !!process.env.OPENBB_API_URL, push: [process.env.NTFY_TOPIC && 'ntfy', process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID && 'telegram'].filter(Boolean) } };
+  return { src: 'local', data: { version: '0.3.0', upstream, sec: !!SEC_UA, openbb: !!process.env.OPENBB_API_URL, push: [process.env.NTFY_TOPIC && 'ntfy', process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID && 'telegram'].filter(Boolean) } };
 }
 
-export const sources = { health, quotes, history, news, calendar, yields };
+/** Records whether a route's own upstream answered, for the Sources panel. */
+const watched = (name, fn) => async (args) => {
+  try { const r = await fn(args); note(name, r?.stale && 'not answering, using its last answer'); return r; } catch (e) { note(name, e); throw e; }
+};
+export const sources = { health, quotes, events, history: historyWithBackup, news: watched('news', news), calendar: watched('calendar', calendar), yields: watched('treasury', yields) };
 // Exposed for tests.
-export const _internal = { parseRss, parseIcs, toQuote, tone, cached, get, yf };
+export const _internal = { parseRss, parseIcs, toQuote, tone, cached, get, yf, upstream };

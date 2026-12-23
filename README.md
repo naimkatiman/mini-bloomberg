@@ -25,7 +25,7 @@ npm run dev        # → http://127.0.0.1:5173
 
 No accounts, no keys, no database. If a data source is down or blocked, the terminal keeps working on clearly labelled demo data.
 
-`npm start` serves an optimised build · `docker build -t mb . && docker run -p 5173:5173 mb` · `npm run build:demo` makes a static demo for GitHub Pages.
+`npm start` serves an optimised build · `docker build -t mb . && docker run -p 127.0.0.1:5173:5173 -e TRUST_NETWORK=1 mb` (without `TRUST_NETWORK`, a Docker copy serves market data but keeps watchlist sync and phone setup off, since it can't tell your browser from another device) · `npm run build:demo` makes a static demo for GitHub Pages.
 
 ## What you get
 
@@ -43,9 +43,12 @@ No accounts, no keys, no database. If a data source is down or blocked, the term
 ## Built for every day
 
 - **Since you last looked.** Open it in the morning and the first thing you see is what changed while you were away: your biggest watchlist moves, alerts that fired, how your holdings did, and when the US opens next. Type `brief` to see it again.
-- **Your own numbers.** Type `hold 25 aapl at 190` and the watchlist shows today's and total profit and loss, with ringgit and dollars kept apart. Holdings stay in your browser and never leave your machine.
+- **What happened on the big days.** Dots on the 1M, 6M and 1Y chart mark the biggest moves. Point at one for that day's headline naming the company, with its source, or a plain "no headline found". Headlines are filed by the day they came out, in that market's time, so a headline never explains the wrong day.
+- **How far each alert is.** Type `alerts` for every waiting alert and the move it still needs, nearest first. The brief names the nearest one.
+- **Your own numbers.** Type `hold 25 aapl at 190` and the watchlist shows today's and total profit and loss, with ringgit and dollars kept apart. Holdings stay on your computer, and reach your phone only if you turn on the Wi-Fi link below.
 - **Bursa Malaysia built in.** Press **MY** on the map (or type `malaysia`) for the 39 biggest Bursa names by board name, Maybank to Inari, priced in RM. The top strip switches to KLCI, USD/MYR, SGD/MYR, palm oil, Brent and gold, the calendar to DOSM releases and Bank Negara rate decisions, and the news to Malaysian business outlets.
 - **Install it like an app.** Your browser's Install button puts it in your dock or home screen. Offline, it opens on the last prices you saw, marked **SAVED**, instead of a blank page.
+- **Your watchlist on your phone.** Type `phone`, press **Open on my phone** and scan the code. Any phone on the same Wi-Fi gets your watchlist, holdings and alerts with live prices from your computer. Off until you turn it on, the link carries a secret, and the phone can only look, never change anything. **New link** or **Turn off** locks out phones that scanned before. The link isn't encrypted, so it's for your home Wi-Fi, not public Wi-Fi.
 - **Alerts on your phone, browser closed.** Type `phone`, pick a time, scan the code with the free ntfy app, and the app on your computer sends your price alerts and a short watchlist brief every morning, even with the tab closed. Prefer Telegram? Set `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` in `.env`. Off until you turn it on. Want it with your computer off? Add an `NTFY_TOPIC` secret to your copy of this repo and the [Morning brief workflow](.github/workflows/brief.yml) sends it from GitHub's servers at 08:00 Kuala Lumpur time on weekdays; set `WATCHLIST` and `ALERTS` as repository variables.
 - **Data you can trust to be there.** A [daily check](.github/workflows/live.yml) calls every free source from GitHub's servers before the US open, so a source that changes shows up as a red badge here, not as a broken terminal. Run it yourself with `npm run live-check`.
 
@@ -64,17 +67,18 @@ Everything runs through one small local proxy (`server/`) that caches and rate-l
 | Data | Source | Terms you should know |
 |---|---|---|
 | Stocks, ETFs, indices, FX, futures | Yahoo Finance via [`yahoo-finance2`](https://github.com/gadicc/yahoo-finance2) | Unofficial endpoints, personal use, delayed. Cached, ≤ 2 requests per second. |
+| Backup prices | CNBC's public quote service | Only for symbols Yahoo misses or has only an old price for. US stocks and ETFs, major indices, ringgit and SGD, gold, oil, the 10-year, 38 of 39 Bursa stocks. |
 | Crypto | [Binance public market data](https://developers.binance.com/docs/binance-spot-api-docs/faqs/market_data_only) | Public market data, no account. |
 | Yield curve | [US Treasury daily par yield curve](https://home.treasury.gov/treasury-daily-interest-rate-xml-feed) | Public domain. |
 | Macro calendar | [BLS](https://www.bls.gov/schedule/news_release/bls.ics) and [BEA](https://www.bea.gov/news/schedule/ics) release calendars, FOMC dates from the [Federal Reserve](https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm) | Public. FOMC dates are built in and tentative until the Fed confirms them. |
 | Malaysian calendar | [DOSM advance release calendar](https://open.dosm.gov.my/data-catalogue/arc_dosm) (CC BY 4.0) and Bank Negara rate decision dates | Public. Only BNM dates the bank has named are built in. |
 | Malaysian news | FMT Business and Malay Mail Money RSS | Headline, source and link only. |
 | Phone alerts (optional) | [ntfy](https://ntfy.sh) or a Telegram bot you create | Off until you turn it on. Your brief goes to a random topic name only you know. |
-| News | Fed, ECB, CNBC, MarketWatch RSS and Yahoo per-ticker RSS | Headline, source and link only. |
+| News | Fed, ECB, CNBC, MarketWatch RSS and Yahoo per-ticker RSS; Google News search for one past day when a chart marks it | Headline, source and link only. |
 | Filings (optional) | [SEC EDGAR](https://www.sec.gov/os/accessing-edgar-data) | SEC asks you to identify yourself: set `SEC_USER_AGENT="Your Name you@example.com"`. Off until you do. |
 | Anything else (optional) | [OpenBB Open Data Platform](https://github.com/OpenBB-finance/OpenBB) (Apache-2.0) | Run `openbb-api` and set `OPENBB_API_URL=http://127.0.0.1:6900` to use it as a quote backend. |
 
-**When a source goes down,** the last saved prices stay on screen and are marked as saved, never passed off as live. A failing source is tried again within a minute. Coins switch to Binance when Yahoo is down or the two disagree by more than 2%. Price alerts never fire on a saved or demo price, and an alert counts as sent only once your phone service accepted it.
+**When a source goes down,** any price Yahoo misses is taken from CNBC instead, and the symbol card says so. Only when both fail do the last saved prices stay on screen and are marked as saved, never passed off as live. A failing source is tried again within a minute. Click **Prices** in the status bar to see every source and when it last answered. The daily check on GitHub cuts Yahoo off on purpose to prove the switch works. Coins switch to Binance when Yahoo is down or the two disagree by more than 2%. Price alerts never fire on a saved or demo price, and an alert counts as sent only once your phone service accepted it.
 
 Copy `.env.example` to `.env` for the optional settings.
 
@@ -95,7 +99,7 @@ Not investment advice.
 browser ── React + three.js (react-three-fiber) ── lightweight-charts
    │  /api/*
 server/index.mjs ── one Node process: serves the app + proxies free sources
-   └─ sources.mjs ── cache · rate limiter · Yahoo · Binance · Treasury · BLS/BEA ICS · RSS · SEC · OpenBB
+   └─ sources.mjs ── cache · rate limiter · Yahoo · CNBC backup (cnbc.mjs) · Binance · Treasury · BLS/BEA ICS · RSS · SEC · OpenBB
 ```
 
 - `src/three/` the three 3D views. Two instanced meshes (gains above the floor, losses below it) draw all 101 towers in two draw calls.

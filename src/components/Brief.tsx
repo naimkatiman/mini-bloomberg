@@ -9,8 +9,10 @@ import { isOpen, nextOpen, fmtLocal } from '../lib/sessions';
 import { countdown, px } from '../lib/format';
 import { Pill } from './Pill';
 import { PriceTag } from './PriceTag';
+import { FROM_COMPUTER } from './FromComputer';
 import { curOf, money } from '../lib/pnl';
 import { whyMoved } from '../lib/why';
+import { moveText, pendingAlerts } from '../lib/alerts';
 
 const when = (t: number) => new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const Close = ({ onClick }: { onClick: () => void }) => <button className="icon-btn" aria-label="Close" title="Close" onClick={onClick}><X size={16} strokeWidth={1.75} /></button>;
@@ -64,6 +66,7 @@ export function Brief() {
   const held: Record<string, number> = {};
   for (const m of movesSince(seen, quotes, Object.keys(holdings))) { const c = curOf(m.s, quotes[m.s]); held[c] = (held[c] ?? 0) + (m.to - m.from) * holdings[m.s].qty; }
   const quiet = moves.every((m) => Math.abs(m.pct) < 0.5) && !fired.length;
+  const nearest = pendingAlerts(alerts, quotes).find((x) => x.move !== undefined);
   const close = () => set({ briefOpen: false });
   const why = (s: string, move: number) => {
     if (Math.abs(move) < 1) return null;
@@ -98,6 +101,7 @@ export function Brief() {
       <div className="brief-next">
         {Object.keys(held).length > 0 && <p>Your holdings: {Object.entries(held).map(([c, v]) => <b key={c} className={`num ${v >= 0 ? 'up' : 'down'}`}>{money(v, c)} </b>)}since then</p>}
         {!!fired.length && <p>{fired.length === 1 ? '1 alert fired' : `${fired.length} alerts fired`}: {fired.slice(0, 2).map((a) => `${a.s} ${a.op === '>' ? 'above' : 'below'} ${a.px}`).join(', ')}</p>}
+        {nearest && <p>Nearest alert: {disp(nearest.a.s)} {nearest.a.op === '>' ? 'above' : 'below'} <span className="num">{nearest.a.px.toLocaleString()}</span>, needs to go {moveText(nearest.move!)}{!nearest.real && qsrc?.live ? ` (${nearest.kind} price)` : ''} <button className="linkish" onClick={() => { close(); window.dispatchEvent(new Event('mb:focus-alerts')); }}>all alerts</button></p>}
         <p>{usOpen ? 'US market is open' : usNext ? `US opens ${fmtLocal(usNext.t)} · in ${countdown(usNext.t.getTime(), now)}` : 'US closed'}</p>
         {next && <p>Next: {next.title} · {fmtLocal(new Date(next.t))} · in {countdown(next.t, now)}</p>}
         {!useStore.getState().push.length && <p><button className="linkish" onClick={() => { close(); set({ phoneOpen: true }); }}>Get this on your phone every morning</button></p>}
@@ -113,6 +117,7 @@ const TRY: [string, string][] = [['show me banks', 'Light up a sector'], ['tour'
 /** First visit: pick a starting watchlist and try one thing. Two taps and it's yours. */
 function Welcome({ onClose }: { onClose: () => void }) {
   const st = useStore.getState();
+  const remote = useStore((s) => s.remote); // a phone shows the computer's watchlist, so there is none to pick here
   const [picked, setPicked] = useState<string | null>(null);
   const run = (cmd: string) => { onClose(); parse(cmd)[0]?.run(); };
   return (
@@ -121,18 +126,18 @@ function Welcome({ onClose }: { onClose: () => void }) {
         <b>Start here</b>
         <small>Free · no sign-up · runs on your machine</small>
       </header>
-      <div className="intro-group">
+      {remote ? <p>{FROM_COMPUTER}</p> : <div className="intro-group">
         <span className="intro-label">What do you follow?</span>
         {STARTERS.map((x) => (
           <button key={x.id} className={`btn ${picked === x.id ? 'on' : ''}`} aria-pressed={picked === x.id} onClick={() => { setPicked(x.id); st.setWatchlist(x.list); if (x.universe) st.set({ universe: x.universe }); st.setSymbol(x.list[0]); }}>{x.label}</button>
         ))}
-      </div>
+      </div>}
       <div className="intro-group try">
         <span className="intro-label">Then try one:</span>
         {TRY.map(([cmd, what]) => <button key={cmd} className="try-btn" onClick={() => run(cmd)}><kbd>{cmd}</kbd><span>{what}</span></button>)}
       </div>
       <div className="intro-group end">
-        <button className="linkish" onClick={() => { onClose(); useStore.getState().set({ phoneOpen: true }); }}>Get this brief on your phone every morning</button>
+        {!remote && <button className="linkish" onClick={() => { onClose(); useStore.getState().set({ phoneOpen: true }); }}>Get this brief on your phone every morning</button>}
         <small className="desk-only">Press <kbd>/</kbd> any time to type</small>
       </div>
       <footer><button className="btn" onClick={onClose}>Got it</button></footer>

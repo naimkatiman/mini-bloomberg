@@ -17,6 +17,7 @@ export function SymbolCard() {
   const q = useStore((s) => s.quotes[s.symbol]);
   const cb = useStore((s) => s.colorblind);
   const watch = useStore((s) => s.watchlist.includes(s.symbol));
+  const remote = useStore((s) => s.remote);
   const hold = useStore((s) => s.holdings[s.symbol]);
   const toggle = useStore((s) => s.toggleWatch);
   const addAlert = useStore((s) => s.addAlert);
@@ -42,7 +43,7 @@ export function SymbolCard() {
     <section className="panel card" aria-label={`${disp(symbol)} quote`}>
       <div className="card-top">
         <div className="card-title">
-          <h2>{disp(symbol)}{klse && <span className="code">{symbol.replace('.KL', '')}</span>}{live ? <span className="tag live-tag">live</span> : <PriceTag q={q} />}</h2>
+          <h2>{disp(symbol)}{klse && <span className="code">{symbol.replace('.KL', '')}</span>}{live ? <span className="tag live-tag">live</span> : <PriceTag q={q} />}{q?.live && !q.saved && q.via && <span className="tag" title={`The main source missed this price, so it came from ${q.via}`}>via {q.via}</span>}</h2>
           <span className="card-name">{nameOf(symbol)}{sec ? ` · ${sec.name}` : ''}</span>
         </div>
         <div className="card-actions">
@@ -69,7 +70,7 @@ export function SymbolCard() {
           : q?.vol ? <div><dt>Volume</dt><dd className="num">{q.vol.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 })}</dd></div> : null}
       </dl>
       {hold && q && (() => { const p = positionPnl(hold, q), c = curOf(symbol, q); return (
-        <div className="position" title="Your holding, kept only in this browser. Change it by typing: hold 10 NVDA at 120">
+        <div className="position" title={remote ? 'Your holding, from your computer. Change it there.' : 'Your holding, kept only in this browser. Change it by typing: hold 10 NVDA at 120'}>
           <span>You hold <b className="num">{hold.qty.toLocaleString()}</b> at <b className="num">{px(hold.cost)}</b></span>
           <span><small>Today</small><b className={`num ${p.day >= 0 ? 'up' : 'down'}`}>{money(p.day, c)}</b></span>
           <span><small>Total</small><b className={`num ${p.total >= 0 ? 'up' : 'down'}`}>{money(p.total, c)}</b></span>

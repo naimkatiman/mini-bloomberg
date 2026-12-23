@@ -1,7 +1,7 @@
 // Phone alerts and a morning brief, sent by the local server so they arrive even when the browser is closed.
 // Off unless you set a channel in .env: NTFY_TOPIC (free ntfy.sh app, no account) or TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID.
 // Nothing is sent anywhere until you do.
-import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readFile, writeFile, chmod } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { join } from 'node:path';
 
@@ -24,7 +24,8 @@ export async function initNotify(dir) {
 async function persist() {
   if (!file) return;
   await mkdir(join(file, '..'), { recursive: true });
-  await writeFile(file, JSON.stringify(state, null, 1));
+  await writeFile(file, JSON.stringify(state, null, 1), { mode: 0o600 }); // holds your holdings: yours only
+  await chmod(file, 0o600).catch(() => {}); // files written before this change
 }
 
 const SYM = /^[A-Za-z0-9.\-=^&]{1,15}$/;
@@ -34,7 +35,11 @@ export async function sync(body) {
   const al = Array.isArray(body?.alerts)
     ? body.alerts.filter((a) => a && typeof a.id === 'string' && SYM.test(a.s) && (a.op === '>' || a.op === '<') && Number.isFinite(a.px)).slice(0, 200).map((a) => ({ id: a.id.slice(0, 64), s: a.s, op: a.op, px: a.px, fired: a.fired || 0 }))
     : state.alerts;
-  state.watchlist = wl; state.alerts = al;
+  const hd = body?.holdings && typeof body.holdings === 'object' && !Array.isArray(body.holdings)
+    ? Object.fromEntries(Object.entries(body.holdings).filter(([k, h]) => SYM.test(k) && h && Number.isFinite(h.qty) && Number.isFinite(h.cost)).slice(0, 200).map(([k, h]) => [k, { qty: h.qty, cost: h.cost }]))
+    : state.holdings;
+  state.watchlist = wl; state.alerts = al; state.holdings = hd || {};
+  if (body?.universe === 'us' || body?.universe === 'my') state.universe = body.universe;
   for (const a of al) if (a.fired) state.fired[a.id] = state.fired[a.id] || a.fired; // fired in the app already
   await persist();
   return { push: channels(), brief: briefAt() || null };
@@ -70,7 +75,8 @@ async function checkAlerts(sources) {
 
 export async function briefText(sources) {
   const wl = state.watchlist.length ? state.watchlist : ['SPY', 'QQQ', 'BTC-USD'];
-  const { data, stale, fresh = [] } = await sources.quotes({ symbols: wl.join(',') });
+  const waiting = (state.alerts || []).filter((a) => !a.fired && !state.fired[a.id]);
+  const { data, stale, fresh = [] } = await sources.quotes({ symbols: [...new Set([...wl, ...waiting.map((a) => a.s)])].join(',') });
   const moves = wl.map((s) => data[s]).filter(Boolean).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 5);
   const label = (q) => (q.s.endsWith('.KL') && q.name ? q.name.toUpperCase() : q.s.replace('-USD', '').replace('=F', '').replace('=X', ''));
   const money = (q) => `${q.cur === 'MYR' || q.s.endsWith('.KL') ? 'RM' : ''}${fmt(q.price)}`;
@@ -79,6 +85,8 @@ export async function briefText(sources) {
   const why = (q) => { const n = (q.name || '').split(/[ .,]/)[0]; const re = n.length >= 4 ? new RegExp(`\\b${n.replace(/[^\w]/g, '')}\\b`, 'i') : null; return heads.find((h) => h.syms.includes(q.s) || re?.test(h.title))?.title; };
   const lines = stale ? [`${fresh.length ? 'Some prices' : 'Prices'} are from ${new Date(stale).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}: ${fresh.length ? 'part of the price source' : 'the price source'} is not answering.`] : [];
   lines.push(...moves.flatMap((q) => { const w = Math.abs(q.pct) >= 1 ? why(q) : null; return [`${label(q)} ${money(q)} ${pct(q.pct)}`, ...(w ? [`  ${w.slice(0, 110)}`] : [])]; }));
+  const near = waiting.filter((a) => data[a.s] && (!stale || fresh.includes(a.s))).map((a) => ({ a, move: ((a.px - data[a.s].price) / data[a.s].price) * 100 })).sort((x, y) => Math.abs(x.move) - Math.abs(y.move))[0];
+  if (near) lines.push(`Nearest alert: ${label(data[near.a.s])} ${near.a.op === '>' ? 'above' : 'below'} ${fmt(near.a.px)}, needs to go ${near.move >= 0 ? 'up' : 'down'} ${Math.abs(near.move).toFixed(1)}%`);
   try {
     const cal = await sources.calendar();
     const next = cal.data.filter((e) => e.t > Date.now()).sort((a, b) => a.t - b.t)[0];
@@ -120,5 +128,7 @@ export async function setupPush({ brief } = {}) {
   return { push: channels(), brief: at, ntfy: topic ? { server: NTFY_BASE(), topic, url: `${NTFY_BASE()}/${encodeURIComponent(topic)}` } : null };
 }
 
+/** Your watchlist, holdings and alerts as the laptop last sent them, for the phone's read-only copy. */
+export const mine = () => ({ watchlist: state.watchlist || [], holdings: state.holdings || {}, alerts: (state.alerts || []).map(({ id, s, op, px, fired }) => ({ id, s, op, px, fired })), universe: state.universe || 'us' });
 export const _state = () => state; // for tests
 export const _checkAlerts = checkAlerts;

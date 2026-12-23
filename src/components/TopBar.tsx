@@ -8,6 +8,7 @@ import { signCss } from '../lib/color';
 import { Spark } from './Spark';
 import { Pill } from './Pill';
 import { PriceTag } from './PriceTag';
+import { FromComputer } from './FromComputer';
 
 export function TopBar() {
   const MACRO = useStore((st) => st.universe) === 'my' ? MY_MACRO : US_MACRO;
@@ -34,11 +35,13 @@ export function TopBar() {
         </button>
         <span className="grow" />
         <MarketState now={now} />
+        <FromComputer />
         <span className={`live ${state}`} title={src?.stale ? `Offline: showing prices saved at ${new Date(src.t).toLocaleTimeString()}` : live ? `Live: ${src?.src} (${src?.note ?? ''})` : `Demo data: ${src?.note ?? ''}. Run npm run dev for live data.`}>
           <i />{src?.stale ? `SAVED ${new Date(src.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : src?.partial ? src.partial : live ? (isOpen(MARKETS[0], now) ? 'LIVE' : 'REAL DATA') : 'DEMO DATA'}
         </span>
       </header>
       <div className="tape">
+        <FromComputer />
         <MarketState now={now} />
         {MACRO.map((m) => {
           const q = quotes[m.s];

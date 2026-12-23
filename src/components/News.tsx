@@ -5,6 +5,7 @@ import { ago } from '../lib/format';
 import { palette } from '../lib/color';
 import { disp, nameOf } from '../data/universe';
 import { isBait } from '../lib/why';
+import { moveText, pendingAlerts } from '../lib/alerts';
 import { useWholeRows } from '../lib/useWholeRows';
 import type { NewsItem } from '../lib/types';
 
@@ -28,8 +29,10 @@ export function News() {
   const ref = useRef<HTMLElement>(null), rows = useWholeRows<HTMLUListElement>();
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 20_000); return () => clearInterval(t); }, []);
   useEffect(() => {
-    const f = () => { setTab('All'); ref.current?.scrollIntoView({ block: 'nearest' }); ref.current?.classList.add('flash'); setTimeout(() => ref.current?.classList.remove('flash'), 1200); };
-    window.addEventListener('mb:focus-news', f); return () => window.removeEventListener('mb:focus-news', f);
+    const show = (t: (typeof TABS)[number]) => () => { setTab(t); ref.current?.scrollIntoView({ block: 'nearest' }); ref.current?.classList.add('flash'); setTimeout(() => ref.current?.classList.remove('flash'), 1200); };
+    const all = show('All'), waiting = show('Alerts');
+    window.addEventListener('mb:focus-news', all); window.addEventListener('mb:focus-alerts', waiting);
+    return () => { window.removeEventListener('mb:focus-news', all); window.removeEventListener('mb:focus-alerts', waiting); };
   }, []);
   const pal = palette(cb);
   const items = useMemo(() => {
@@ -41,7 +44,8 @@ export function News() {
     return news.filter((n) => !isBait(n.title)).filter(f).slice(0, 40);
   }, [news, tab, symbol, wl, holdings, universe]);
   const toneColor = (n: NewsItem) => (n.tone === 'pos' ? pal.up : n.tone === 'neg' ? pal.down : '#a0a6b0');
-  const pending = alerts.filter((a) => !a.fired);
+  const quotes = useStore((s) => s.quotes);
+  const pending = pendingAlerts(alerts, quotes);
   return (
     <section className="panel news" ref={ref}>
       <div className="panel-head">
@@ -51,7 +55,20 @@ export function News() {
       {src && !src.live && <p className="wire-banner">Sample headlines written from the demo prices. Real headlines appear when you run it on your computer.</p>}
       {tab === 'Alerts' && pending.length > 0 && (
         <ul className="alert-list">
-          {pending.map((a) => <li key={a.id}><b>{disp(a.s)}</b> {a.op === '>' ? 'above' : 'below'} <span className="num">{a.px.toLocaleString()}</span><button className="icon-btn" onClick={() => removeAlert(a.id)} aria-label={`Delete alert: ${a.s} ${a.op === '>' ? 'above' : 'below'} ${a.px}`} title="Delete alert"><X size={14} strokeWidth={1.75} /></button></li>)}
+          <li className="alert-head"><span>Nearest to firing first</span><span>needs to go</span></li>
+          {pending.map(({ a, price, move, real, kind }) => {
+            const name = `${disp(a.s)} ${a.op === '>' ? 'above' : 'below'} ${a.px.toLocaleString()}`;
+            return (
+              <li key={a.id}>
+                <span className="alert-lvl"><button className="tick" onClick={() => setSymbol(a.s)} title={`Chart ${nameOf(a.s)}`}>{disp(a.s)}</button>{a.op === '>' ? 'above' : 'below'} <b className="num">{a.px.toLocaleString()}</b></span>
+                <span className="alert-away" title={price ? `Now ${price.toLocaleString()}${real ? '' : ' (not a live price)'}` : 'No price yet'}>
+                  <span className="num">{move === undefined ? 'no price yet' : moveText(move)}</span>
+                  {move !== undefined && !real && <small>{kind} price</small>}
+                </span>
+                <button className="icon-btn" onClick={() => removeAlert(a.id)} aria-label={`Delete alert: ${name}`} title="Delete alert"><X size={14} strokeWidth={1.75} /></button>
+              </li>
+            );
+          })}
         </ul>
       )}
       <ul className="wire" ref={rows}>

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { createChart, CandlestickSeries, HistogramSeries, LineSeries, type IChartApi, type UTCTimestamp } from 'lightweight-charts';
+import { createChart, createSeriesMarkers, CandlestickSeries, HistogramSeries, LineSeries, type IChartApi, type ISeriesApi, type ISeriesMarkersPluginApi, type Time, type UTCTimestamp } from 'lightweight-charts';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { bigDays, type BigDay, type Headline } from '../lib/bigdays';
+import { BigDayCard, pctText, type DayMarks, type Heads } from './BigDayCard';
 import { useStore } from '../store';
 import { api } from '../lib/api';
 import { demoCandles } from '../data/demo';
@@ -10,6 +13,7 @@ import type { Candle, Range } from '../lib/types';
 
 const RANGES: Range[] = ['1D', '5D', '1M', '6M', '1Y', '5Y'];
 const MAIN = '#ffb02e', CMP_COLORS = ['#8ab4f8', '#c9ced6', '#b79cf0'];
+const LABEL_W = 54; // room one marker label needs, in px
 const cache = new Map<string, { t: number; c: Candle[]; live: boolean; saved: boolean }>();
 
 async function loadCandles(sym: string, range: Range, last: number): Promise<{ c: Candle[]; live: boolean; saved: boolean }> {
@@ -34,6 +38,49 @@ export function Chart() {
   const [live, setLive] = useState<boolean | null>(null);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
+  // Big days: the largest moves in view, and what was published those days.
+  const [marks, setMarks] = useState<BigDay[]>([]);
+  const [heads, setHeads] = useState<Heads>(null);
+  const [dayMarks, setDayMarks] = useState<DayMarks>({});
+  const [cur, setCur] = useState<string | undefined>();
+  const [hover, setHover] = useState<BigDay | null>(null);
+  const [pinned, setPinned] = useState<BigDay | null>(null);
+  const [side, setSide] = useState<'left' | 'right'>('left');
+  const marksRef = useRef<BigDay[]>([]);
+  marksRef.current = marks;
+  const dots = useRef<{ api: ISeriesMarkersPluginApi<Time>; series: ISeriesApi<'Candlestick'>; close: Map<number, number>; pal: { up: string; down: string } } | null>(null);
+  const picked = pinned ?? hover;
+  const draw = useRef(() => {});
+  // The biggest move gets its label first; a label that would run into another one is left out, its dot stays.
+  draw.current = () => {
+    const c = chart.current, d = dots.current;
+    if (!c || !d) return;
+    const x = (m: BigDay) => c.timeScale().timeToCoordinate(m.time as UTCTimestamp) ?? -1;
+    const named: BigDay[] = [];
+    for (const m of [...marks].sort((a, b) => Number(b === picked) - Number(a === picked) || Math.abs(b.pct) - Math.abs(a.pct))) {
+      if (x(m) > LABEL_W / 2 && !named.some((n) => (n.pct >= 0) === (m.pct >= 0) && Math.abs(x(n) - x(m)) < LABEL_W)) named.push(m);
+    }
+    d.api.setMarkers(marks.map((m) => ({ time: m.time as UTCTimestamp, position: m.pct >= 0 ? 'aboveBar' : 'belowBar', shape: 'circle', color: m.pct >= 0 ? d.pal.up : d.pal.down, text: named.includes(m) ? pctText(m.pct) : undefined, size: m === picked ? 1.2 : 0.7 } as const)));
+  };
+  useEffect(() => {
+    draw.current();
+    // The card sits on the half of the chart the marked day is not in.
+    const c = chart.current;
+    if (c && picked) setSide((c.timeScale().timeToCoordinate(picked.time as UTCTimestamp) ?? 0) > c.timeScale().width() / 2 ? 'left' : 'right');
+  }, [marks, picked]);
+  // The crosshair stays on the open day, also when it was picked with the buttons.
+  useEffect(() => {
+    const c = chart.current, d = dots.current;
+    if (!c || !d || !pinned) return;
+    c.setCrosshairPosition(d.close.get(pinned.time) ?? 0, pinned.time as UTCTimestamp, d.series);
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') setPinned(null); };
+    addEventListener('keydown', esc);
+    return () => { removeEventListener('keydown', esc); chart.current?.clearCrosshairPosition(); };
+  }, [pinned]);
+  const step = (by: 1 | -1) => {
+    const i = pinned ? marks.indexOf(pinned) : by > 0 ? -1 : 0;
+    setPinned(marks[(i + by + marks.length) % marks.length] ?? null);
+  };
 
   useEffect(() => {
     if (!el.current) return;
@@ -55,6 +102,18 @@ export function Chart() {
       crosshair: { vertLine: { color: '#7c8490', labelBackgroundColor: '#343a43' }, horzLine: { color: '#7c8490', labelBackgroundColor: '#343a43' } },
     });
     chart.current = c;
+    // A bar can be one pixel wide on a phone, so the nearest marked day within reach counts.
+    const at = (x: number | undefined, reach: number) => {
+      if (x === undefined) return null;
+      const near = marksRef.current.map((m) => ({ m, d: Math.abs((c.timeScale().timeToCoordinate(m.time as UTCTimestamp) ?? -999) - x) })).sort((a, b) => a.d - b.d)[0];
+      return near && near.d <= reach ? near.m : null;
+    };
+    const coarse = matchMedia('(pointer: coarse)').matches;
+    c.subscribeCrosshairMove((p) => { if (p.sourceEvent || !p.point) setHover(at(p.point?.x, coarse ? 16 : 6)); });
+    c.subscribeClick((p) => setPinned(at(p.point?.x, coarse ? 22 : 10)));
+    const redraw = () => draw.current();
+    c.timeScale().subscribeVisibleLogicalRangeChange(redraw);
+    c.timeScale().subscribeSizeChange(redraw);
     return () => { c.remove(); chart.current = null; };
   }, []);
 
@@ -82,7 +141,12 @@ export function Chart() {
         vs.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
         vs.setData(main.c.map((k) => ({ time: k.time as UTCTimestamp, value: k.volume, color: k.close >= k.open ? `${pal.up}40` : `${pal.down}40` })));
         series.push(cs, vs);
+        const big = ['1M', '6M', '1Y'].includes(range) ? bigDays(main.c, symbol) : [];
+        dots.current = { api: createSeriesMarkers(cs, []), series: cs, close: new Map(main.c.map((k) => [k.time, k.close])), pal };
+        setMarks(big); setPinned(null); setHover(null); setHeads(null); setDayMarks({});
+        if (big.length && main.live) api<{ days: Record<string, Headline[]>; marks: DayMarks; cur?: string }>(`events?symbol=${encodeURIComponent(symbol)}&days=${big.map((b) => b.day).join(',')}`, 30000).then((r) => { if (!cancelled) { setHeads(r?.data.days ?? 'failed'); setDayMarks(r?.data.marks ?? {}); setCur(r?.data.cur); } });
       }
+      if (compare.length) { dots.current = null; setMarks([]); setPinned(null); setHover(null); }
       (c as any).__series = series;
       c.timeScale().fitContent();
       setLive(main.live);
@@ -96,7 +160,7 @@ export function Chart() {
   const mk = symbol.endsWith('.KL') ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0];
   const closed = !isOpen(mk) && !symbol.endsWith('-USD');
   return (
-    <section className="panel chart">
+    <section className="panel chart" onKeyDown={(e) => { if (e.key === 'Escape' && pinned) { e.stopPropagation(); setPinned(null); } }}>
       <div className="panel-head">
         <h2>
           {compare.length
@@ -111,8 +175,20 @@ export function Chart() {
           {compare.length > 0 && <button onClick={() => set({ compare: [] })} title="Clear comparison" aria-label="Clear comparison">×</button>}
         </div>
       </div>
-      <div className="chart-box" ref={el}>{loading && <div className="chart-loading">Loading prices</div>}</div>
-      <div className="chart-foot"><span>{compare.length ? '% change since the start of the range' : 'Price and volume'}</span><a className="chart-attr" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a></div>
+      <div className="chart-area">
+        <div className="chart-box" ref={el}>{loading && <div className="chart-loading">Loading prices</div>}</div>
+        {picked && <BigDayCard m={picked} heads={heads} marks={dayMarks} cur={cur} live={live} side={side} onClose={pinned ? () => setPinned(null) : undefined} />}
+      </div>
+      <div className="chart-foot">
+        {marks.length ? (<>
+          <span className="pad" role="group" aria-label="Biggest moves">
+            <button onClick={() => step(-1)} aria-label="Previous big move" title="Previous big move"><ChevronLeft size={16} strokeWidth={1.75} /></button>
+            <button onClick={() => step(1)} aria-label="Next big move" title="Next big move"><ChevronRight size={16} strokeWidth={1.75} /></button>
+          </span>
+          <p className="bigday-hint"><span>{marks.length === 1 ? 'The dot marks the biggest move.' : `Dots mark the ${marks.length} biggest moves.`}</span> <span>Point at one to see what happened.</span></p>
+        </>) : <span>{compare.length ? '% change since the start of the range' : 'Price and volume'}</span>}
+        <a className="chart-attr" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a>
+      </div>
     </section>
   );
 }
