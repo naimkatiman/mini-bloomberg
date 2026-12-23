@@ -30,7 +30,7 @@ const dotVert = /* glsl */ `
   void main() {
     vLight = smoothstep(-0.06, 0.06, dot(normalize(position), uSun));
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    gl_PointSize = uSize * (60.0 / -mv.z);
+    gl_PointSize = uSize / -mv.z;
     gl_Position = projectionMatrix * mv;
   }`;
 const dotFrag = /* glsl */ `
@@ -38,7 +38,7 @@ const dotFrag = /* glsl */ `
   void main() {
     vec2 c = gl_PointCoord - 0.5;
     if (dot(c, c) > 0.25) discard;
-    gl_FragColor = vec4(mix(vec3(0.25, 0.27, 0.30), vec3(0.60, 0.63, 0.67), vLight), 1.0);
+    gl_FragColor = vec4(mix(vec3(0.25, 0.27, 0.30), vec3(0.74, 0.77, 0.82), vLight), 1.0);
   }`;
 const baseVert = /* glsl */ `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
 const baseFrag = /* glsl */ `uniform vec3 uSun; varying vec3 vP;
@@ -59,7 +59,7 @@ export function WorldGlobe() {
     const pos = new Float32Array((arr.length / 2) * 3);
     for (let i = 0; i < arr.length; i += 2) { const v = ll(arr[i], arr[i + 1], R + 0.02); pos.set([v.x, v.y, v.z], (i / 2) * 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const m = new THREE.ShaderMaterial({ vertexShader: dotVert, fragmentShader: dotFrag, uniforms: { uSun: { value: sunDirection() }, uSize: { value: 1.75 } } });
+    const m = new THREE.ShaderMaterial({ vertexShader: dotVert, fragmentShader: dotFrag, uniforms: { uSun: { value: sunDirection() }, uSize: { value: 150 } } });
     return { geo: g, mat: m };
   }, []);
 
@@ -80,7 +80,7 @@ export function WorldGlobe() {
     return -(lon + 90) * (Math.PI / 180);
   }, []);
 
-  useFrame(() => { const sun = sunDirection(); mat.uniforms.uSun.value.copy(sun); baseUniforms.uSun.value.copy(sun); });
+  useFrame(({ size, viewport }) => { mat.uniforms.uSize.value = 0.36 * size.height * viewport.dpr; /* dots keep their share of the picture on every screen */ const sun = sunDirection(); mat.uniforms.uSun.value.copy(sun); baseUniforms.uSun.value.copy(sun); });
 
   const now = new Date();
   return (
@@ -122,7 +122,7 @@ function Tower({ m, pct: p, open, color, selected, onClick, onHover, label }: { 
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
       {/* A wider, unseen target so a finger can hit a thin tower. */}
-      <mesh position={[0, h / 2, 0]} onClick={(e) => { e.stopPropagation(); onClick(); onHover(e as unknown as ThreeEvent<PointerEvent>); }} onPointerMove={(e) => { e.stopPropagation(); onHover(e); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(null); document.body.style.cursor = ''; }}>
+      <mesh position={[0, h / 2, 0]} onClick={(e) => { e.stopPropagation(); if (e.delta > 6) return; onClick(); onHover(e as unknown as ThreeEvent<PointerEvent>); }} onPointerMove={(e) => { e.stopPropagation(); onHover(e); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(null); document.body.style.cursor = ''; }}>
         <cylinderGeometry args={[0.5, 0.5, h + 0.4, 8]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>

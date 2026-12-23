@@ -68,7 +68,7 @@ kbd, code { font: 500 var(--t1)/1.5 var(--mono); padding: 0 5px; border: 1px sol
 .btn.on, select.on { border-color: var(--amber); color: var(--amber); background: var(--amber-bg); }
 .btn.primary { background: var(--amber); border-color: var(--amber); color: #0a0b0d; font-weight: 600; }
 .btn:disabled { opacity: 0.6; }
-select { padding-right: 6px; cursor: pointer; width: 122px; }
+select { padding-right: 6px; cursor: pointer; width: 172px; }
 .seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 2px; flex: none; }
 .seg button { height: 26px; padding: 0 8px; font-size: var(--t1); font-weight: 500; color: var(--muted); white-space: nowrap; }
 .seg button + button { border-left: 1px solid var(--line-2); }
@@ -443,8 +443,10 @@ button.event:hover { background: var(--raised); }
   .stage-head { height: auto; }
   .stage-tools { gap: 6px; }
   .stage-view { margin: 0 8px; height: clamp(320px, 57vh, 620px); }
-  .summary { padding: 6px 12px; flex-wrap: wrap; }
+  [data-view='curve'] .stage-view, [data-view='globe'] .stage-view { height: clamp(300px, 42vh, 440px); }
+  .summary { padding: 2px 12px 6px; flex-wrap: wrap; }
   .icon-btn { width: 44px; height: 44px; }
+  button.lead { min-height: 44px; align-items: center; }
   .btn, select { height: 44px; padding: 0 12px; }
   .seg button { height: 44px; min-width: 44px; padding: 0 10px; text-align: center; font-size: var(--t2); }
   .try-btn { height: 44px; }

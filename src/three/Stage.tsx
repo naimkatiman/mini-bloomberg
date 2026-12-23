@@ -16,7 +16,7 @@ const HALF = Math.tan((FOV * Math.PI) / 360);
 const HOME: Record<View, { at: [number, number, number]; from: [number, number, number]; w: number; h: number }> = {
   map: { at: [-1.3, 0, 0.4], from: [0, 0.927, 0.375], w: 51.5, h: 26.5 },
   curve: { at: [1, 2.6, 2.2], from: [-0.4, 0.38, 0.84], w: 52, h: 26 },
-  globe: { at: [0, 0, 0], from: [0, 0, 1], w: 26, h: 24 },
+  globe: { at: [0, 0, 0], from: [0, 0, 1], w: 31, h: 24 },
 };
 const TOUR_SEG = 2.2;
 const TOURS: Record<View, Shot[]> = {
@@ -29,7 +29,7 @@ const TOURS: Record<View, Shot[]> = {
 function shot(v: View, aspect: number): Shot {
   const tall = v === 'map' && aspect < 0.95; // the map itself is laid out upright on a narrow frame
   const { at, from, w, h } = HOME[v];
-  const need = tall ? Math.max(40, 32 / aspect) : Math.max(h, w / aspect);
+  const need = tall ? Math.max(40, 33.5 / aspect) : Math.max(h, w / aspect);
   const d = need / 2 / HALF;
   return [at[0] + from[0] * d, at[1] + from[1] * d, at[2] + from[2] * d, ...at];
 }

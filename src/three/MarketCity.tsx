@@ -146,6 +146,7 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
   };
   const onOut = () => { setHoverIdx(-1); setHover(null); document.body.style.cursor = ''; };
   const onClick = (e: ThreeEvent<MouseEvent>) => {
+    if (e.delta > 6) return; // the end of a drag, not a click
     e.stopPropagation();
     const t = tiles[e.instanceId ?? -1]; if (!t) return;
     setSymbol(t.st.s);
