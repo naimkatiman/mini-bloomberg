@@ -1,4 +1,4 @@
-// World markets on a dotted globe with a live day/night line. Open exchanges pulse; towers show today's move.
+// World markets on a dotted globe with a live day/night line. A ring marks an open exchange; tower height is the last move.
 import { useMemo, useRef } from 'react';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import dots from '../data/globe-dots.json';
 import { MARKETS, type Market } from '../data/universe';
 import { useStore } from '../store';
-import { moveCss } from '../lib/color';
+import { signCss } from '../lib/color';
 import { isOpen, nextOpen } from '../lib/sessions';
 import { setHover } from './hover';
 
@@ -28,8 +28,7 @@ const dotVert = /* glsl */ `
   uniform vec3 uSun; uniform float uSize;
   varying float vLight;
   void main() {
-    vec3 n = normalize(position);
-    vLight = smoothstep(-0.12, 0.25, dot(n, uSun));
+    vLight = smoothstep(-0.06, 0.06, dot(normalize(position), uSun));
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     gl_PointSize = uSize * (60.0 / -mv.z);
     gl_Position = projectionMatrix * mv;
@@ -39,36 +38,28 @@ const dotFrag = /* glsl */ `
   void main() {
     vec2 c = gl_PointCoord - 0.5;
     if (dot(c, c) > 0.25) discard;
-    vec3 night = vec3(0.34, 0.42, 0.64);
-    vec3 day = vec3(0.62, 0.68, 0.78);
-    gl_FragColor = vec4(mix(night, day, vLight), 0.75 + 0.25 * vLight);
+    gl_FragColor = vec4(mix(vec3(0.25, 0.27, 0.30), vec3(0.60, 0.63, 0.67), vLight), 1.0);
   }`;
-const atmoVert = /* glsl */ `varying vec3 vN; varying vec3 vV; void main(){ vN = normalize(normalMatrix*normal); vec4 mv = modelViewMatrix*vec4(position,1.0); vV = normalize(-mv.xyz); gl_Position = projectionMatrix*mv; }`;
-const atmoFrag = /* glsl */ `varying vec3 vN; varying vec3 vV; void main(){ float f = pow(1.0 - abs(dot(vN, vV)), 4.0); gl_FragColor = vec4(vec3(0.35,0.55,1.0)*f*0.9, f*0.8); }`;
-
-const SHORT: Record<string, string> = { '^GSPC': 'SPX', '^IXIC': 'NDX', '^GSPTSE': 'TSX', '^BVSP': 'IBOV', '^MXX': 'IPC', '^FTSE': 'FTSE', '^GDAXI': 'DAX', '^FCHI': 'CAC', '^SSMI': 'SMI', '^TASI.SR': 'TASI', '^J203.JO': 'JSE', '^BSESN': 'SENSEX', '^KLSE': 'KLCI', '^STI': 'STI', '^JKSE': 'JCI', '^HSI': 'HSI', '000001.SS': 'SHCOMP', '^KS11': 'KOSPI', '^N225': 'NKY', '^AXJO': 'ASX' };
 const baseVert = /* glsl */ `varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.0); }`;
 const baseFrag = /* glsl */ `uniform vec3 uSun; varying vec3 vP;
-  void main(){ float d = dot(vP, uSun); float day = smoothstep(-0.08, 0.12, d);
-    vec3 c = mix(vec3(0.008,0.01,0.018), vec3(0.03,0.045,0.075), day);
-    gl_FragColor = vec4(c,1.0); }`;
+  void main(){ float day = smoothstep(-0.06, 0.06, dot(vP, uSun)); gl_FragColor = vec4(mix(vec3(0.052,0.058,0.068), vec3(0.105,0.117,0.135), day), 1.0); }`;
+
+const SHORT: Record<string, string> = { '^GSPC': 'SPX', '^IXIC': 'NDX', '^GSPTSE': 'TSX', '^BVSP': 'IBOV', '^MXX': 'IPC', '^FTSE': 'FTSE', '^GDAXI': 'DAX', '^FCHI': 'CAC', '^SSMI': 'SMI', '^TASI.SR': 'TASI', '^J203.JO': 'JSE', '^BSESN': 'SENSEX', '^KLSE': 'KLCI', '^STI': 'STI', '^JKSE': 'JCI', '^HSI': 'HSI', '000001.SS': 'SHCOMP', '^KS11': 'KOSPI', '^N225': 'NKY', '^AXJO': 'ASX' };
+const pct = (p: number, dp: number) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(dp)}%`;
 
 export function WorldGlobe() {
   const quotes = useStore((s) => s.quotes);
   const cb = useStore((s) => s.colorblind);
   const setSymbol = useStore((s) => s.setSymbol);
   const symbol = useStore((s) => s.symbol);
-  const spin = useRef<THREE.Group>(null);
-  const baseMat = useRef<THREE.ShaderMaterial>(null);
   const baseUniforms = useMemo(() => ({ uSun: { value: sunDirection() } }), []);
-  const t0 = useRef(0);
 
   const { geo, mat } = useMemo(() => {
     const arr = dots as number[];
     const pos = new Float32Array((arr.length / 2) * 3);
     for (let i = 0; i < arr.length; i += 2) { const v = ll(arr[i], arr[i + 1], R + 0.02); pos.set([v.x, v.y, v.z], (i / 2) * 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    const m = new THREE.ShaderMaterial({ vertexShader: dotVert, fragmentShader: dotFrag, transparent: true, depthWrite: false, uniforms: { uSun: { value: sunDirection() }, uSize: { value: 1.75 } } });
+    const m = new THREE.ShaderMaterial({ vertexShader: dotVert, fragmentShader: dotFrag, uniforms: { uSun: { value: sunDirection() }, uSize: { value: 1.75 } } });
     return { geo: g, mat: m };
   }, []);
 
@@ -81,7 +72,6 @@ export function WorldGlobe() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbol, Math.round(Object.keys(quotes).length)]);
 
-  // Start with the viewer's own side of the world facing the camera.
   // Face the markets that are open now, or the next ones to open.
   const startRot = useMemo(() => {
     const now = new Date();
@@ -90,72 +80,62 @@ export function WorldGlobe() {
     return -(lon + 90) * (Math.PI / 180);
   }, []);
 
-  useFrame((_, dt) => {
-    t0.current += dt;
-    const sun = sunDirection();
-    mat.uniforms.uSun.value.copy(sun);
-    baseUniforms.uSun.value.copy(sun);
-    void dt;
-  });
+  useFrame(() => { const sun = sunDirection(); mat.uniforms.uSun.value.copy(sun); baseUniforms.uSun.value.copy(sun); });
 
   const now = new Date();
   return (
-    <group ref={spin} rotation-x={0.42}><group rotation-y={startRot}>
+    <group rotation-x={0.42}><group rotation-y={startRot}>
       <mesh>
         <sphereGeometry args={[R, 96, 96]} />
-        <shaderMaterial ref={baseMat} vertexShader={baseVert} fragmentShader={baseFrag} uniforms={baseUniforms} />
-      </mesh>
-      <mesh scale={1.06}>
-        <sphereGeometry args={[R, 64, 64]} />
-        <shaderMaterial vertexShader={atmoVert} fragmentShader={atmoFrag} transparent blending={THREE.AdditiveBlending} side={THREE.BackSide} depthWrite={false} />
+        <shaderMaterial vertexShader={baseVert} fragmentShader={baseFrag} uniforms={baseUniforms} />
       </mesh>
       <points geometry={geo} material={mat} />
       {MARKETS.map((m) => {
-        const q = quotes[m.s];
-        const p = q?.pct ?? 0;
-        const open = isOpen(m, now);
-        return <Tower key={m.s} m={m} pct={p} open={open} label={labelled.has(m.s)} color={moveCss(p, cb, 2)} selected={symbol === m.s}
+        const q = quotes[m.s], p = q?.pct ?? 0, open = isOpen(m, now);
+        const state = q?.saved ? 'Saved price' : q?.live ? 'Delayed' : 'Demo, not real';
+        return <Tower key={m.s} m={m} pct={p} open={open} label={labelled.has(m.s) || symbol === m.s} color={signCss(p, cb)} selected={symbol === m.s}
           onClick={() => setSymbol(m.s)}
-          onHover={(e) => setHover({ sym: m.s, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, title: `${m.n} · ${m.city}`, lines: [['Today', `${p >= 0 ? '+' : ''}${p.toFixed(2)}%`], ['Session', open ? 'Open now' : 'Closed'], ['Hours', `${m.open}–${m.close} local`]] })} />;
+          onHover={(e) => setHover({ sym: m.s, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, title: `${m.n} · ${m.city}`, lines: [['Last move', pct(p, 2)], ['Session', open ? 'Open now' : 'Closed'], ['Hours', `${m.open}–${m.close} local`], ['Price', state]] })} />;
       })}
     </group></group>
   );
 }
 
-function Tower({ m, pct, open, color, selected, onClick, onHover, label }: { label: boolean; m: Market; pct: number; open: boolean; color: string; selected: boolean; onClick: () => void; onHover: (e: ThreeEvent<PointerEvent>) => void }) {
-  const ring = useRef<THREE.Mesh>(null);
-  const h = 0.6 + Math.min(3, Math.abs(pct) * 1.6);
+function Tower({ m, pct: p, open, color, selected, onClick, onHover, label }: { label: boolean; m: Market; pct: number; open: boolean; color: string; selected: boolean; onClick: () => void; onHover: (e: ThreeEvent<PointerEvent>) => void }) {
+  const h = Math.max(0.12, Math.min(3, Math.abs(p)) * 1.4); // linear: 1.4 units for 1%, up to 3%
   const base = ll(m.lat, m.lon, R);
   const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), base.clone().normalize()), [base.x, base.y, base.z]);
   const chip = useRef<HTMLDivElement>(null);
   const root = useRef<THREE.Group>(null);
   const wp = useMemo(() => new THREE.Vector3(), []);
-  useFrame(({ clock, camera }) => {
-    if (root.current) {
-      root.current.getWorldPosition(wp);
-      const facing = wp.clone().normalize().dot(camera.position.clone().normalize());
-      root.current.visible = facing > 0.12; // towers on the far side or the limb are hidden
-      if (chip.current) chip.current.style.opacity = facing > 0.55 ? '1' : '0';
-    }
-    if (!ring.current) return;
-    const t = (clock.elapsedTime * 0.8) % 1;
-    ring.current.scale.setScalar(open ? 0.4 + t * 1.6 : 0.0001);
-    (ring.current.material as THREE.MeshBasicMaterial).opacity = open ? (1 - t) * 0.8 : 0;
+  useFrame(({ camera }) => {
+    if (!root.current) return;
+    root.current.getWorldPosition(wp);
+    const facing = wp.clone().normalize().dot(camera.position.clone().normalize());
+    root.current.visible = facing > 0.12; // towers on the far side or the limb are hidden
+    if (chip.current) chip.current.style.visibility = facing > 0.4 ? 'visible' : 'hidden';
   });
   return (
     <group position={base} quaternion={q} ref={root}>
-      <mesh position={[0, h / 2, 0]} onClick={(e) => { e.stopPropagation(); onClick(); }} onPointerMove={(e) => { e.stopPropagation(); onHover(e); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(null); document.body.style.cursor = ''; }}>
-        <cylinderGeometry args={[0.22, 0.22, h, 16]} />
+      <mesh position={[0, h / 2, 0]}>
+        <cylinderGeometry args={[0.16, 0.16, h, 20]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
-      <mesh position={[0, 0.03, 0]} rotation-x={-Math.PI / 2} ref={ring}>
-        <ringGeometry args={[0.35, 0.5, 32]} />
-        <meshBasicMaterial color="#ffb547" transparent toneMapped={false} side={THREE.DoubleSide} />
+      {/* A wider, unseen target so a finger can hit a thin tower. */}
+      <mesh position={[0, h / 2, 0]} onClick={(e) => { e.stopPropagation(); onClick(); onHover(e as unknown as ThreeEvent<PointerEvent>); }} onPointerMove={(e) => { e.stopPropagation(); onHover(e); document.body.style.cursor = 'pointer'; }} onPointerOut={() => { setHover(null); document.body.style.cursor = ''; }}>
+        <cylinderGeometry args={[0.5, 0.5, h + 0.4, 8]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
+      {open && (
+        <mesh position={[0, 0.05, 0]} rotation-x={-Math.PI / 2}>
+          <ringGeometry args={[0.36, 0.48, 40]} />
+          <meshBasicMaterial color="#e6e8eb" toneMapped={false} side={THREE.DoubleSide} />
+        </mesh>
+      )}
       {label && (
         <Html position={[0, h, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
-          <div ref={chip} className={`gchip ${selected ? 'sel' : ''} ${open ? 'open' : ''}`} style={{ borderColor: color, transform: 'translateY(-14px)' }}>
-            <b>{SHORT[m.s] ?? m.n}</b><span style={{ color }}>{`${pct >= 0 ? '+' : '−'}${Math.abs(pct).toFixed(1)}%`}</span>
+          <div ref={chip} className={`gchip ${selected ? 'sel' : ''}`} style={{ transform: 'translateY(-14px)' }}>
+            <b>{SHORT[m.s] ?? m.n}</b><span style={{ color }}>{pct(p, 1)}</span>
           </div>
         </Html>
       )}
