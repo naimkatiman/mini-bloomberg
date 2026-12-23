@@ -190,6 +190,7 @@ button.lead:hover > span:first-child, button.fact:hover b { color: var(--amber);
 .fsec:hover text:first-of-type { fill: #fff; }
 .pads { display: flex; gap: 6px; }
 .pad span { padding: 0 8px; align-self: center; color: var(--muted); font-size: var(--t1); }
+[data-view='map'] .pad span { display: none; }
 .pad { display: flex; border: 1px solid var(--line-2); border-radius: 2px; background: var(--panel); }
 .pad button { width: 30px; height: 28px; display: grid; place-items: center; color: var(--muted); }
 .pad button { border-left: 1px solid var(--line-2); }
@@ -212,6 +213,7 @@ button.lead:hover > span:first-child, button.fact:hover b { color: var(--amber);
 .sector-list { width: min(520px, calc(100vw - 24px)); max-height: min(640px, calc(100dvh - 24px)); padding: 0; background: var(--panel); color: var(--text); border: 1px solid var(--line-2); border-radius: 3px; overflow-y: auto; }
 .sector-list::backdrop { background: rgba(5, 6, 7, 0.72); }
 .sector-list .panel-head { position: sticky; top: 0; background: var(--panel); }
+.sector-list .icon-btn svg { width: 18px; height: 18px; }
 .sector-list li + li { border-top: 1px solid var(--line); }
 .sector-list li button { width: 100%; min-height: 44px; display: grid; grid-template-columns: 76px minmax(0, 1fr) auto 72px; gap: 10px; align-items: center; padding: 0 12px; font-size: 14px; }
 .sector-list li button:hover, .sector-list li button.on { background: var(--raised); }
@@ -507,7 +509,7 @@ button.event:hover { background: var(--raised); }
   .icon-btn.reset { width: auto; display: flex; align-items: center; gap: 6px; padding: 0 8px; }
   .icon-btn.reset span { display: inline; font-size: var(--t2); }
   [data-view='map'] .pads { order: 1; }
-  [data-view='map'] .stage-view.stage-view { min-height: 440px; }
+  [data-view='map'] .pad span { display: block; }
   .stage-tools .btn span { display: none; }
   .stage-tools .btn { width: 44px; padding: 0; justify-content: center; }
   .stage-foot .note { flex-basis: 100%; }
@@ -524,6 +526,7 @@ button.event:hover { background: var(--raised); }
   .cmd-foot span:nth-child(2), .cmd-foot span:first-child { display: none; }
 }
 @media (max-width: 380px) {
+  [data-view='map'] .stage-view.stage-view { min-height: 440px; }
   .stage-tools .icon-btn.reset { padding: 0 12px; }
   .icon-btn.reset span { display: none; }
 }

@@ -69,6 +69,7 @@ export function FlatMap() {
                       onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); open(); } }}>
                       <title>{t.stocks.map((x) => `${disp(x.s)} ${fmt(pctOf(x.s))}`).join('\n')}</title>
                       <rect x={t.x} y={t.y} width={w} height={h} fill="#20242b" />
+                      {live && t.stocks.some((x) => { const q = quotes[x.s]; return q && (q.saved || !q.live); }) && <rect x={t.x} y={t.y} width={w} height={h} fill="url(#old-price)" />}
                       {t.stocks.some((x) => x.s === symbol) && <rect x={t.x + 1} y={t.y + 1} width={Math.max(0, w - 2)} height={Math.max(0, h - 2)} fill="none" stroke="#ffb02e" strokeWidth={2} />}
                       <text x={cx} y={y.name} fontSize={one ? 11 : 14} fill="#fff" textAnchor="middle" fontWeight={700}>{one && w >= ems(`${count} ${word}`) * 11 + 4 ? `${count} ${word}` : count}</text>
                       {!one && <text x={cx} y={y.move} fontSize={11} fill="#fff" textAnchor="middle" fontWeight={500}>{word}</text>}

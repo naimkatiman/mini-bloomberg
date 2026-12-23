@@ -17,7 +17,7 @@ import { setHover } from './hover';
 import { REDUCED } from './motion';
 
 const GAP = 0.14, SECTOR_PAD = 0.5, HEAD = 1.6, HEAD_TWO = 2.5, HEAD_FS = 0.92;
-const H_PER_PCT = 0.42, PCT_MAX = 6; // world units per 1%, and where the height stops growing
+const H_PER_PCT = 0.36, PCT_MAX = 6; // world units per 1%, and where the height stops growing
 const FLOOR = '#14171b';
 
 type Tile = { st: Stock; x: number; z: number; w: number; d: number };
@@ -156,7 +156,7 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
 
   // Labels: only on tiles big enough to read.
   const isOld = (t: Tile) => { const q = quotes[t.st.s]; return anyLive && !!q && (!!q.saved || !q.live); };
-  const labels = tiles.map((t, i) => ({ t, i, old: isOld(t), size: labelSize(t, isOld(t)) })).filter(({ size }) => size >= 0.72);
+  const labels = tiles.map((t, i) => ({ t, i, old: isOld(t), ...labelSize(t, isOld(t)) })).filter(({ size }) => size >= 0.72);
   const on = { onPointerMove: onMove, onPointerOut: onOut, onClick };
 
   return (
@@ -176,21 +176,27 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
           </group>
         );
       })}
-      {labels.map(({ t, i, size, old }) => <TileLabel key={t.st.s} t={t} idx={i} size={size} dim={isDim(i)} heights={heights} pct={quotes[t.st.s]?.pct ?? 0} old={old} />)}
+      {labels.map(({ t, i, size, turned, old }) => <TileLabel key={t.st.s} t={t} idx={i} size={size} dim={isDim(i)} heights={heights} pct={quotes[t.st.s]?.pct ?? 0} old={old} turned={turned} />)}
     </group>
   );
 }
 
-const labelSize = (t: Tile, old: boolean) => Math.min((t.w - 0.2) / ((disp(t.st.s).length + (old ? 1 : 0)) * 0.6), t.d / 1.4, 1.9);
+const labelSize = (t: Tile, old: boolean) => {
+  const wide = (disp(t.st.s).length + (old ? 1 : 0)) * 0.6, size = Math.min((t.w - 0.2) / wide, t.d / 1.4, 1.9);
+  if (size >= 0.72) return { size, turned: false };
+  return { size: Math.min((t.d - 0.3) / wide, t.w / 1.25, 0.9), turned: true }; // a tall, narrow column carries its name along its side
+};
 
-function TileLabel({ t, idx, size, dim, heights, pct, old }: { t: Tile; idx: number; size: number; dim: boolean; heights: React.MutableRefObject<Float32Array>; pct: number; old: boolean }) {
+function TileLabel({ t, idx, size, dim, heights, pct, old, turned }: { turned: boolean; t: Tile; idx: number; size: number; dim: boolean; heights: React.MutableRefObject<Float32Array>; pct: number; old: boolean }) {
   const g = useRef<THREE.Group>(null);
   useFrame(() => { if (g.current) g.current.position.y = Math.max(0, heights.current[idx] ?? 0) + 0.03; });
   // The same rule as the flat map: the name first, then its move, with one decimal when two do not fit.
   const room = t.w - 0.15, sub = Math.min(1.1, Math.max(0.74, Math.min(size * 0.6, room / 3.6)));
-  const digits = room >= sub * 3.6 ? 2 : 1, two = room >= sub * 3 && t.d >= 0.74 + sub + 0.5, name = two ? Math.min(size, t.d - sub - 0.5) : size;
+  const digits = room >= sub * 3.6 ? 2 : 1, two = !turned && room >= sub * 3 && t.d >= 0.74 + sub + 0.5, name = two ? Math.min(size, t.d - sub - 0.5) : size;
+  // Toward the far edge where there is room, so a taller neighbour in front does not cover the move.
+  const back = turned ? 0 : Math.max(0, Math.min(0.4, ((t.d - name - (two ? sub * 1.2 : 0)) / 2) * 0.8));
   return (
-    <group ref={g} position={[t.x, 0, t.z]}>
+    <group ref={g} position={[t.x, 0, t.z - back]} rotation-y={turned ? Math.PI / 2 : 0}>
       <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={name} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, two ? -sub * 0.55 : 0]} fillOpacity={dim ? 0.35 : 1}>{disp(t.st.s)}{old ? '*' : ''}</Text>
       {two && <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={sub} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, name * 0.55]} fillOpacity={dim ? 0.35 : 1}>{fmtMove(pct, digits)}</Text>}
     </group>
