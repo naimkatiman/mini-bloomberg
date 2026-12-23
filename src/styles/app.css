@@ -459,8 +459,8 @@ button.event:hover { background: var(--raised); }
   .tabs button { flex: 1; text-align: center; padding: 0 12px; min-height: 44px; font-size: var(--t3); }
   .stage-head { height: auto; }
   .stage-tools { gap: 6px; }
-  .stage-view { margin: 0 8px; height: clamp(340px, calc(100dvh - 392px), 660px); }
-  [data-view='map']:has(.pads) .stage-view { height: clamp(340px, calc(100dvh - 444px), 660px); }
+  .stage-view { margin: 0 8px; height: clamp(340px, calc(100svh - 336px), 660px); }
+  [data-view='map']:has(.pads) .stage-view { height: clamp(340px, calc(100svh - 388px), 660px); }
   [data-view='curve'] .stage-view, [data-view='globe'] .stage-view { height: clamp(300px, 42vh, 440px); }
   .event { min-height: 46px; }
   .summary { padding: 2px 12px 6px; flex-wrap: wrap; }

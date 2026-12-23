@@ -8,15 +8,15 @@ import * as THREE from 'three';
 import { useStore } from '../store';
 import { UNIVERSES, disp, type Stock } from '../data/universe';
 import { sectorPct } from '../lib/universe';
-import { squarify } from '../lib/treemap';
+import { STRETCH, squarify, squarifyWide, type Laid } from '../lib/treemap';
 import { moveCss, signCss } from '../lib/color';
 import { fmtMove, sectorText } from '../lib/map-text';
-import { mapSize } from './map-size';
+import { mapSize } from './camera';
 import { FONT } from './fonts';
 import { setHover } from './hover';
 import { REDUCED } from './motion';
 
-const GAP = 0.14, SECTOR_PAD = 0.5, HEAD = 1.6, HEAD_TWO = 2.5, HEAD_FS = 0.92;
+const GAP = 0.14, SECTOR_PAD = 0.5, HEAD = 1.9, HEAD_TWO = 2.85, HEAD_FS = 0.92;
 const H_PER_PCT = 0.36, PCT_MAX = 6; // world units per 1%, and where the height stops growing
 const FLOOR = '#14171b';
 
@@ -36,8 +36,11 @@ function useLayout(W: number, D: number) {
     const tiles: Tile[] = [], cells: { x: number; y: number; w: number; h: number }[] = [];
     const districts: District[] = outer.map((o) => {
       const label = sectorText(o.item.sec, o.w - SECTOR_PAD, HEAD_FS), head = label.two ? HEAD_TWO : HEAD;
-      const inner = squarify(o.item.stocks, (s) => Math.sqrt(capOf(s)) * 10, { x: o.x + SECTOR_PAD / 2, y: o.y + SECTOR_PAD / 2 + head, w: o.w - SECTOR_PAD, h: o.h - SECTOR_PAD - head });
-      for (const r of inner) { cells.push(r); tiles.push({ st: r.item, x: r.x + r.w / 2, z: r.y + r.h / 2, w: Math.max(0.05, r.w - GAP), d: Math.max(0.05, r.h - GAP) }); }
+      const box = { x: o.x + SECTOR_PAD / 2, y: o.y + SECTOR_PAD / 2 + head, w: o.w - SECTOR_PAD, h: o.h - SECTOR_PAD - head };
+      const tile = (r: Laid<Stock>): Tile => ({ st: r.item, x: r.x + r.w / 2, z: r.y + r.h / 2, w: Math.max(0.05, r.w - GAP), d: Math.max(0.05, r.h - GAP) });
+      // Of the ways to lay the same areas out, the one with the most readable names.
+      const ways = STRETCH.map((k) => squarifyWide(o.item.stocks, (s) => Math.sqrt(capOf(s)) * 10, box, k)), names = ways.map((l) => l.filter((r) => labelSize(tile(r), false) >= MIN_LABEL).length);
+      for (const r of ways[names.indexOf(Math.max(...names))]) { cells.push(r); tiles.push(tile(r)); }
       return { sec: o.item.sec, x: o.x, z: o.y, w: o.w, d: o.h, head: label };
     });
     return { tiles, districts, floor: floorWithWells(tiles, cells, districts, W, D) };
@@ -156,7 +159,8 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
 
   // Labels: only on tiles big enough to read.
   const isOld = (t: Tile) => { const q = quotes[t.st.s]; return anyLive && !!q && (!!q.saved || !q.live); };
-  const labels = tiles.map((t, i) => ({ t, i, old: isOld(t), ...labelSize(t, isOld(t)) })).filter(({ size }) => size >= 0.72);
+  const labels = tiles.map((t, i) => ({ t, i, old: isOld(t), size: labelSize(t, isOld(t)) })).filter(({ size }) => size >= MIN_LABEL);
+  const bare = tiles[selIdx] && !labels.some(({ i }) => i === selIdx) ? tiles[selIdx] : null;
   const on = { onPointerMove: onMove, onPointerOut: onOut, onClick };
 
   return (
@@ -176,27 +180,37 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
           </group>
         );
       })}
-      {labels.map(({ t, i, size, turned, old }) => <TileLabel key={t.st.s} t={t} idx={i} size={size} dim={isDim(i)} heights={heights} pct={quotes[t.st.s]?.pct ?? 0} old={old} turned={turned} />)}
+      {labels.map(({ t, i, size, old }) => <TileLabel key={t.st.s} t={t} idx={i} size={size} dim={isDim(i)} heights={heights} pct={quotes[t.st.s]?.pct ?? 0} old={old} />)}
+      {bare && <Tag t={bare} text={`${disp(bare.st.s)}${isOld(bare) ? '*' : ''} ${fmtMove(quotes[bare.st.s]?.pct ?? 0)}`} />}
     </group>
   );
 }
 
-const labelSize = (t: Tile, old: boolean) => {
-  const wide = (disp(t.st.s).length + (old ? 1 : 0)) * 0.6, size = Math.min((t.w - 0.2) / wide, t.d / 1.4, 1.9);
-  if (size >= 0.72) return { size, turned: false };
-  return { size: Math.min((t.d - 0.3) / wide, t.w / 1.25, 0.9), turned: true }; // a tall, narrow column carries its name along its side
-};
+const MIN_LABEL = 0.72; // a narrower column stays blank and is named on hover or tap
+const labelSize = (t: Tile, old: boolean) => Math.min((t.w - 0.2) / ((disp(t.st.s).length + (old ? 1 : 0)) * 0.6), t.d / 1.4, 1.9);
 
-function TileLabel({ t, idx, size, dim, heights, pct, old, turned }: { turned: boolean; t: Tile; idx: number; size: number; dim: boolean; heights: React.MutableRefObject<Float32Array>; pct: number; old: boolean }) {
+/** The name and move of a selected column too narrow to carry them, on a plate just above it. */
+function Tag({ t, text }: { t: Tile; text: string }) {
+  const fs = 1, w = text.length * 0.6 * fs + 0.7, over = { depthTest: false, transparent: true, toneMapped: false } as const;
+  return (
+    <group position={[t.x, H_PER_PCT * PCT_MAX, t.z]} rotation-x={-Math.PI / 2}>
+      <mesh renderOrder={31}><planeGeometry args={[w + 0.12, 1.72]} /><meshBasicMaterial color="#ffb02e" {...over} /></mesh>
+      <mesh renderOrder={32}><planeGeometry args={[w, 1.6]} /><meshBasicMaterial color="#0a0b0d" {...over} /></mesh>
+      <Text font={FONT} fontSize={fs} color="#fff" anchorX="center" anchorY="middle" renderOrder={33} material-depthTest={false}>{text}</Text>
+    </group>
+  );
+}
+
+function TileLabel({ t, idx, size, dim, heights, pct, old }: { t: Tile; idx: number; size: number; dim: boolean; heights: React.MutableRefObject<Float32Array>; pct: number; old: boolean }) {
   const g = useRef<THREE.Group>(null);
   useFrame(() => { if (g.current) g.current.position.y = Math.max(0, heights.current[idx] ?? 0) + 0.03; });
   // The same rule as the flat map: the name first, then its move, with one decimal when two do not fit.
   const room = t.w - 0.15, sub = Math.min(1.1, Math.max(0.74, Math.min(size * 0.6, room / 3.6)));
-  const digits = room >= sub * 3.6 ? 2 : 1, two = !turned && room >= sub * 3 && t.d >= 0.74 + sub + 0.5, name = two ? Math.min(size, t.d - sub - 0.5) : size;
+  const digits = room >= sub * 3.6 ? 2 : 1, two = room >= sub * 3 && t.d >= 0.74 + sub + 0.5, name = two ? Math.min(size, t.d - sub - 0.5) : size;
   // Toward the far edge where there is room, so a taller neighbour in front does not cover the move.
-  const back = turned ? 0 : Math.max(0, Math.min(0.4, ((t.d - name - (two ? sub * 1.2 : 0)) / 2) * 0.8));
+  const back = Math.max(0, Math.min(0.4, ((t.d - name - (two ? sub * 1.2 : 0)) / 2) * 0.8));
   return (
-    <group ref={g} position={[t.x, 0, t.z - back]} rotation-y={turned ? Math.PI / 2 : 0}>
+    <group ref={g} position={[t.x, 0, t.z - back]}>
       <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={name} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, two ? -sub * 0.55 : 0]} fillOpacity={dim ? 0.35 : 1}>{disp(t.st.s)}{old ? '*' : ''}</Text>
       {two && <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={sub} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, name * 0.55]} fillOpacity={dim ? 0.35 : 1}>{fmtMove(pct, digits)}</Text>}
     </group>

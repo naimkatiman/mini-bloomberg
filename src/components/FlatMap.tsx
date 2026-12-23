@@ -6,7 +6,7 @@ import { disp, type Stock } from '../data/universe';
 import { sectorPct, useUniverse } from '../lib/universe';
 import { moveCss, signCss } from '../lib/color';
 import { HEAD, HEAD_TWO, layoutMap } from '../lib/map-layout';
-import { ems, fmtMove as fmt, tileLines, tileText } from '../lib/map-text';
+import { MIN_FS, ems, fmtMove as fmt, groupPct, tileLines, tileText } from '../lib/map-text';
 import { useMedia } from '../lib/useMedia';
 import { setHover } from '../three/hover';
 import { SectorList } from './SectorList';
@@ -19,6 +19,7 @@ export function FlatMap() {
   const live = useStore((s) => !!s.sources.quotes?.live && !s.sources.quotes.stale);
   const set = useStore((s) => s.set);
   const touch = useMedia('(hover: none), (max-width: 900px)');
+  const min = useMedia('(max-width: 640px)') ? 10 : MIN_FS; // phones are held closer
   const u = useUniverse();
   const SECTORS = u.sectors, STOCKS = u.stocks;
   const setSymbol = useStore((s) => s.setSymbol);
@@ -32,9 +33,9 @@ export function FlatMap() {
   }, []);
   const capKey = u.id + STOCKS.map((s) => Math.round(Math.log(quotes[s.s]?.cap ?? s.cap) * 4)).join(',');
   const layout = useMemo(
-    () => layoutMap(SECTORS, STOCKS, (s: Stock) => quotes[s.s]?.cap ?? s.cap, { x: 0, y: 0, ...size }, { gap: 1, secGap: 6, fontSize: 12.5, more: touch ? 44 : 30 }),
+    () => layoutMap(SECTORS, STOCKS, (s: Stock) => quotes[s.s]?.cap ?? s.cap, { x: 0, y: 0, ...size }, { gap: 1, secGap: 6, fontSize: 12.5, fold: true, min }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [capKey, size.w, size.h, touch],
+    [capKey, size.w, size.h, min],
   );
   const [list, setList] = useState<string | null>(null); // the sector whose full list is open
 
@@ -63,21 +64,24 @@ export function FlatMap() {
               {tiles.map((t) => {
                 const s = t.stocks[0].s, { w, h } = t, cx = t.x + w / 2;
                 if (t.stocks.length > 1) {
-                  const n = t.stocks.length, all = tiles.length === 1, one = h < 30, y = tileLines(t.y + h / 2, one ? 11 : 14, one ? 0 : 11), count = all ? `${n}` : `+${n}`, word = all ? 'stocks' : 'more', open = () => { setHover(null); setList(sec.id); };
+                  const n = t.stocks.length, all = tiles.length === 1, gp = groupPct(t.stocks, quotes), open = () => { setHover(null); setList(sec.id); };
+                  const word = all ? `${n} stocks` : `+${n} more`, label = w >= ems(word) * 11 + 4 ? word : all ? `${n}` : `+${n}`;
+                  const two = gp != null && h >= 29 && w >= ems('+0.0%') * 11 + 2, y = tileLines(t.y + h / 2, 11, two ? 11 : 0);
                   return (
-                    <g key="more" className="ftile" role="button" tabIndex={0} aria-label={`${n} ${word} in ${sec.name}: open the list`} opacity={t.stocks.every((x) => dimmed(x.s)) ? 0.28 : 1}
+                    <g key="more" className="ftile" role="button" tabIndex={0} aria-label={`${n} ${all ? 'stocks' : 'more'} in ${sec.name}${gp != null ? `, together ${fmt(gp)}` : ''}: open the list`} opacity={t.stocks.every((x) => dimmed(x.s)) ? 0.28 : 1}
                       onClick={open} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); open(); } }}>
                       <title>{t.stocks.map((x) => `${disp(x.s)} ${fmt(pctOf(x.s))}`).join('\n')}</title>
-                      <rect x={t.x} y={t.y} width={w} height={h} fill="#20242b" />
+                      <rect x={t.x} y={t.y} width={w} height={h} fill={gp == null ? '#20242b' : moveCss(gp, cb)} />
                       {live && t.stocks.some((x) => { const q = quotes[x.s]; return q && (q.saved || !q.live); }) && <rect x={t.x} y={t.y} width={w} height={h} fill="url(#old-price)" />}
+                      <rect x={t.x + 2.5} y={t.y + 2.5} width={Math.max(0, w - 5)} height={Math.max(0, h - 5)} fill="none" stroke="#fff" strokeOpacity={0.4} strokeDasharray="2 2" />
                       {t.stocks.some((x) => x.s === symbol) && <rect x={t.x + 1} y={t.y + 1} width={Math.max(0, w - 2)} height={Math.max(0, h - 2)} fill="none" stroke="#ffb02e" strokeWidth={2} />}
-                      <text x={cx} y={y.name} fontSize={one ? 11 : 14} fill="#fff" textAnchor="middle" fontWeight={700}>{one && w >= ems(`${count} ${word}`) * 11 + 4 ? `${count} ${word}` : count}</text>
-                      {!one && <text x={cx} y={y.move} fontSize={11} fill="#fff" textAnchor="middle" fontWeight={500}>{word}</text>}
+                      <text x={cx} y={y.name} fontSize={11} fill="#fff" textAnchor="middle" fontWeight={500}>{label}</text>
+                      {two && <text x={cx} y={y.move} fontSize={11} fill="#fff" textAnchor="middle" fontWeight={500}>{fmt(gp!, w >= ems('+0.00%') * 11 + 4 ? 2 : 1)}</text>}
                     </g>
                   );
                 }
                 const q = quotes[s], p = pctOf(s), name = disp(s);
-                const { fs, pfs, digits } = tileText(name, w, h), y = tileLines(t.y + h / 2, fs, pfs);
+                const { fs, pfs, digits } = tileText(name, w, h, 28, min), y = tileLines(t.y + h / 2, fs, pfs);
                 return (
                   <g key={s} className="ftile" opacity={dimmed(s) ? 0.28 : 1}
                     onClick={() => setSymbol(s)}

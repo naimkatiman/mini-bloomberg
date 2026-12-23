@@ -1,38 +1,34 @@
 import { Suspense, useEffect, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { AdaptiveDpr, CameraControls, PerformanceMonitor } from '@react-three/drei';
+import { Spherical, Vector3 } from 'three';
 import type CameraControlsImpl from 'camera-controls';
 import { useStore } from '../store';
 import { MarketCity } from './MarketCity';
 import { YieldSurface } from './YieldSurface';
 import { WorldGlobe } from './WorldGlobe';
-import { mapSize } from './map-size';
+import { FOV, HALF, LIMITS, dragSpeed, keepOnMap, mapHome, mapShot, mapTour, rad, type Shot } from './camera';
 import { REDUCED } from './motion';
 import type { View } from '../lib/types';
 
-type Shot = [number, number, number, number, number, number];
-const FOV = 20; // a long lens: columns stand up straight instead of leaning away from the middle
-const HALF = Math.tan((FOV * Math.PI) / 360);
-// Home view: where to look, from which direction, and how much width and height must fit in the frame.
-const HOME: Record<View, { at: [number, number, number]; from: [number, number, number]; w: number; h: number }> = {
-  map: { at: [0, 0, -0.1], from: [0, 0.951, 0.309], w: 0, h: 0 }, // sized by mapSize
+// Home view of the curve and the globe: where to look, from which direction, and how much width and height must fit in the frame.
+const HOME: Record<Exclude<View, 'map'>, { at: [number, number, number]; from: [number, number, number]; w: number; h: number }> = {
   curve: { at: [1, 2.6, 2.2], from: [-0.4, 0.38, 0.84], w: 52, h: 26 },
   globe: { at: [0, 0, 0], from: [0, 0, 1], w: 31, h: 24 },
 };
 const TOUR_SEG = 2.2;
-const TOURS: Record<View, Shot[]> = {
-  map: [[-44, 30, 45, -2, 0, 0], [-13, 17, 37, 2, 0, -2], [35, 23, 32, 2, 0, -3]],
+const TOURS: Record<Exclude<View, 'map'>, Shot[]> = {
   curve: [[-52, 15, 34, 0, 3, 0], [31, 20, 58, 0, 3, 0]],
   globe: [[46, 27, 61, 0, 0, 0], [-61, -15, 46, 0, 0, 0]],
 };
 
 // Stand back just far enough for the whole scene, whatever the shape of the frame.
 function shot(v: View, aspect: number): Shot {
-  const { at, from, w, h } = HOME[v];
-  const need = v === 'map' ? mapSize(aspect).view : Math.max(h, w / aspect);
-  const d = need / 2 / HALF;
+  if (v === 'map') return mapHome(aspect);
+  const { at, from, w, h } = HOME[v], d = Math.max(h, w / aspect) / 2 / HALF;
   return [at[0] + from[0] * d, at[1] + from[1] * d, at[2] + from[2] * d, ...at];
 }
+const target = new Vector3(), around = new Spherical();
 
 function Rig({ focus }: { focus: React.MutableRefObject<((x: number, z: number, h: number) => void) | null> }) {
   const view = useStore((s) => s.view);
@@ -42,28 +38,43 @@ function Rig({ focus }: { focus: React.MutableRefObject<((x: number, z: number, 
   const size = useThree((s) => s.size);
   useEffect(() => {
     const c = ctl.current; if (!c) return;
+    const aspect = size.width / size.height, home = shot(view, aspect), { turn, tilt } = LIMITS[view], speed = dragSpeed(view, aspect);
+    [c.minAzimuthAngle, c.maxAzimuthAngle] = turn;
+    [c.minPolarAngle, c.maxPolarAngle] = tilt;
+    c.azimuthRotateSpeed = speed.turn;
+    c.polarRotateSpeed = speed.tilt;
     c.minDistance = view === 'globe' ? 22 : 12;
-    c.maxDistance = view === 'globe' ? 180 : 320;
-    c.maxPolarAngle = view === 'globe' ? Math.PI : Math.PI * 0.47;
-    c.setLookAt(...shot(view, size.width / size.height), placed.current === view && !REDUCED); // a new view starts in place
+    c.maxDistance = Math.hypot(home[0] - home[3], home[1] - home[4], home[2] - home[5]) * (view === 'map' ? 1.25 : 2);
+    c.setLookAt(...home, placed.current === view && !REDUCED); // a new view starts in place
     placed.current = view;
   }, [view, size.width, size.height]);
   useEffect(() => {
     const move = !REDUCED;
-    focus.current = (x, z, h) => ctl.current?.setLookAt(x + 4, h + 26, z + 22, x, Math.max(0, h * 0.5), z, move);
-    const reset = () => { const c = ctl.current; tour.current = null; c?.setLookAt(...shot(useStore.getState().view, aspectOf(c)), move); };
+    focus.current = (x, z, h) => {
+      const c = ctl.current; if (!c) return;
+      tour.current = null;
+      c.setLookAt(...mapShot(x, z, c.getSpherical(around, true).theta, rad(34), 34, aspectOf(c), Math.max(0, h * 0.5)), move); // closer, from the side it is seen from now
+    };
+    const reset = () => { const c = ctl.current; tour.current = null; if (!c) return; c.setLookAt(...shot(useStore.getState().view, aspectOf(c)), move); c.normalizeRotations(); /* the short way round */ };
     const step = (e: Event) => {
       const { turn, zoom } = (e as CustomEvent<{ turn?: number; zoom?: number }>).detail, c = ctl.current; if (!c) return;
       if (turn) c.rotate((turn * Math.PI) / 12, 0, move);
       if (zoom) c.dollyTo(Math.min(c.maxDistance, Math.max(c.minDistance, c.distance * (zoom > 0 ? 0.8 : 1.25))), move);
     };
-    const startTour = () => { (window as any).__mbTourPending = false; const v = useStore.getState().view, home = shot(v, ctl.current ? aspectOf(ctl.current) : 1.6); tour.current = { t: 0, keys: [home, ...TOURS[v], home] }; };
+    const startTour = () => { (window as any).__mbTourPending = false; const v = useStore.getState().view, aspect = ctl.current ? aspectOf(ctl.current) : 1.6, home = shot(v, aspect); tour.current = { t: 0, keys: [home, ...(v === 'map' ? mapTour(aspect) : TOURS[v]), home] }; };
     if ((window as any).__mbTourPending) setTimeout(startTour, 300);
     const stopTour = () => { tour.current = null; };
     const on: [string, (e: Event) => void][] = [['mb:reset-camera', reset], ['mb:camera', step], ['mb:tour', startTour], ['pointerdown', stopTour], ['wheel', stopTour]];
     for (const [k, f] of on) window.addEventListener(k, f);
     return () => { for (const [k, f] of on) window.removeEventListener(k, f); };
   }, [focus]);
+  // While the map is turned, tilted, moved or zoomed, slide it so that it keeps filling the frame.
+  useFrame(() => {
+    const c = ctl.current; if (!c || view !== 'map' || tour.current) return;
+    c.getTarget(target, true); c.getSpherical(around, true);
+    const at = keepOnMap(target.x, target.z, around.theta, around.phi, around.radius, aspectOf(c));
+    if (Math.abs(at.x - target.x) + Math.abs(at.z - target.z) > 0.01) c.moveTo(at.x, target.y, at.z, !REDUCED);
+  });
   // The tour: glide through a few framed shots, then settle on the home shot. With reduced motion it cuts instead.
   useFrame((_, dt) => {
     const tr = tour.current, c = ctl.current; if (!tr || !c) return;

@@ -36,3 +36,8 @@ export function squarify<T>(items: T[], value: (t: T) => number, box: Rect, sort
   if (row.length) layout(row);
   return out;
 }
+
+/** Names are wider than tall: the same areas laid out `k` times wider hold more of them. */
+export const STRETCH = [1, 1.4, 1.8, 2.3];
+export const squarifyWide = <T,>(items: T[], value: (t: T) => number, box: Rect, k: number, sort = true): Laid<T>[] =>
+  squarify(items, value, { ...box, h: box.h * k }, sort).map((r) => ({ ...r, y: box.y + (r.y - box.y) / k, h: r.h / k }));

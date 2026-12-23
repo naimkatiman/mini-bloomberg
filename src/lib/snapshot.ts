@@ -42,7 +42,7 @@ export function drawSnapshot(): HTMLCanvasElement {
   // The map, laid out exactly like the flat map.
   const capOf = (s: Stock) => q[s.s]?.cap ?? s.cap;
   const box = { x: SIDE, y: TOP - 6, w: W - SIDE * 2, h: H - TOP - BOTTOM + 2 };
-  for (const o of layoutMap(u.sectors, u.stocks, capOf, box, { gap: 1, secGap: 6, fontSize: 13, more: 0 })) {
+  for (const o of layoutMap(u.sectors, u.stocks, capOf, box, { gap: 1, secGap: 6, fontSize: 13, fold: false })) {
     const sp = sectorPct(o.sec, u.stocks, q);
     g.font = `700 13px ${MONO}`; g.fillStyle = '#ffb02e';
     g.fillText(o.head.name, o.x, o.y + 15);

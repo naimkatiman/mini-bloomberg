@@ -118,13 +118,17 @@ function Tower({ m, pct: p, open, color, selected, onClick, onHover, near }: { n
     if (!root.current) return;
     root.current.getWorldPosition(wp);
     const facing = wp.clone().normalize().dot(camera.position.clone().normalize());
-    root.current.visible = facing > 0.12; // towers on the far side or the limb are hidden
+    root.current.visible = facing > 0.3; // towers on the far side or the limb are hidden, together with their labels
     if (!chip.current) return;
-    chip.current.style.visibility = facing > 0.4 ? 'visible' : 'hidden';
-    if (facing <= 0.4) return;
-    // Keep the whole label inside the picture on a narrow screen.
-    const x = (root.current.localToWorld(wp.set(0, h, 0)).project(camera).x + 1) / 2 * size.width, half = chip.current.offsetWidth / 2 + 4;
-    chip.current.style.transform = `translate(${Math.max(half, Math.min(size.width - half, x)) - x}px, -14px)`;
+    chip.current.style.visibility = facing > 0.3 ? 'visible' : 'hidden';
+    if (facing <= 0.3) return;
+    // Push the label away from the middle of the globe, clear of its own markers, and keep it inside the picture.
+    root.current.localToWorld(wp.set(0, h, 0)).project(camera);
+    const x = ((wp.x + 1) / 2) * size.width, y = ((1 - wp.y) / 2) * size.height; // the globe's middle is the middle of the frame
+    const dx = x - size.width / 2, dy = y - size.height / 2, far = Math.hypot(dx, dy) || 1, hw = chip.current.offsetWidth / 2, hh = chip.current.offsetHeight / 2;
+    const push = Math.min(hw / Math.max(Math.abs(dx / far), 1e-3), hh / Math.max(Math.abs(dy / far), 1e-3)) + 8;
+    const inside = (v: number, half: number, all: number) => Math.max(half + 4, Math.min(all - half - 4, v));
+    chip.current.style.transform = `translate(${inside(x + (dx / far) * push, hw, size.width) - x}px, ${inside(y + (dy / far) * push, hh, size.height) - y}px)`;
   });
   return (
     <group position={base} quaternion={q} ref={root}>
