@@ -10,18 +10,19 @@ import { UNIVERSES, disp, type Stock } from '../data/universe';
 import { sectorPct } from '../lib/universe';
 import { squarify } from '../lib/treemap';
 import { moveCss, signCss } from '../lib/color';
+import { sectorText } from '../lib/map-text';
 import { FONT } from './fonts';
 import { setHover } from './hover';
 import { REDUCED } from './motion';
 
-const GAP = 0.14, SECTOR_PAD = 0.5, HEAD = 0.95;
-export const H_PER_PCT = 0.85, PCT_MAX = 6; // world units per 1%, and where the height stops growing
+const GAP = 0.14, SECTOR_PAD = 0.5, HEAD = 1.35;
+const H_PER_PCT = 0.6, PCT_MAX = 6; // world units per 1%, and where the height stops growing
 const FLOOR = '#14171b';
 
-export type Tile = { st: Stock; x: number; z: number; w: number; d: number };
+type Tile = { st: Stock; x: number; z: number; w: number; d: number };
 type District = { sec: (typeof UNIVERSES)['us']['sectors'][number]; x: number; z: number; w: number; d: number };
 
-export function useLayout(portrait = false) {
+function useLayout(portrait = false) {
   const quotes = useStore((s) => s.quotes);
   const uid = useStore((s) => s.universe);
   const { sectors: SECTORS, stocks: STOCKS } = UNIVERSES[uid];
@@ -151,7 +152,7 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
   };
 
   // Labels: only on tiles big enough to read.
-  const labels = tiles.map((t, i) => ({ t, i, size: labelSize(t) })).filter(({ size }) => size > 0.5);
+  const labels = tiles.map((t, i) => ({ t, i, size: labelSize(t) })).filter(({ size }) => size > 0.6);
   const on = { onPointerMove: onMove, onPointerOut: onOut, onClick };
 
   return (
@@ -162,12 +163,12 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
       <mesh geometry={floor}><meshBasicMaterial color={FLOOR} toneMapped={false} side={THREE.DoubleSide} /></mesh>
       {districts.map((d) => {
         const p = sectorPct(d.sec, UNIVERSES[uid].stocks, quotes), sel = highlight.kind === 'sector' && highlight.id === d.sec.id;
-        const size = Math.min(0.74, (d.w - 0.6) / (d.sec.name.length * 0.62 + 5.4));
-        const z = d.z + SECTOR_PAD / 2 + HEAD / 2;
+        const size = 0.95, label = sectorText(d.sec, d.w - SECTOR_PAD, size);
+        const z = d.z + SECTOR_PAD / 2 + 0.4; // against the far edge, clear of the columns in front of it
         return (
           <group key={d.sec.id}>
-            <Text font={FONT} position={[d.x + SECTOR_PAD / 2, 0.02, z]} rotation-x={-Math.PI / 2} fontSize={size} color={sel ? '#ffb02e' : '#e6e8eb'} anchorX="left" anchorY="middle">{d.sec.name}</Text>
-            <Text font={FONT} position={[d.x + d.w - SECTOR_PAD / 2, 0.02, z]} rotation-x={-Math.PI / 2} fontSize={size} color={signCss(p, cb)} anchorX="right" anchorY="middle">{fmtPct(p)}</Text>
+            <Text font={FONT} position={[d.x + SECTOR_PAD / 2, 0.02, z]} rotation-x={-Math.PI / 2} fontSize={size} color={sel ? '#ffb02e' : '#e6e8eb'} anchorX="left" anchorY="middle">{label.name}</Text>
+            {label.move && <Text font={FONT} position={[d.x + d.w - SECTOR_PAD / 2, 0.02, z]} rotation-x={-Math.PI / 2} fontSize={size} color={signCss(p, cb)} anchorX="right" anchorY="middle">{fmtPct(p)}</Text>}
           </group>
         );
       })}
@@ -180,18 +181,16 @@ export function MarketCity({ onFocus }: { onFocus: (x: number, z: number, h: num
 const fmtPct = (p: number) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(2)}%`;
 const labelSize = (t: Tile) => Math.min((t.w - 0.2) / (disp(t.st.s).length * 0.62), t.d / 1.5, 1.15);
 
-/** A ruler standing on the floor: how tall 2%, 4% and 6% are. */
+/** A ruler standing on the floor: how tall 6% is. */
 function HeightScale({ x, z }: { x: number; z: number }) {
   const line = { color: '#a0a6b0', lineWidth: 1 };
   return (
     <group position={[x, 0, z]}>
       <Line points={[[0, 0, 0], [0, PCT_MAX * H_PER_PCT, 0]]} {...line} />
-      {[0, 2, 4, 6].map((p) => (
-        <group key={p} position={[0, p * H_PER_PCT, 0]}>
-          <Line points={[[-0.35, 0, 0], [0, 0, 0]]} {...line} />
-          <Billboard position={[-0.5, 0, 0]}><Text font={FONT} fontSize={0.72} color="#c9ced6" anchorX="right" anchorY="middle">{p === PCT_MAX ? '6%+' : `${p}%`}</Text></Billboard>
-        </group>
-      ))}
+      <group position={[0, PCT_MAX * H_PER_PCT, 0]}>
+        <Line points={[[-0.35, 0, 0], [0, 0, 0]]} {...line} />
+        <Billboard position={[-0.5, 0, 0]}><Text font={FONT} fontSize={0.8} color="#c9ced6" anchorX="right" anchorY="middle">6%+</Text></Billboard>
+      </group>
     </group>
   );
 }
@@ -199,7 +198,7 @@ function HeightScale({ x, z }: { x: number; z: number }) {
 function TileLabel({ t, idx, size, dim, heights, pct }: { t: Tile; idx: number; size: number; dim: boolean; heights: React.MutableRefObject<Float32Array>; pct: number }) {
   const g = useRef<THREE.Group>(null);
   useFrame(() => { if (g.current) g.current.position.y = Math.max(0, heights.current[idx] ?? 0) + 0.03; });
-  const sub = Math.max(0.5, size * 0.56), two = t.d > size + sub + 0.55 && t.w > sub * 4.4;
+  const sub = Math.max(0.64, size * 0.58), two = t.d > size + sub + 0.55 && t.w > sub * 4.4;
   return (
     <group ref={g} position={[t.x, 0, t.z]}>
       <Text font={FONT} rotation-x={-Math.PI / 2} fontSize={size} color="#fff" anchorX="center" anchorY="middle" position={[0, 0, two ? -sub * 0.62 : 0]} fillOpacity={dim ? 0.35 : 1}>{disp(t.st.s)}</Text>

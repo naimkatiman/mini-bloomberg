@@ -131,6 +131,7 @@ select { padding-right: 6px; cursor: pointer; width: 132px; }
 .try-btn:hover kbd { border-color: var(--amber); }
 .intro-group.end { gap: 16px; margin-left: auto; }
 .intro-group.try { order: 1; flex-basis: 100%; }
+@media (min-width: 901px) and (max-width: 1240px) { .intro { padding-right: 12px; } .intro-group.end { padding-right: 0; } .intro-group.try { gap: 6px; } .try-btn { gap: 5px; padding: 0; font-size: var(--t1); } }
 .brief { align-items: flex-start; flex-wrap: nowrap; }
 .brief-quiet { flex: 1; }
 .brief-moves { flex: 1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 16px; min-width: 0; }
@@ -183,7 +184,7 @@ button.lead:hover > span:first-child, button.fact:hover b { color: var(--amber);
 .ftile, .fsec { cursor: pointer; }
 .ftile:hover > rect:first-child { stroke: #fff; stroke-width: 1; }
 .fsec:hover text:first-of-type { fill: #ffb02e; }
-.pad { position: absolute; right: 12px; bottom: 8px; z-index: 30; display: flex; border: 1px solid var(--line-2); border-radius: 2px; background: var(--panel); }
+.pad { display: flex; border: 1px solid var(--line-2); border-radius: 2px; background: var(--panel); }
 .pad button { width: 30px; height: 28px; display: grid; place-items: center; color: var(--muted); }
 .pad button + button { border-left: 1px solid var(--line-2); }
 .pad button:hover { color: var(--text); background: var(--raised); }
@@ -241,8 +242,9 @@ button.lead:hover > span:first-child, button.fact:hover b { color: var(--amber);
 .movers + .movers { border-left: 1px solid var(--line); }
 .movers-head { flex: none; width: 100%; padding: 5px 12px 3px; background: var(--panel); color: var(--muted); font-size: var(--t1); }
 .movers-head:hover { color: var(--amber); }
-.movers li button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 12px; min-height: 26px; }
+.movers li button { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 4px; padding: 0 10px 0 12px; min-height: 26px; }
 .movers li button:hover { background: var(--raised); }
+.movers .pct { font-size: var(--t1); }
 .movers b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- chart and calendar ---------- */
@@ -475,8 +477,9 @@ button.event:hover { background: var(--raised); }
   .tabs .short { display: inline; }
   .stage-head { flex-direction: column; gap: 0; padding: 0; }
   .tabs button:last-child { border-right: 0; }
-  .stage-tools { padding: 6px 8px; border-top: 1px solid var(--line); }
+  .stage-tools { flex-wrap: wrap; padding: 6px 8px; border-top: 1px solid var(--line); }
   .stage-tools .icon-btn { margin-left: auto; }
+  [data-view='map'] .pad { order: 1; }
   .stage-tools .btn span { display: none; }
   .stage-tools .btn { width: 44px; padding: 0; justify-content: center; }
   .stage-foot .note { flex-basis: 100%; order: 3; }

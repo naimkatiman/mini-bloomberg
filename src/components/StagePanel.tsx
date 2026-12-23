@@ -35,7 +35,7 @@ export function StagePanel() {
       {view === 'map' ? <MapSummary /> : view === 'curve' ? <CurveSummary /> : <WorldSummary />}
       <div className="stage-body">
         <div className="stage-view">
-          {flat ? <FlatMap /> : <Suspense fallback={<div className="stage-loading">Loading the 3D view</div>}><Stage /><CameraPad /></Suspense>}
+          {flat ? <FlatMap /> : <Suspense fallback={<div className="stage-loading">Loading the 3D view</div>}><Stage /></Suspense>}
         </div>
         {view === 'curve' && <CurveInset />}
         {view === 'globe' && <SessionStrip />}
@@ -68,6 +68,7 @@ function StageHead() {
             <button className={map3d ? 'on' : ''} aria-pressed={map3d} onClick={() => set({ map3d: true })} title="See the map in 3D">3D</button>
           </span>
         )}
+        {(view !== 'map' || map3d) && <CameraPad />}
         <button className="icon-btn" onClick={() => { set({ highlight: { kind: 'none' } }); window.dispatchEvent(new Event('mb:reset-camera')); }} title="Reset view (Esc)" aria-label="Reset view"><Undo2 {...ICO} /></button>
         {view === 'map' && <button className="btn" onClick={() => import('../lib/snapshot').then((m) => m.shareSnapshot())} title="Save or share today's map as a picture (type: share)"><Share2 {...ICO} /><span>Share</span></button>}
       </div>
@@ -111,7 +112,7 @@ function MapFoot() {
         <span className="swatches">{[-3, -2, -1, 0, 1, 2, 3].map((p) => <i key={p} style={{ background: moveCss(p, cb) }} />)}</span>
         <span className="num">+3%</span>
       </span>
-      <span className="note">{map3d ? 'Size = market cap · Height = move · Below the floor = down' : 'Size = market cap · Colour = today\'s move'}{mixed ? ' · Hatched = not a live price' : ''}</span>
+      <span className="note">{map3d ? 'Size = market cap · Height = move · Sunk = down' : 'Size = market cap · Colour = today\'s move'}{mixed ? ' · Hatched = not a live price' : ''}</span>
       <span className="filters">
         <span className="seg" role="group" aria-label="Highlight">
           <button className={hl.kind === 'none' ? 'on' : ''} aria-pressed={hl.kind === 'none'} onClick={() => pick('none')}>All</button>
@@ -153,7 +154,7 @@ function CurveSummary() {
       <span className="lead"><span>US 10-year</span><b className="num">{c.y10 != null ? `${c.y10.toFixed(2)}%` : '—'}</b>{delta(c.d10)}</span>
       <span className="fact" title="10-year minus 2-year yield. Below zero, the curve is inverted."><small>2s10s</small><b className="num">{bp(c.s2)}</b>{delta(c.d2)}</span>
       <span className="fact wide-only" title="10-year minus 3-month yield"><small>3m10y</small><b className="num">{bp(c.s3)}</b>{delta(c.d3)}</span>
-      <span className="fact wide-only">{c.s2 != null && c.s2 < 0 ? 'Curve inverted' : 'Curve upward sloping'}</span>
+      <span className={`fact wide-only ${c.s2 != null && c.s2 < 0 ? '' : 'worst'}`}>{c.s2 != null && c.s2 < 0 ? 'Curve inverted' : 'Curve upward sloping'}</span>
       <span className={`status ${src?.live ? '' : 'demo'}`}>{src?.live ? `US Treasury, ${day}${src.stale ? ' · saved copy' : ''}` : 'demo curve'}</span>
     </div>
   );

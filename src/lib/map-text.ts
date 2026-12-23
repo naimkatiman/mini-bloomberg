@@ -18,7 +18,7 @@ export function tileText(name: string, w: number, h: number, max = 20) {
 
 /** The longest sector name that fits, with room for its move when possible. */
 export function sectorText(sec: Sector, w: number, size = 12.5) {
-  const names = [sec.name, SHORT[sec.id] ?? sec.name, sec.etf || sec.name.slice(0, 4)];
+  const names = [sec.name, SHORT[sec.id] ?? sec.name];
   const withMove = names.find((n) => ems(n) * size + size * 4 < w);
-  return { name: withMove ?? names.find((n) => ems(n) * size < w) ?? '', move: !!withMove };
+  return { name: withMove ?? names.find((n) => ems(n) * size < w) ?? (ems(sec.etf || 'WWWWWWWW') * size < w ? sec.etf : ''), move: !!withMove };
 }

@@ -10,24 +10,28 @@ import { REDUCED } from './motion';
 import type { View } from '../lib/types';
 
 type Shot = [number, number, number, number, number, number];
-const SHOTS: Record<View, Shot> = {
-  map: [0, 50, 33, -0.6, 0, 1],
-  curve: [-22, 21, 47, 0.5, 3.6, 0],
-  globe: [0, 0, 51, 0, 0, 0],
+const FOV = 20; // a long lens: columns stand up straight instead of leaning away from the middle
+const HALF = Math.tan((FOV * Math.PI) / 360);
+// Home view: where to look, from which direction, and how much width and height must fit in the frame.
+const HOME: Record<View, { at: [number, number, number]; from: [number, number, number]; w: number; h: number }> = {
+  map: { at: [-1.3, 0, 0.4], from: [0, 0.927, 0.375], w: 51.5, h: 26.5 },
+  curve: { at: [1, 2.6, 2.2], from: [-0.4, 0.38, 0.84], w: 52, h: 26 },
+  globe: { at: [0, 0, 0], from: [0, 0, 1], w: 26, h: 24 },
 };
 const TOUR_SEG = 2.2;
 const TOURS: Record<View, Shot[]> = {
-  map: [SHOTS.map, [-30, 20, 30, -2, 0, 0], [-8, 11, 24, 2, 0, -2], [24, 15, 20, 2, 0, -3], SHOTS.map],
-  curve: [SHOTS.curve, [-34, 10, 22, 0, 3, 0], [20, 14, 38, 0, 3, 0], SHOTS.curve],
-  globe: [SHOTS.globe, [30, 18, 40, 0, 0, 0], [-40, -10, 30, 0, 0, 0], SHOTS.globe],
+  map: [[-44, 30, 45, -2, 0, 0], [-13, 17, 37, 2, 0, -2], [35, 23, 32, 2, 0, -3]],
+  curve: [[-52, 15, 34, 0, 3, 0], [31, 20, 58, 0, 3, 0]],
+  globe: [[46, 27, 61, 0, 0, 0], [-61, -15, 46, 0, 0, 0]],
 };
 
-// Pull the camera back on narrow stages so the whole scene always fits.
+// Stand back just far enough for the whole scene, whatever the shape of the frame.
 function shot(v: View, aspect: number): Shot {
-  if (v === 'map' && aspect < 0.95) return [0, 82, 34, -0.6, 0, 1.5];
-  const [x, y, z, tx, ty, tz] = SHOTS[v];
-  const k = Math.max(1, (v === 'globe' ? 1.1 : v === 'curve' ? 1.55 : 1.62) / Math.max(0.4, aspect));
-  return [tx + (x - tx) * k, ty + (y - ty) * k, tz + (z - tz) * k, tx, ty, tz];
+  const tall = v === 'map' && aspect < 0.95; // the map itself is laid out upright on a narrow frame
+  const { at, from, w, h } = HOME[v];
+  const need = tall ? Math.max(40, 32 / aspect) : Math.max(h, w / aspect);
+  const d = need / 2 / HALF;
+  return [at[0] + from[0] * d, at[1] + from[1] * d, at[2] + from[2] * d, ...at];
 }
 
 function Rig({ focus }: { focus: React.MutableRefObject<((x: number, z: number, h: number) => void) | null> }) {
@@ -38,22 +42,22 @@ function Rig({ focus }: { focus: React.MutableRefObject<((x: number, z: number, 
   const size = useThree((s) => s.size);
   useEffect(() => {
     const c = ctl.current; if (!c) return;
-    c.minDistance = view === 'globe' ? 14 : 6;
-    c.maxDistance = view === 'globe' ? 90 : 160;
+    c.minDistance = view === 'globe' ? 22 : 12;
+    c.maxDistance = view === 'globe' ? 180 : 320;
     c.maxPolarAngle = view === 'globe' ? Math.PI : Math.PI * 0.47;
     c.setLookAt(...shot(view, size.width / size.height), placed.current === view && !REDUCED); // a new view starts in place
     placed.current = view;
   }, [view, size.width, size.height]);
   useEffect(() => {
     const move = !REDUCED;
-    focus.current = (x, z, h) => ctl.current?.setLookAt(x + 3, Math.max(13, h + 11), z + 13, x, Math.max(0, h * 0.5), z, move);
+    focus.current = (x, z, h) => ctl.current?.setLookAt(x + 4, h + 26, z + 22, x, Math.max(0, h * 0.5), z, move);
     const reset = () => { const c = ctl.current; tour.current = null; c?.setLookAt(...shot(useStore.getState().view, aspectOf(c)), move); };
     const step = (e: Event) => {
       const { turn, zoom } = (e as CustomEvent<{ turn?: number; zoom?: number }>).detail, c = ctl.current; if (!c) return;
       if (turn) c.rotate((turn * Math.PI) / 12, 0, move);
       if (zoom) c.dollyTo(Math.min(c.maxDistance, Math.max(c.minDistance, c.distance * (zoom > 0 ? 0.8 : 1.25))), move);
     };
-    const startTour = () => { (window as any).__mbTourPending = false; tour.current = { t: 0, keys: TOURS[useStore.getState().view] }; };
+    const startTour = () => { (window as any).__mbTourPending = false; const v = useStore.getState().view, home = shot(v, ctl.current ? aspectOf(ctl.current) : 1.6); tour.current = { t: 0, keys: [home, ...TOURS[v], home] }; };
     if ((window as any).__mbTourPending) setTimeout(startTour, 300);
     const stopTour = () => { tour.current = null; };
     const on: [string, (e: Event) => void][] = [['mb:reset-camera', reset], ['mb:camera', step], ['mb:tour', startTour], ['pointerdown', stopTour], ['wheel', stopTour]];
@@ -65,7 +69,7 @@ function Rig({ focus }: { focus: React.MutableRefObject<((x: number, z: number, 
     const tr = tour.current, c = ctl.current; if (!tr || !c) return;
     tr.t += Math.min(dt, 0.1);
     const i = Math.floor(tr.t / TOUR_SEG);
-    if (i >= tr.keys.length - 1) { tour.current = null; c.setLookAt(...shot(useStore.getState().view, aspectOf(c)), !REDUCED); return; }
+    if (i >= tr.keys.length - 1) { tour.current = null; c.setLookAt(...tr.keys[tr.keys.length - 1], !REDUCED); return; }
     const u = tr.t / TOUR_SEG - i, e = REDUCED ? 0 : u * u * (3 - 2 * u);
     const a = tr.keys[i], b = tr.keys[i + 1];
     c.setLookAt(...(a.map((v, k) => v + (b[k] - v) * e) as Shot), false);
@@ -93,7 +97,7 @@ export function Stage() {
     <Canvas
       className="stage-canvas"
       dpr={quality === 2 ? [1, 2] : quality === 1 ? [1, 1.25] : 0.75}
-      camera={{ position: SHOTS[view].slice(0, 3) as [number, number, number], fov: 30, near: 1, far: 500 }}
+      camera={{ position: shot(view, 1.6).slice(0, 3) as [number, number, number], fov: FOV, near: 1, far: 900 }}
       gl={{ antialias: quality > 0, powerPreference: 'high-performance', alpha: true }}
       onPointerMissed={() => window.dispatchEvent(new Event('mb:clear-hover'))}
     >
