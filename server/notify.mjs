@@ -75,7 +75,8 @@ async function checkAlerts(sources) {
 
 export async function briefText(sources) {
   const wl = state.watchlist.length ? state.watchlist : ['SPY', 'QQQ', 'BTC-USD'];
-  const { data, stale, fresh = [] } = await sources.quotes({ symbols: wl.join(',') });
+  const waiting = (state.alerts || []).filter((a) => !a.fired && !state.fired[a.id]);
+  const { data, stale, fresh = [] } = await sources.quotes({ symbols: [...new Set([...wl, ...waiting.map((a) => a.s)])].join(',') });
   const moves = wl.map((s) => data[s]).filter(Boolean).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 5);
   const label = (q) => (q.s.endsWith('.KL') && q.name ? q.name.toUpperCase() : q.s.replace('-USD', '').replace('=F', '').replace('=X', ''));
   const money = (q) => `${q.cur === 'MYR' || q.s.endsWith('.KL') ? 'RM' : ''}${fmt(q.price)}`;
@@ -84,6 +85,8 @@ export async function briefText(sources) {
   const why = (q) => { const n = (q.name || '').split(/[ .,]/)[0]; const re = n.length >= 4 ? new RegExp(`\\b${n.replace(/[^\w]/g, '')}\\b`, 'i') : null; return heads.find((h) => h.syms.includes(q.s) || re?.test(h.title))?.title; };
   const lines = stale ? [`${fresh.length ? 'Some prices' : 'Prices'} are from ${new Date(stale).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}: ${fresh.length ? 'part of the price source' : 'the price source'} is not answering.`] : [];
   lines.push(...moves.flatMap((q) => { const w = Math.abs(q.pct) >= 1 ? why(q) : null; return [`${label(q)} ${money(q)} ${pct(q.pct)}`, ...(w ? [`  ${w.slice(0, 110)}`] : [])]; }));
+  const near = waiting.filter((a) => data[a.s] && (!stale || fresh.includes(a.s))).map((a) => ({ a, move: ((a.px - data[a.s].price) / data[a.s].price) * 100 })).sort((x, y) => Math.abs(x.move) - Math.abs(y.move))[0];
+  if (near) lines.push(`Nearest alert: ${label(data[near.a.s])} ${near.a.op === '>' ? 'above' : 'below'} ${fmt(near.a.px)}, needs to go ${near.move >= 0 ? 'up' : 'down'} ${Math.abs(near.move).toFixed(1)}%`);
   try {
     const cal = await sources.calendar();
     const next = cal.data.filter((e) => e.t > Date.now()).sort((a, b) => a.t - b.t)[0];

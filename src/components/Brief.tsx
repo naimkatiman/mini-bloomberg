@@ -1,3 +1,4 @@
+import { pendingAlerts, moveText } from '../lib/alerts';
 import { useEffect, useRef, useState } from 'react';
 import { Coffee, X, Bell, CalendarClock, Sparkles } from 'lucide-react';
 import { useStore } from '../store';
@@ -86,6 +87,7 @@ export function Brief() {
       )}
       {Object.keys(held).length > 0 && <p className="brief-line brief-book">Your holdings: {Object.entries(held).map(([c, v]) => <b key={c} className={v >= 0 ? 'up' : 'down'}>{money(v, c)}</b>)} since then</p>}
       {!!fired.length && <p className="brief-line"><Bell size={12} />{fired.length === 1 ? '1 alert fired' : `${fired.length} alerts fired`}: {fired.slice(0, 2).map((a) => `${a.s} ${a.op === '>' ? 'above' : 'below'} ${a.px}`).join(', ')}</p>}
+      {(() => { const n = pendingAlerts(alerts, quotes).find((x) => x.move !== undefined); return n ? <p className="brief-line"><Bell size={12} />Nearest alert: {disp(n.a.s)} {n.a.op === '>' ? 'above' : 'below'} {n.a.px.toLocaleString()}, needs to go {moveText(n.move!)}<button className="linkish" onClick={() => { close(); window.dispatchEvent(new Event('mb:focus-alerts')); }}>all alerts</button></p> : null; })()}
       <p className="brief-line"><span className={`dot ${usOpen ? 'on' : ''}`} />{usOpen ? 'US market is open' : usNext ? `US opens ${fmtLocal(usNext.t)} · in ${countdown(usNext.t.getTime(), now)}` : 'US closed'}</p>
       {next && <p className="brief-line"><CalendarClock size={12} />Next: {next.title} · {fmtLocal(new Date(next.t))} · in {countdown(next.t, now)}</p>}
       {!useStore.getState().push.length && <p className="brief-line"><button className="linkish" onClick={() => { close(); set({ phoneOpen: true }); }}>Get this on your phone every morning →</button></p>}

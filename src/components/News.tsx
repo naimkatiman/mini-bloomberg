@@ -1,9 +1,10 @@
+import { pendingAlerts, moveText } from '../lib/alerts';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { BellRing, Landmark, Newspaper, Zap } from 'lucide-react';
 import { useStore } from '../store';
 import { ago } from '../lib/format';
 import { palette } from '../lib/color';
-import { nameOf } from '../data/universe';
+import { disp, nameOf } from '../data/universe';
 import { isBait } from '../lib/why';
 import type { NewsItem } from '../lib/types';
 
@@ -27,7 +28,9 @@ export function News() {
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 20_000); return () => clearInterval(t); }, []);
   useEffect(() => {
     const f = () => { setTab('All'); ref.current?.classList.add('flash'); setTimeout(() => ref.current?.classList.remove('flash'), 1200); };
-    window.addEventListener('mb:focus-news', f); return () => window.removeEventListener('mb:focus-news', f);
+    const fa = () => { setTab('Alerts'); ref.current?.classList.add('flash'); setTimeout(() => ref.current?.classList.remove('flash'), 1200); };
+    window.addEventListener('mb:focus-news', f); window.addEventListener('mb:focus-alerts', fa);
+    return () => { window.removeEventListener('mb:focus-news', f); window.removeEventListener('mb:focus-alerts', fa); };
   }, []);
   const pal = palette(cb);
   const items = useMemo(() => {
@@ -39,7 +42,8 @@ export function News() {
     return news.filter((n) => !isBait(n.title)).filter(f).slice(0, 40);
   }, [news, tab, symbol, wl, holdings, universe]);
   const toneColor = (n: NewsItem) => (n.tone === 'pos' ? pal.up : n.tone === 'neg' ? pal.down : '#8a93a6');
-  const pending = alerts.filter((a) => !a.fired);
+  const quotes = useStore((s) => s.quotes);
+  const pending = pendingAlerts(alerts, quotes);
   return (
     <section className="panel news" ref={ref}>
       <div className="panel-head">
@@ -49,7 +53,14 @@ export function News() {
       {src && !src.live && <div className="wire-banner"><Zap size={12} />Sample headlines written from the demo prices. Real headlines appear when you run it on your computer.</div>}
       {tab === 'Alerts' && pending.length > 0 && (
         <ul className="alert-list">
-          {pending.map((a) => <li key={a.id}><BellRing size={12} /> <b>{a.s}</b> {a.op === '>' ? 'above' : 'below'} <span className="num">{a.px.toLocaleString()}</span><button onClick={() => removeAlert(a.id)} aria-label="Delete alert">×</button></li>)}
+          {pending.map(({ a, price, move, real, kind }) => (
+            <li key={a.id}>
+              <BellRing size={12} />
+              <button className="tick" onClick={() => setSymbol(a.s)}>{disp(a.s)}</button>
+              <span className="alert-lvl">{a.op === '>' ? 'above' : 'below'} <span className="num">{a.px.toLocaleString()}</span></span>
+              <span className="alert-away" title={price ? `Now ${price.toLocaleString()}${real ? '' : ' (not a live price)'}` : 'No price yet'}>{move === undefined ? 'no price yet' : `${moveText(move)}${real ? '' : kind === 'demo' ? ' · demo price' : ' · saved price'}`}</span>
+              <button onClick={() => removeAlert(a.id)} aria-label={`Delete alert on ${disp(a.s)}`}>×</button>
+            </li>))}
         </ul>
       )}
       <ul className="wire">
@@ -69,7 +80,7 @@ export function News() {
             </li>
           );
         })}
-        {!items.length && <li className="empty">{tab === 'Alerts' ? 'No alerts yet. Try: alert NVDA above 200' : 'Nothing here yet.'}</li>}
+        {!items.length && !(tab === 'Alerts' && pending.length) && <li className="empty">{tab === 'Alerts' ? 'No alerts yet. Try: alert NVDA above 200' : 'Nothing here yet.'}</li>}
       </ul>
     </section>
   );
