@@ -6,7 +6,7 @@ import { sources, _internal } from '../server/sources.mjs';
 import { cnbcSymbol, fromCnbc, BURSA_CNBC } from '../server/cnbc.mjs';
 
 const { yf } = _internal;
-const realFetch = globalThis.fetch, realQuote = yf.quote;
+const realFetch = globalThis.fetch, realQuote = yf.quote, realChart = yf.chart;
 const row = (symbol, price, prev = price) => ({ symbol, regularMarketPrice: price, regularMarketPreviousClose: prev });
 let cnbcCalls = [];
 /** A fake CNBC answering every code it's asked about with this price. */
@@ -18,7 +18,7 @@ const fakeCnbc = (price, prev = price) => async (url) => {
   return { ok: true, status: 200, json: async () => ({ FormattedQuoteResult: { FormattedQuote: rows } }), text: async () => '' };
 };
 beforeEach(() => { cnbcCalls = []; globalThis.fetch = async () => { throw new Error('offline'); }; });
-afterEach(() => { globalThis.fetch = realFetch; yf.quote = realQuote; mock.timers.reset(); });
+afterEach(() => { globalThis.fetch = realFetch; yf.quote = realQuote; yf.chart = realChart; mock.timers.reset(); });
 
 test('when Yahoo fails outright, prices come live from CNBC instead of demo or saved ones', async () => {
   yf.quote = async () => { throw new Error('Yahoo 429'); };
@@ -65,7 +65,8 @@ test('the Sources panel hears which upstream failed', async () => {
 test('CNBC codes: indices, futures, FX and US share classes', () => {
   assert.equal(cnbcSymbol('BRK-B'), 'BRK.B');
   assert.equal(cnbcSymbol('^KLSE'), '.KLSE');
-  assert.equal(cnbcSymbol('CPO=F'), '@CPO.1');
+  assert.equal(cnbcSymbol('BZ=F'), '@LCO.1');
+  assert.equal(cnbcSymbol('CPO=F'), null, 'a different palm oil contract: not a backup for this one');
   assert.equal(cnbcSymbol('MYR=X'), 'MYR=');
   assert.equal(cnbcSymbol('BTC-USD'), null, 'crypto is left to Binance');
   assert.equal(cnbcSymbol('6947.KL'), null, 'CelcomDigi has no CNBC code');
@@ -79,4 +80,11 @@ test('every Bursa stock in the app has a CNBC code, except CelcomDigi', () => {
   const kl = [...new Set(ts.slice(ts.indexOf('const myRaw'), ts.indexOf('export const MY_STOCKS')).match(/\d{4}\.KL/g))];
   assert.equal(kl.length, 39);
   assert.deepEqual(kl.filter((s) => !BURSA_CNBC[s]), ['6947.KL']);
+});
+
+test('every route still answers or fails cleanly after the source log was added', async () => {
+  yf.chart = async () => { throw new Error('offline'); };
+  for (const run of [() => sources.history({ symbol: 'AAPL', range: '6M' }), () => sources.yields()]) {
+    await run().catch((e) => assert.ok(!(e instanceof ReferenceError), e.message));
+  }
 });

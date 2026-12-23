@@ -163,6 +163,11 @@ async function quotes({ symbols = '', spark = '' }) {
   return old.length ? { src, data, stale: Math.min(...old), fresh: list.filter((s) => data[s] && !readAt[s]) } : { src, data };
 }
 
+// ---------- history ----------
+const RANGE = {
+  '1D': { days: 4, interval: '5m', lastDay: true }, '5D': { days: 7, interval: '30m' }, '1M': { days: 31, interval: '1d' },
+  '6M': { days: 183, interval: '1d' }, '1Y': { days: 366, interval: '1d' }, '5Y': { days: 1830, interval: '1wk' },
+};
 async function history({ symbol, range = '6M' }) {
   if (!symbol) throw new Error('symbol required');
   const cfg = RANGE[range] || RANGE['6M'];

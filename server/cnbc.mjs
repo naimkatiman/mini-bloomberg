@@ -15,7 +15,7 @@ const SPECIAL = {
   '^GSPC': '.SPX', '^DJI': '.DJI', '^IXIC': '.IXIC', '^VIX': '.VIX', '^KLSE': '.KLSE', '^GSPTSE': '.GSPTSE', '^BVSP': '.BVSP', '^MXX': '.MXX',
   '^FTSE': '.FTSE', '^GDAXI': '.GDAXI', '^FCHI': '.FCHI', '^SSMI': '.SSMI', '^STI': '.STI',
   'DX-Y.NYB': '.DXY', '^TNX': 'US10Y', 'MYR=X': 'MYR=', 'SGDMYR=X': 'SGDMYR=', 'EURUSD=X': 'EUR=',
-  'GC=F': '@GC.1', 'CL=F': '@CL.1', 'BZ=F': '@LCO.1', 'CPO=F': '@CPO.1',
+  'GC=F': '@GC.1', 'CL=F': '@CL.1', 'BZ=F': '@LCO.1', // CNBC's palm oil is a different contract from Yahoo's CPO=F, so it is left out
 };
 /** CNBC's code for a Yahoo symbol, or null when CNBC has no match we trust. */
 export function cnbcSymbol(s) {

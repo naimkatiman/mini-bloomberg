@@ -6,7 +6,7 @@ import { cnbcQuotes, cnbcSymbol } from '../server/cnbc.mjs';
 import { MY_STOCKS } from '../src/data/universe.ts';
 const MY = MY_STOCKS.map((s) => s.s);
 // The backup source must answer, and agree with Yahoo, for every symbol it is meant to cover.
-const BACKUP = ['AAPL', 'NVDA', 'BRK-B', 'SPY', 'XLK', '^GSPC', '^VIX', '^KLSE', '^FTSE', 'MYR=X', 'SGDMYR=X', 'EURUSD=X', '^TNX', 'GC=F', 'CL=F', 'BZ=F', 'CPO=F', 'DX-Y.NYB', ...MY].filter(cnbcSymbol);
+const BACKUP = ['AAPL', 'NVDA', 'BRK-B', 'SPY', 'XLK', '^GSPC', '^VIX', '^KLSE', '^FTSE', 'MYR=X', 'SGDMYR=X', 'EURUSD=X', '^TNX', 'GC=F', 'CL=F', 'BZ=F', 'DX-Y.NYB', ...MY].filter(cnbcSymbol);
 async function backupCheck() {
   const [c, y] = await Promise.all([cnbcQuotes(BACKUP, _internal.get), sources.quotes({ symbols: BACKUP.join(',') })]);
   const off = BACKUP.filter((s) => c[s] && y.data[s] && !y.data[s].via && Math.abs(c[s].price / y.data[s].price - 1) > 0.03);
