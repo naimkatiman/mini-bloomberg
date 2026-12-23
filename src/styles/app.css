@@ -467,6 +467,7 @@ button.event:hover { background: var(--raised); }
   .icon-btn { width: 44px; height: 44px; }
   button.lead { min-height: 44px; align-items: center; }
   .btn, select { height: 44px; padding: 0 12px; }
+  .stage-tools .btn { min-width: 44px; justify-content: center; }
   .seg button { height: 44px; min-width: 44px; padding: 0 10px; text-align: center; font-size: var(--t2); }
   .try-btn { height: 44px; }
   .linkish, .linkish.linkish { min-height: 44px; font-size: var(--t2); display: inline-flex; align-items: center; }
