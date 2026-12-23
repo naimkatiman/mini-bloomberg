@@ -3,7 +3,7 @@
 declare const __DEMO_ONLY__: boolean;
 export const DEMO_ONLY = typeof __DEMO_ONLY__ !== 'undefined' && __DEMO_ONLY__;
 
-export type ApiResult<T> = { data: T; src: string; note?: string; stale?: number };
+export type ApiResult<T> = { data: T; src: string; note?: string; stale?: number; fresh?: string[] };
 
 let proxyDown = DEMO_ONLY;
 export const isProxyDown = () => proxyDown;
@@ -27,7 +27,7 @@ export async function api<T>(path: string, timeoutMs = 12000): Promise<ApiResult
     if (res.status === 404 && !res.headers.get('content-type')?.includes('json')) { proxyDown = true; return null; }
     const body = await res.json();
     if (!body?.ok) return null;
-    return { data: body.data as T, src: body.src, note: body.note, stale: typeof body.stale === 'number' ? body.stale : undefined };
+    return { data: body.data as T, src: body.src, note: body.note, stale: typeof body.stale === 'number' ? body.stale : undefined, fresh: Array.isArray(body.fresh) ? body.fresh : undefined };
   } catch {
     // A static host (no proxy) answers with HTML or nothing at all.
     if (path === 'health') proxyDown = true;

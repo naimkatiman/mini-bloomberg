@@ -10,15 +10,15 @@ import type { Candle, Range } from '../lib/types';
 
 const RANGES: Range[] = ['1D', '5D', '1M', '6M', '1Y', '5Y'];
 const CMP_COLORS = ['#7aa2ff', '#c084fc', '#f472b6'];
-const cache = new Map<string, { t: number; c: Candle[]; live: boolean }>();
+const cache = new Map<string, { t: number; c: Candle[]; live: boolean; saved: boolean }>();
 
-async function loadCandles(sym: string, range: Range, last: number): Promise<{ c: Candle[]; live: boolean }> {
+async function loadCandles(sym: string, range: Range, last: number): Promise<{ c: Candle[]; live: boolean; saved: boolean }> {
   const key = `${sym}|${range}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.t < 60_000) return hit;
   const res = await api<Candle[]>(`history?symbol=${encodeURIComponent(sym)}&range=${range}`);
-  if (res && res.data.length > 2) { const out = { c: res.data, live: true }; cache.set(key, { ...out, t: Date.now() }); return out; }
-  return { c: demoCandles(sym, range, last || 100), live: false };
+  if (res && res.data.length > 2) { const out = { c: res.data, live: true, saved: !!res.stale }; cache.set(key, { ...out, t: Date.now() }); return out; }
+  return { c: demoCandles(sym, range, last || 100), live: false, saved: false };
 }
 
 export function Chart() {
@@ -31,6 +31,7 @@ export function Chart() {
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const [live, setLive] = useState<boolean | null>(null);
+  const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -84,6 +85,7 @@ export function Chart() {
       (c as any).__series = series;
       c.timeScale().fitContent();
       setLive(main.live);
+      setSaved([main, ...cmps].some((x) => x.saved));
       setLoading(false);
     })();
     return () => { cancelled = true; };
@@ -96,6 +98,7 @@ export function Chart() {
         <h2>
           {compare.length ? <>{[symbol, ...compare].map((s, i) => <span key={s} style={{ color: i ? CMP_COLORS[i - 1] : '#ffb547' }}>{disp(s)}{i < compare.length ? ' vs ' : ''}</span>)}</> : disp(symbol)}
           {live === false && <span className="tag demo">demo</span>}
+          {saved && <span className="tag demo" title="The source is not answering: these are the last prices it gave">saved</span>}
           {(() => { const mk = symbol.endsWith('.KL') ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0]; return !isOpen(mk) && !symbol.endsWith('-USD') ? <span className="tag closed">{lastCloseLabel(mk).replace(/^\w+ /, '')}</span> : null; })()}
           <a className="chart-attr" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView</a>
         </h2>

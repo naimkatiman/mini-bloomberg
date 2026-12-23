@@ -70,14 +70,14 @@ async function checkAlerts(sources) {
 
 export async function briefText(sources) {
   const wl = state.watchlist.length ? state.watchlist : ['SPY', 'QQQ', 'BTC-USD'];
-  const { data, stale } = await sources.quotes({ symbols: wl.join(',') });
+  const { data, stale, fresh = [] } = await sources.quotes({ symbols: wl.join(',') });
   const moves = wl.map((s) => data[s]).filter(Boolean).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, 5);
   const label = (q) => (q.s.endsWith('.KL') && q.name ? q.name.toUpperCase() : q.s.replace('-USD', '').replace('=F', '').replace('=X', ''));
   const money = (q) => `${q.cur === 'MYR' || q.s.endsWith('.KL') ? 'RM' : ''}${fmt(q.price)}`;
   let heads = [];
   try { heads = (await sources.news({ symbols: moves.map((q) => q.s).join(',') })).data; } catch { /* news optional */ }
   const why = (q) => { const n = (q.name || '').split(/[ .,]/)[0]; const re = n.length >= 4 ? new RegExp(`\\b${n.replace(/[^\w]/g, '')}\\b`, 'i') : null; return heads.find((h) => h.syms.includes(q.s) || re?.test(h.title))?.title; };
-  const lines = stale ? [`Prices are from ${new Date(stale).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}: the price source is not answering.`] : [];
+  const lines = stale ? [`${fresh.length ? 'Some prices' : 'Prices'} are from ${new Date(stale).toLocaleString('en-GB', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}: ${fresh.length ? 'part of the price source' : 'the price source'} is not answering.`] : [];
   lines.push(...moves.flatMap((q) => { const w = Math.abs(q.pct) >= 1 ? why(q) : null; return [`${label(q)} ${money(q)} ${pct(q.pct)}`, ...(w ? [`  ${w.slice(0, 110)}`] : [])]; }));
   try {
     const cal = await sources.calendar();

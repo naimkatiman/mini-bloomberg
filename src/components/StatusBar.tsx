@@ -22,7 +22,7 @@ export function StatusBar() {
         const s = sources[k];
         return (
           <span key={k} className="src" title={s ? `${s.src}${s.note ? ` · ${s.note}` : ''}` : 'loading'}>
-            <i className={s ? (s.live ? 'ok' : 'demo') : 'wait'} />{l}<small>{s ? `${s.live ? s.src : 'demo'} · ${ago(s.t)}` : '…'}</small>
+            <i className={s ? (s.live && !s.stale && !s.partial ? 'ok' : 'demo') : 'wait'} />{l}<small>{s ? `${s.stale ? 'saved' : s.live ? s.src : 'demo'} · ${ago(s.t)}` : '…'}</small>
           </span>
         );
       })}

@@ -46,7 +46,57 @@ test('one bad batch of symbols does not lose the others', async () => {
   assert.equal(Object.keys(r.data).length, 10);
 });
 
+test('a batch that fails keeps its last real prices, and says which ones are old', async () => {
+  mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 22, 18) });
+  const symbols = Array.from({ length: 60 }, (_, i) => `P${i}`).join(',');
+  yf.quote = async (list) => list.map((s) => row(s, 100));
+  await sources.quotes({ symbols });
+  const readAt = Date.now();
+  mock.timers.tick(5 * 60_000);
+  yf.quote = async (list) => { if (list.includes('P0')) throw new Error('429'); return list.map((s) => row(s, 110)); };
+  const r = await sources.quotes({ symbols });
+  assert.equal(r.data.P0.price, 100);
+  assert.equal(r.data.P59.price, 110);
+  assert.equal(r.stale, readAt);
+  assert.deepEqual([r.fresh.length, r.fresh.includes('P0'), r.fresh.includes('P59')], [10, false, true]);
+});
+
+test('asking for a different list during an outage does not turn old prices live again', async () => {
+  mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 22, 19) });
+  yf.quote = async (list) => list.map((s) => row(s, 100));
+  await sources.quotes({ symbols: 'LISTA' });
+  mock.timers.tick(5 * 60_000);
+  yf.quote = async () => { throw new Error('429'); };
+  const r = await sources.quotes({ symbols: 'LISTA,LISTB' });
+  assert.equal(r.data.LISTA.price, 100);
+  assert.ok(r.stale);
+  assert.deepEqual(r.fresh, []);
+});
+
+test('coin prices are marked old once Binance fails too', async () => {
+  mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 22, 20) });
+  yf.quote = async () => { throw new Error('429'); };
+  globalThis.fetch = async () => new Response(JSON.stringify([{ symbol: 'ETHUSDT', lastPrice: '3100', openPrice: '3000' }]));
+  assert.equal((await sources.quotes({ symbols: 'ETH-USD,NEVER1' })).stale, undefined);
+  const readAt = Date.now();
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  mock.timers.tick(6 * 3600_000);
+  const r = await sources.quotes({ symbols: 'ETH-USD,NEVER1' });
+  assert.equal(r.data['ETH-USD'].price, 3_100);
+  assert.equal(r.stale, readAt);
+});
+
+test('setting the clock back does not freeze prices', async () => {
+  mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 22, 23) });
+  yf.quote = async (list) => list.map((s) => row(s, 100));
+  await sources.quotes({ symbols: 'CLOCK1' });
+  mock.timers.setTime(Date.UTC(2026, 11, 22, 21));
+  yf.quote = async (list) => list.map((s) => row(s, 101));
+  assert.equal((await sources.quotes({ symbols: 'CLOCK1' })).data.CLOCK1.price, 101);
+});
+
 test('a price that disagrees with the exchange by more than 2% is replaced by the exchange price', async () => {
+  mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 11, 22, 17) });
   yf.quote = async (list) => list.map((s) => row(s, s === 'BTC-USD' ? 9_000 : 3_000));
   globalThis.fetch = async () => new Response(JSON.stringify([{ symbol: 'BTCUSDT', lastPrice: '90000', openPrice: '89000' }, { symbol: 'ETHUSDT', lastPrice: '3010', openPrice: '3000' }]));
   const r = await sources.quotes({ symbols: 'BTC-USD,ETH-USD' });

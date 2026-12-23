@@ -13,16 +13,17 @@ const SEC_UA = process.env.SEC_USER_AGENT || '';
 // When a source fails, the last good answer is served again, but `staleSince` says so and the source is
 // left alone for a while instead of being hit on every request.
 const cache = new Map();
-const RETRY_MS = 60_000;
+const RETRY_MS = 45_000; // shorter than the phone-alert check, so that one asks again every minute
 async function cached(key, ttlMs, fn) {
   const hit = cache.get(key), now = Date.now();
   if (hit?.p) return hit.p;
-  if (hit && 'v' in hit && (now - hit.t < ttlMs || now < (hit.retryAt ?? 0))) return hit.v;
+  const within = (t, ms) => Math.abs(now - t) < ms; // either way round, in case the clock is set back
+  if (hit && 'v' in hit && (within(hit.t, ttlMs) || (hit.failed && within(hit.failed, RETRY_MS)))) return hit.v;
   const p = fn().then(
     (v) => { cache.set(key, { t: Date.now(), v }); return v; },
     (e) => {
       if (!hit || !('v' in hit)) { cache.delete(key); throw e; }
-      cache.set(key, { t: hit.t, v: hit.v, failed: true, retryAt: Date.now() + RETRY_MS });
+      cache.set(key, { t: hit.t, v: hit.v, failed: Date.now() });
       return hit.v;
     });
   cache.set(key, { ...(hit || {}), p });
@@ -70,11 +71,13 @@ const toQuote = (r) => {
   return { s: r.symbol, price, prev, pct: ((price - prev) / prev) * 100, spark: [prev, price], cap: r.marketCap ? r.marketCap / 1e9 : undefined, name: r.shortName || r.longName, vol: r.regularMarketVolume, earn, div, cur: r.currency };
 };
 
+/** Each symbol's last real price and when it was read, whichever list it was asked in. */
+const lastGood = new Map();
 async function yahooQuotes(symbols) {
   const out = {}, chunks = [];
   for (let i = 0; i < symbols.length; i += 50) chunks.push(symbols.slice(i, i + 50));
   const settled = await Promise.allSettled(chunks.map((chunk) => yLimit(() => deadline(yf.quote(chunk, {}, { validateResult: false })))));
-  for (const r of settled) if (r.status === 'fulfilled') for (const x of [].concat(r.value || [])) { const q = toQuote(x); if (q) out[q.s] = q; }
+  for (const r of settled) if (r.status === 'fulfilled') for (const x of [].concat(r.value || [])) { const q = toQuote(x); if (q) { out[q.s] = q; lastGood.set(q.s, { q, t: Date.now() }); } }
   if (chunks.length && settled.every((r) => r.status === 'rejected')) throw settled[0].reason; // one bad batch must not lose the rest
   return out;
 }
@@ -120,22 +123,23 @@ async function quotes({ symbols = '', spark = '' }) {
   const sparkList = spark.split(',').filter(Boolean).slice(0, 40);
   let src = 'Yahoo Finance (free, delayed)';
   let data = {};
-  const key = `q:${list.join(',')}`;
-  try { data = { ...(await cached(key, 25_000, () => yahooQuotes(list))) }; } catch (e) { src = `fallback (${e.message})`; }
+  const key = `q:${list.join(',')}`, obb = `obb:${list.join(',')}`, readAt = {}; // readAt: symbol -> when an OLD price was read
+  const mark = (syms, t) => { for (const s of syms) if (t) readAt[s] = t; else delete readAt[s]; };
+  try { data = { ...(await cached(key, 25_000, () => yahooQuotes(list))) }; mark(Object.keys(data), staleSince(key)); } catch (e) { src = `fallback (${e.message})`; }
   if (Object.keys(data).length < list.length / 3 && process.env.OPENBB_API_URL) {
-    try { Object.assign(data, await cached(`obb:${list.join(',')}`, 30_000, () => openbbQuotes(list))); src = 'OpenBB'; } catch { /* optional */ }
+    try { const o = await cached(obb, 30_000, () => openbbQuotes(list)); Object.assign(data, o); mark(Object.keys(o), staleSince(obb)); src = 'OpenBB'; } catch { /* optional */ }
   }
-  const old = staleSince(key), fresh = []; // `fresh`: symbols another source still covers while Yahoo is down
-  try { const b = await cached('binance', 15_000, binanceQuotes), up = !staleSince('binance'); for (const [k, v] of Object.entries(b)) {
-    if (!data[k] || src.startsWith('fallback') || (up && (old || Math.abs(data[k].price / v.price - 1) > MAX_GAP))) { data[k] = v; if (up) fresh.push(k); }
+  for (const s of list) if (!data[s] && lastGood.has(s)) { const g = lastGood.get(s); data[s] = g.q; readAt[s] = g.t; } // its batch failed, or this list is new
+  try { const b = await cached('binance', 15_000, binanceQuotes), since = staleSince('binance'); for (const [k, v] of Object.entries(b)) {
+    if (!data[k] || (since ? readAt[k] < since : readAt[k] || Math.abs(data[k].price / v.price - 1) > MAX_GAP)) { data[k] = v; mark([k], since); }
   } } catch { /* optional */ }
   await Promise.all(sparkList.map(async (s) => {
     if (!data[s]) return;
     try { const sp = await yahooSpark(s); if (sp?.length > 3) data[s] = { ...data[s], spark: sp }; } catch { /* keep 2-point spark */ }
   }));
   if (!Object.keys(data).length) throw new Error('no live quotes');
-  const stale = old && list.some((s) => data[s] && !fresh.includes(s)) ? old : undefined;
-  return stale ? { src, data, stale, fresh } : { src, data };
+  const old = list.filter((s) => readAt[s]).map((s) => readAt[s]);
+  return old.length ? { src, data, stale: Math.min(...old), fresh: list.filter((s) => data[s] && !readAt[s]) } : { src, data };
 }
 
 // ---------- history ----------

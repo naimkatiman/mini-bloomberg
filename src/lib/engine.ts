@@ -9,6 +9,8 @@ import { isOpen } from './sessions';
 
 const ALL = [...new Set([...MACRO.map((m) => m.s), ...MY_MACRO.map((m) => m.s), ...SECTORS.map((s) => s.etf), ...ALL_STOCKS.map((s) => s.s), ...MARKETS.map((m) => m.s)])];
 
+const asSaved = (qs: Record<string, Quote>) => Object.fromEntries(Object.entries(qs).map(([k, q]) => [k, q.live ? { ...q, saved: true } : q]));
+
 async function refreshQuotes(first: boolean) {
   const st = useStore.getState();
   const base = Object.keys(st.quotes).length ? st.quotes : demoQuotes();
@@ -16,15 +18,17 @@ async function refreshQuotes(first: boolean) {
   const spark = [...new Set([...MACRO.map((m) => m.s), ...st.watchlist, st.symbol])];
   const res = await api<Record<string, Quote>>(`quotes?symbols=${encodeURIComponent([...ALL, ...extra].join(','))}&spark=${encodeURIComponent(spark.join(','))}`, first ? 45000 : 30000);
   if (res && Object.keys(res.data).length > 0) {
-    const merged: Record<string, Quote> = { ...base };
-    for (const [k, v] of Object.entries(res.data)) merged[k] = { ...v, live: true, name: v.name ?? nameOf(k) };
-    const liveCount = Object.keys(res.data).length;
+    const merged = asSaved(base); // whatever this answer leaves out is no longer a current price
+    const isFresh = (k: string) => !res.stale || !!res.fresh?.includes(k);
+    for (const [k, v] of Object.entries(res.data)) merged[k] = { ...v, live: true, saved: !isFresh(k), t: isFresh(k) ? Date.now() : res.stale, name: v.name ?? nameOf(k) };
+    const want = [...ALL, ...extra], liveCount = want.filter((k) => merged[k]?.live && !merged[k].saved).length;
     st.set({ quotes: merged });
-    st.setSource('quotes', res.stale
+    st.setSource('quotes', res.stale && liveCount < want.length / 2
       ? { live: true, src: res.src, t: res.stale, note: 'offline: saved copy', stale: true }
-      : { live: true, src: res.src, t: Date.now(), note: `${liveCount}/${ALL.length + extra.length} live` });
+      : { live: true, src: res.src, t: Date.now(), note: `${liveCount}/${want.length} live`, partial: liveCount < want.length * 0.9 ? `${liveCount}/${want.length} LIVE` : undefined });
   } else if (st.sources.quotes?.live) {
     // Real prices were on screen: keep them, marked as saved, instead of drifting them with the demo generator.
+    st.set({ quotes: asSaved(st.quotes) });
     st.setSource('quotes', { ...st.sources.quotes, note: 'source unavailable: saved copy', stale: true });
   } else {
     st.set({ quotes: base });
@@ -68,7 +72,7 @@ async function refreshYields() {
   const res = await api<YieldGrid>('yields');
   if (res && res.data.dates.length > 5) {
     st.set({ yields: res.data });
-    st.setSource('yields', { live: true, src: res.src, t: Date.now() });
+    st.setSource('yields', { live: true, src: res.src, t: res.stale ?? Date.now(), stale: !!res.stale });
   } else {
     st.set({ yields: demoYields() });
     st.setSource('yields', { live: false, src: 'Demo curve', t: Date.now() });
@@ -78,12 +82,10 @@ async function refreshYields() {
 const announced = new Set<string>();
 function checkAlerts(prev: Record<string, Quote>) {
   const st = useStore.getState();
-  const src = st.sources.quotes;
-  if (!DEMO_ONLY && (!src?.live || src.stale)) return; // a made-up or old price must not use up a real alert
   let changed = false;
   const alerts = st.alerts.map((a) => {
     const q = st.quotes[a.s];
-    if (a.fired || !q) return a;
+    if (a.fired || !q || (!DEMO_ONLY && (!q.live || q.saved))) return a; // a made-up or old price must not use up a real alert
     const hit = a.op === '>' ? q.price >= a.px : q.price <= a.px;
     if (!hit) return a;
     changed = true;
@@ -98,7 +100,7 @@ function checkAlerts(prev: Record<string, Quote>) {
   if (!st.sources.quotes?.live) return; // demo ticks are noise, not signals
   for (const s of st.watchlist) {
     const q = st.quotes[s], p = prev[s];
-    if (!q || !p) continue;
+    if (!q?.live || q.saved || !p) continue; // the same rule as above
     const crossed = [2, 4, 6].find((lvl) => Math.abs(p.pct) < lvl && Math.abs(q.pct) >= lvl);
     if (crossed && !announced.has(`${s}:${crossed}`)) {
       announced.add(`${s}:${crossed}`);
@@ -106,6 +108,8 @@ function checkAlerts(prev: Record<string, Quote>) {
     }
   }
 }
+
+export const _internal = { refreshQuotes, refreshYields, checkAlerts }; // for the tests
 
 export function useDataEngine() {
   useEffect(() => {
