@@ -1,4 +1,4 @@
-import { BellRing } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useStore } from '../store';
 import { palette } from '../lib/color';
 export function Toasts() {
@@ -10,9 +10,10 @@ export function Toasts() {
   return (
     <div className="toasts" aria-live="polite">
       {toasts.map((t) => (
-        <div key={t.id} className="toast" style={{ borderColor: t.tone === 'pos' ? pal.up : t.tone === 'neg' ? pal.down : '#ffb547' }} onClick={() => { if (t.sym) setSymbol(t.sym); dismiss(t.id); }}>
-          <BellRing size={15} />
-          <div><b>{t.title}</b>{t.body && <small>{t.body}</small>}</div>
+        <div key={t.id} className="toast">
+          <span className="tone" style={{ color: t.tone === 'pos' ? pal.up : t.tone === 'neg' ? pal.down : '#a0a6b0' }} aria-hidden>{t.tone === 'pos' ? '▲' : t.tone === 'neg' ? '▼' : '–'}</span>
+          <button className="toast-main" onClick={() => { if (t.sym) setSymbol(t.sym); dismiss(t.id); }}><b>{t.title}</b>{t.body && <small>{t.body}</small>}</button>
+          <button className="icon-btn" onClick={() => dismiss(t.id)} aria-label="Dismiss"><X size={14} strokeWidth={1.75} /></button>
         </div>
       ))}
     </div>

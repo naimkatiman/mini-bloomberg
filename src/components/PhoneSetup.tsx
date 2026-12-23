@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Smartphone, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import qrcode from 'qrcode-generator';
 import { useStore } from '../store';
 import { DEMO_ONLY, isProxyDown, post } from '../lib/api';
@@ -42,13 +42,13 @@ export function PhoneSetup() {
   return (
     <div className="modal-back" onClick={close}>
       <section className="phone" role="dialog" aria-label="Morning brief on your phone" onClick={(e) => e.stopPropagation()}>
-        <header><Smartphone size={16} /><b>Morning brief on your phone</b><button aria-label="Close" onClick={close}><X size={15} /></button></header>
+        <header><b>Morning brief on your phone</b><button className="icon-btn" aria-label="Close" onClick={close}><X size={16} strokeWidth={1.75} /></button></header>
         {!local && <p>This needs the app running on your computer, because your computer sends the brief. Start it with <code>npx github:naimkatiman/mini-bloomberg</code>, then open this again.</p>}
         {local && !setup && (<>
           <p>Every morning: your watchlist's biggest moves and the next big event. Plus your price alerts the moment they trigger, even with this tab closed.</p>
           <p className="muted">It uses <b>ntfy</b>, a free app with no account. Your computer sends it to a random topic name that only you know.</p>
           <label className="phone-time">Brief at <input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>
-          <button className="primary" disabled={busy} onClick={turnOn}>{busy ? 'Setting up…' : 'Turn it on'}</button>
+          <button className="btn primary" disabled={busy} onClick={turnOn}>{busy ? 'Setting up…' : 'Turn it on'}</button>
         </>)}
         {local && setup && (<>
           {setup.ntfy ? (
@@ -72,7 +72,7 @@ export function PhoneSetup() {
               </dl>
             </details>
           )}
-          <button className="primary" disabled={busy} onClick={test}>{busy ? 'Sending…' : 'Send a test'}</button>
+          <button className="btn primary" disabled={busy} onClick={test}>{busy ? 'Sending…' : 'Send a test'}</button>
         </>)}
         {msg && <p className="phone-msg">{msg}</p>}
       </section>
