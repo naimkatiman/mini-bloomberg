@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../store';
 import { countdown } from '../lib/format';
 import { disp } from '../data/universe';
+import { useWholeRows } from '../lib/useWholeRows';
 import type { CalEvent } from '../lib/types';
 
 const IMPACT = { 1: 'low impact', 2: 'medium impact', 3: 'high impact' } as const;
@@ -16,7 +17,7 @@ export function Calendar() {
   const universe = useStore((s) => s.universe);
   const src = useStore((s) => s.sources.calendar);
   const [, tick] = useState(0);
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLElement>(null), rows = useWholeRows<HTMLUListElement>();
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 30_000); return () => clearInterval(t); }, []);
   useEffect(() => {
     const f = () => { ref.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); ref.current?.classList.add('flash'); setTimeout(() => ref.current?.classList.remove('flash'), 1200); };
@@ -37,7 +38,7 @@ export function Calendar() {
   return (
     <section className="panel cal" ref={ref}>
       <div className="panel-head"><h2>Coming up</h2><span className="panel-note" title={src?.src}>{tz.split('/').pop()?.replace('_', ' ')} time</span></div>
-      <ul className="events">
+      <ul className="events" ref={rows}>
         {next.map((e) => {
           const d = new Date(e.t), sym = 'sym' in e ? (e as { sym: string }).sym : null;
           const body = (

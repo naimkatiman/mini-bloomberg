@@ -28,6 +28,7 @@ export function Chart() {
   const cb = useStore((s) => s.colorblind);
   const set = useStore((s) => s.set);
   const last = useStore((s) => s.quotes[s.symbol]?.price ?? 0);
+  const realQuotes = useStore((s) => !!s.sources.quotes?.live); // when every price is demo the top bar says it for all
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const [live, setLive] = useState<boolean | null>(null);
@@ -101,7 +102,7 @@ export function Chart() {
           {compare.length
             ? <span className="chart-names">{[symbol, ...compare].map((s, i) => <span key={s} style={{ color: i ? CMP_COLORS[i - 1] : MAIN }}>{i ? <i>vs</i> : null}{disp(s)}</span>)}</span>
             : disp(symbol)}
-          {live === false && <span className="tag demo">demo</span>}
+          {live === false && realQuotes && <span className="tag demo" title="Demo chart, not real prices">demo</span>}
           {saved && <span className="tag saved" title="The source is not answering: these are the last prices it gave">saved</span>}
           {closed && <span className="tag plain">{lastCloseLabel(mk).replace(/^\w+ /, '')}</span>}
         </h2>

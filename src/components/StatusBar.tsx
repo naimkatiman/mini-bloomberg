@@ -14,12 +14,13 @@ export function StatusBar() {
   const cb = useStore((s) => s.colorblind);
   const quality = useStore((s) => s.quality);
   const set = useStore((s) => s.set);
+  const allDemo = Object.keys(LABEL).every((k) => sources[k] && !sources[k].live);
   const [, tick] = useState(0);
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 5000); return () => clearInterval(t); }, []);
   return (
     <footer className="statusbar">
       <div className="srcs">
-        {Object.entries(LABEL).map(([k, l]) => {
+        {allDemo ? <span className="src" title="Prices, wire, calendar and curve are all demo data"><i className="demo" />All data<small className="num">demo · {ago(sources.quotes.t)}</small></span> : Object.entries(LABEL).map(([k, l]) => {
           const s = sources[k];
           return (
             <span key={k} className="src" title={s ? `${s.src}${s.note ? ` · ${s.note}` : ''}` : 'loading'}>

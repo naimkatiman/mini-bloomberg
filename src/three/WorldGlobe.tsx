@@ -64,11 +64,15 @@ export function WorldGlobe() {
   }, []);
 
   // Label only markets that won't collide: biggest movers win, the selected market always shows.
-  const labelled = useMemo(() => {
+  // A crowded neighbour is named on the same label, so no marker is left without a name.
+  const labels = useMemo(() => {
     const ranked = [...MARKETS].sort((a, b) => (b.s === symbol ? 1 : 0) - (a.s === symbol ? 1 : 0) || Math.abs(quotes[b.s]?.pct ?? 0) - Math.abs(quotes[a.s]?.pct ?? 0));
-    const keep: Market[] = [];
-    for (const m of ranked) if (keep.every((k) => ll(k.lat, k.lon, 1).angleTo(ll(m.lat, m.lon, 1)) > 0.2)) keep.push(m);
-    return new Set(keep.map((m) => m.s));
+    const keep: { m: Market; near: Market[] }[] = [];
+    for (const m of ranked) {
+      const host = keep.find((k) => ll(k.m.lat, k.m.lon, 1).angleTo(ll(m.lat, m.lon, 1)) <= 0.2);
+      if (host) host.near.push(m); else keep.push({ m, near: [] });
+    }
+    return new Map(keep.map((k) => [k.m.s, k.near.map((n) => SHORT[n.s] ?? n.n)]));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [symbol, Math.round(Object.keys(quotes).length)]);
 
@@ -93,7 +97,7 @@ export function WorldGlobe() {
       {MARKETS.map((m) => {
         const q = quotes[m.s], p = q?.pct ?? 0, open = isOpen(m, now);
         const state = q?.saved ? 'Saved price' : q?.live ? 'Delayed' : 'Demo, not real';
-        return <Tower key={m.s} m={m} pct={p} open={open} label={labelled.has(m.s) || symbol === m.s} color={signCss(p, cb)} selected={symbol === m.s}
+        return <Tower key={m.s} m={m} pct={p} open={open} near={labels.get(m.s)} color={signCss(p, cb)} selected={symbol === m.s}
           onClick={() => setSymbol(m.s)}
           onHover={(e) => setHover({ sym: m.s, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, title: `${m.n} · ${m.city}`, lines: [['Last move', pct(p, 2)], ['Session', open ? 'Open now' : 'Closed'], ['Hours', `${m.open}–${m.close} local`], ['Price', state]] })} />;
       })}
@@ -101,7 +105,7 @@ export function WorldGlobe() {
   );
 }
 
-function Tower({ m, pct: p, open, color, selected, onClick, onHover, label }: { label: boolean; m: Market; pct: number; open: boolean; color: string; selected: boolean; onClick: () => void; onHover: (e: ThreeEvent<PointerEvent>) => void }) {
+function Tower({ m, pct: p, open, color, selected, onClick, onHover, near }: { near?: string[]; m: Market; pct: number; open: boolean; color: string; selected: boolean; onClick: () => void; onHover: (e: ThreeEvent<PointerEvent>) => void }) {
   const h = Math.max(0.12, Math.min(3, Math.abs(p)) * 1.4); // linear: 1.4 units for 1%, up to 3%
   const base = ll(m.lat, m.lon, R);
   const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), base.clone().normalize()), [base.x, base.y, base.z]);
@@ -118,7 +122,7 @@ function Tower({ m, pct: p, open, color, selected, onClick, onHover, label }: { 
   return (
     <group position={base} quaternion={q} ref={root}>
       <mesh position={[0, h / 2, 0]}>
-        <cylinderGeometry args={[0.16, 0.16, h, 20]} />
+        <cylinderGeometry args={[0.12, 0.12, h, 20]} />
         <meshBasicMaterial color={color} toneMapped={false} />
       </mesh>
       {/* A wider, unseen target so a finger can hit a thin tower. */}
@@ -128,14 +132,14 @@ function Tower({ m, pct: p, open, color, selected, onClick, onHover, label }: { 
       </mesh>
       {open && (
         <mesh position={[0, 0.05, 0]} rotation-x={-Math.PI / 2}>
-          <ringGeometry args={[0.36, 0.48, 40]} />
+          <ringGeometry args={[0.18, 0.26, 40]} />
           <meshBasicMaterial color="#e6e8eb" toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
       )}
-      {label && (
+      {near && (
         <Html position={[0, h, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div ref={chip} className={`gchip ${selected ? 'sel' : ''}`} style={{ transform: 'translateY(-14px)' }}>
-            <b>{SHORT[m.s] ?? m.n}</b><span style={{ color }}>{pct(p, 1)}</span>
+            <b>{SHORT[m.s] ?? m.n}</b><span style={{ color }}>{pct(p, 1)}</span>{near.length > 0 && <small>with {near.join(', ')}</small>}
           </div>
         </Html>
       )}

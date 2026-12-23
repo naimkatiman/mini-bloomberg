@@ -35,7 +35,7 @@ export function SessionStrip() {
                 const live = a <= now && b > now, w = Math.max(3, x(b) - x(a));
                 return live
                   ? <rect key={a} x={x(a)} y={y + 4} width={w} height={12} fill={green} />
-                  : <rect key={a} x={x(a) + 0.5} y={y + 4.5} width={w - 1} height={11} fill="#0e1013" stroke={b <= now ? '#59616d' : '#ffb02e'} />;
+                  : <rect key={a} x={x(a) + 0.5} y={y + 4.5} width={w - 1} height={11} fill={b <= now ? '#2a2f37' : '#6b4a14'} stroke={b <= now ? '#59616d' : '#ffb02e'} />;
               })}
             </g>
           );

@@ -69,7 +69,7 @@ function StageHead() {
           </span>
         )}
         {(view !== 'map' || map3d) && <CameraPad />}
-        <button className="icon-btn" onClick={() => { set({ highlight: { kind: 'none' } }); window.dispatchEvent(new Event('mb:reset-camera')); }} title="Reset view (Esc)" aria-label="Reset view"><Undo2 {...ICO} /></button>
+        <button className="icon-btn reset" onClick={() => { set({ highlight: { kind: 'none' } }); window.dispatchEvent(new Event('mb:reset-camera')); }} title="Reset view (Esc)" aria-label="Reset view"><Undo2 {...ICO} /><span>Reset</span></button>
         {view === 'map' && <button className="btn" onClick={() => import('../lib/snapshot').then((m) => m.shareSnapshot())} title="Save or share today's map as a picture (type: share)"><Share2 {...ICO} /><span>Share</span></button>}
       </div>
     </div>
@@ -112,7 +112,7 @@ function MapFoot() {
         <span className="swatches">{[-3, -2, -1, 0, 1, 2, 3].map((p) => <i key={p} style={{ background: moveCss(p, cb) }} />)}</span>
         <span className="num">+3%</span>
       </span>
-      <span className="note">{map3d ? 'Height = move · Sunk = down' : 'Size = market cap · Colour = today\'s move'}{mixed ? (map3d ? ' · * = not a live price' : ' · Hatched = not a live price') : ''}</span>
+      <span className="note">{map3d ? 'Height = move, up to 6% · Sunk = down' : 'Size = market cap · Colour = today\'s move'}{mixed ? (map3d ? ' · * = not a live price' : ' · Hatched = not a live price') : ''}</span>
       <span className="filters">
         <span className="seg" role="group" aria-label="Highlight">
           <button className={hl.kind === 'none' ? 'on' : ''} aria-pressed={hl.kind === 'none'} onClick={() => pick('none')}>All</button>
@@ -204,11 +204,15 @@ function WorldFoot() {
 function CameraPad() {
   const go = (detail: { turn?: number; zoom?: number }) => () => window.dispatchEvent(new CustomEvent('mb:camera', { detail }));
   return (
-    <div className="pad" role="group" aria-label="Camera">
+    <div className="pads" role="group" aria-label="Camera">
+      <div className="pad" role="group" aria-label="Zoom"><span>Zoom</span>
       <button onClick={go({ zoom: 1 })} title="Zoom in" aria-label="Zoom in"><Plus {...ICO} /></button>
       <button onClick={go({ zoom: -1 })} title="Zoom out" aria-label="Zoom out"><Minus {...ICO} /></button>
+      </div>
+      <div className="pad" role="group" aria-label="Turn"><span>Turn</span>
       <button onClick={go({ turn: -1 })} title="Turn left 15°" aria-label="Turn left"><RotateCw {...ICO} /></button>
       <button onClick={go({ turn: 1 })} title="Turn right 15°" aria-label="Turn right"><RotateCcw {...ICO} /></button>
+      </div>
     </div>
   );
 }

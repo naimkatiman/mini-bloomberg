@@ -42,7 +42,7 @@ export function SymbolCard() {
     <section className="panel card" aria-label={`${disp(symbol)} quote`}>
       <div className="card-top">
         <div className="card-title">
-          <h2>{disp(symbol)}{klse && <span className="code">{symbol.replace('.KL', '')}</span>}{live ? <span className="tag live-tag">live</span> : <PriceTag q={q} always />}</h2>
+          <h2>{disp(symbol)}{klse && <span className="code">{symbol.replace('.KL', '')}</span>}{live ? <span className="tag live-tag">live</span> : <PriceTag q={q} />}</h2>
           <span className="card-name">{nameOf(symbol)}{sec ? ` · ${sec.name}` : ''}</span>
         </div>
         <div className="card-actions">

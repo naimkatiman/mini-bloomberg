@@ -5,6 +5,7 @@ import { ago } from '../lib/format';
 import { palette } from '../lib/color';
 import { disp, nameOf } from '../data/universe';
 import { isBait } from '../lib/why';
+import { useWholeRows } from '../lib/useWholeRows';
 import type { NewsItem } from '../lib/types';
 
 const TABS = ['Mine', 'All', 'Symbol', 'Macro', 'Alerts'] as const;
@@ -24,7 +25,7 @@ export function News() {
   const universe = useStore((s) => s.universe);
   const [tab, setTab] = useState<(typeof TABS)[number]>('Mine');
   const [, tick] = useState(0);
-  const ref = useRef<HTMLElement>(null);
+  const ref = useRef<HTMLElement>(null), rows = useWholeRows<HTMLUListElement>();
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 20_000); return () => clearInterval(t); }, []);
   useEffect(() => {
     const f = () => { setTab('All'); ref.current?.scrollIntoView({ block: 'nearest' }); ref.current?.classList.add('flash'); setTimeout(() => ref.current?.classList.remove('flash'), 1200); };
@@ -53,7 +54,7 @@ export function News() {
           {pending.map((a) => <li key={a.id}><b>{disp(a.s)}</b> {a.op === '>' ? 'above' : 'below'} <span className="num">{a.px.toLocaleString()}</span><button className="icon-btn" onClick={() => removeAlert(a.id)} aria-label={`Delete alert: ${a.s} ${a.op === '>' ? 'above' : 'below'} ${a.px}`} title="Delete alert"><X size={14} strokeWidth={1.75} /></button></li>)}
         </ul>
       )}
-      <ul className="wire">
+      <ul className="wire" ref={rows}>
         {items.map((n) => (
           <li key={n.id} className="item">
             <span className="tone" style={{ color: toneColor(n) }} title={`Tone: ${TONE[n.tone][1]}`} aria-label={TONE[n.tone][1]}>{TONE[n.tone][0]}</span>

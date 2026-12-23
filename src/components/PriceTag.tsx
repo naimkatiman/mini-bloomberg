@@ -7,11 +7,5 @@ export function PriceTag({ q, always = false }: { q?: Quote; always?: boolean })
   if (!q) return null;
   if (q.saved) return <span className="tag saved" title="Not in the latest answer: this is the last price it gave">saved</span>;
   if (!q.live && (live || always)) return <span className="tag demo" title="Demo price, not a real one">demo</span>;
-  return null; // when every price is demo, the panel heading says so once
-}
-
-/** For panel headings: says once that everything in the panel is demo data. */
-export function DemoTag() {
-  const src = useStore((s) => s.sources.quotes);
-  return src && !src.live ? <span className="tag demo" title="Demo prices, not real ones">demo</span> : null;
+  return null; // when every price is demo, the badge in the top bar and the line above the map say so
 }

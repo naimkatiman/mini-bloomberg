@@ -7,7 +7,7 @@ import { signCss } from '../lib/color';
 import { Spark } from './Spark';
 import { curOf, money, portfolio, positionPnl } from '../lib/pnl';
 import { Pill } from './Pill';
-import { DemoTag, PriceTag } from './PriceTag';
+import { PriceTag } from './PriceTag';
 
 const tone = (v: number) => (v >= 0 ? 'up' : 'down');
 
@@ -31,7 +31,7 @@ export function Watchlist() {
   return (
     <section className="panel watch">
       <div className="panel-head">
-        <h2>Watchlist <span className="count num">{wl.length}</span><DemoTag /></h2>
+        <h2>Watchlist <span className="count num">{wl.length}</span></h2>
         <button className="icon-btn" onClick={() => set({ cmdOpen: true })} title="Add a symbol (type: add TSLA)" aria-label="Add a symbol"><Plus size={16} strokeWidth={1.75} /></button>
       </div>
       {Object.keys(book).length > 0 && (
