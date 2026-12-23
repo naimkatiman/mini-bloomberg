@@ -4,6 +4,7 @@
 import YahooFinance from 'yahoo-finance2';
 import { XMLParser } from 'fast-xml-parser';
 import { cnbcQuotes, cnbcHistory } from './cnbc.mjs';
+import { headlinesFor, nameTest, remember } from './headlines.mjs';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'], validation: { logErrors: false, logOptionsErrors: false } });
 const xml = new XMLParser({ ignoreAttributes: false, removeNSPrefix: true, attributeNamePrefix: '' });
@@ -263,7 +264,20 @@ async function news({ symbols = '' }) {
   const seen = new Set();
   const data = items.filter((i) => (seen.has(i.title) ? false : seen.add(i.title))).sort((a, b) => b.t - a.t).slice(0, 120);
   const ok = settled.filter((r) => r.status === 'fulfilled').length;
+  for (const s of eq) remember(s, data, nameTest(s, lastGood.get(s)?.q?.name)); // keep what each day said, for the chart
   return { src: `${ok}/${feeds.length} feeds`, data };
+}
+
+// ---------- what happened on a stock's big days ----------
+const EQUITY = (s) => /^[A-Z]{1,5}(-[A-Z])?$/.test(s) || /^\d{4}\.KL$/.test(s);
+/** Headlines saved per day for one stock. Reads that stock's own feed first, at most every 3 hours. */
+async function events({ symbol = '' }) {
+  if (!EQUITY(symbol)) return { src: 'none', data: {} };
+  try {
+    const items = await cached(`rss1:${symbol}`, 3 * 3600_000, async () => parseRss(await get(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${symbol}&region=US&lang=en-US`), { src: 'Yahoo Finance' }));
+    remember(symbol, items, nameTest(symbol, lastGood.get(symbol)?.q?.name));
+  } catch { /* keep what was saved before */ }
+  return { src: 'headlines saved on this computer', data: headlinesFor(symbol) };
 }
 
 // ---------- calendar (BLS + BEA official ICS) ----------
@@ -343,6 +357,6 @@ async function health() {
 const watched = (name, fn) => async (args) => {
   try { const r = await fn(args); note(name, r?.stale && 'not answering, using its last answer'); return r; } catch (e) { note(name, e); throw e; }
 };
-export const sources = { health, quotes, history: historyWithBackup, news: watched('news', news), calendar: watched('calendar', calendar), yields: watched('treasury', yields) };
+export const sources = { health, quotes, events, history: historyWithBackup, news: watched('news', news), calendar: watched('calendar', calendar), yields: watched('treasury', yields) };
 // Exposed for tests.
 export const _internal = { parseRss, parseIcs, toQuote, tone, cached, get, yf, upstream };

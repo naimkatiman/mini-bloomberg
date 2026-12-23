@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { createChart, CandlestickSeries, HistogramSeries, LineSeries, type IChartApi, type UTCTimestamp } from 'lightweight-charts';
+import { createChart, createSeriesMarkers, CandlestickSeries, HistogramSeries, LineSeries, type IChartApi, type UTCTimestamp } from 'lightweight-charts';
+import { X } from 'lucide-react';
+import { bigDays, type BigDay, type Headline } from '../lib/bigdays';
 import { useStore } from '../store';
 import { api } from '../lib/api';
 import { demoCandles } from '../data/demo';
@@ -33,6 +35,13 @@ export function Chart() {
   const [live, setLive] = useState<boolean | null>(null);
   const [saved, setSaved] = useState(false);
   const [loading, setLoading] = useState(true);
+  // Big days: the largest moves in view, and what was published those days.
+  const [marks, setMarks] = useState<BigDay[]>([]);
+  const [heads, setHeads] = useState<Record<string, Headline[]> | null>(null);
+  const [hover, setHover] = useState<BigDay | null>(null);
+  const [pinned, setPinned] = useState<BigDay | null>(null);
+  const marksRef = useRef<BigDay[]>([]);
+  marksRef.current = marks;
 
   useEffect(() => {
     if (!el.current) return;
@@ -54,6 +63,9 @@ export function Chart() {
       crosshair: { vertLine: { color: '#ffb54766', labelBackgroundColor: '#2a2112' }, horzLine: { color: '#ffb54766', labelBackgroundColor: '#2a2112' } },
     });
     chart.current = c;
+    const at = (t: unknown) => (typeof t === 'number' ? marksRef.current.find((m) => m.time === t) ?? null : null);
+    c.subscribeCrosshairMove((p) => setHover(at(p.time)));
+    c.subscribeClick((p) => setPinned(at(p.time)));
     return () => { c.remove(); chart.current = null; };
   }, []);
 
@@ -81,7 +93,12 @@ export function Chart() {
         vs.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
         vs.setData(main.c.map((k) => ({ time: k.time as UTCTimestamp, value: k.volume, color: k.close >= k.open ? `${pal.up}40` : `${pal.down}40` })));
         series.push(cs, vs);
+        const big = ['1M', '6M', '1Y'].includes(range) ? bigDays(main.c, symbol) : [];
+        createSeriesMarkers(cs, big.map((m) => ({ time: m.time as UTCTimestamp, position: m.pct >= 0 ? 'aboveBar' : 'belowBar', shape: 'circle', color: m.pct >= 0 ? pal.up : pal.down, text: `${m.pct >= 0 ? '+' : '−'}${Math.abs(m.pct).toFixed(1)}%`, size: 0.6 } as const)));
+        setMarks(big); setPinned(null); setHeads(null);
+        if (big.length && main.live) api<Record<string, Headline[]>>(`events?symbol=${encodeURIComponent(symbol)}`).then((r) => { if (!cancelled) setHeads(r?.data ?? {}); });
       }
+      if (compare.length) { setMarks([]); setPinned(null); }
       (c as any).__series = series;
       c.timeScale().fitContent();
       setLive(main.live);
@@ -107,7 +124,23 @@ export function Chart() {
           {compare.length > 0 && <button onClick={() => set({ compare: [] })} title="Clear comparison">×</button>}
         </div>
       </div>
-      <div className="chart-box" ref={el}>{loading && <div className="chart-loading" />}</div>
+      <div className="chart-box" ref={el}>
+        {loading && <div className="chart-loading" />}
+        {(() => {
+          const m = pinned ?? hover;
+          if (!m) return marks.length && !compare.length ? <div className="bigday-hint">Dots mark the {marks.length} biggest moves. Point at one to see what happened.</div> : null;
+          const list = heads?.[m.day] ?? [];
+          return (
+            <div className="bigday" role="status">
+              <header><b>{new Date(`${m.day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</b><span className={m.pct >= 0 ? 'up' : 'down'}>{m.pct >= 0 ? '+' : '−'}{Math.abs(m.pct).toFixed(1)}%</span>{pinned && <button aria-label="Close" onClick={() => setPinned(null)}><X size={12} /></button>}</header>
+              {live === false ? <p className="muted">Demo prices: run it on your computer to see real moves and headlines.</p>
+                : heads === null ? <p className="muted">Looking for that day's headlines…</p>
+                : list.length ? list.slice(0, 2).map((h) => <p key={h.title}>{h.url ? <a href={h.url} target="_blank" rel="noopener noreferrer">{h.title}</a> : h.title}<small>{h.src} · {new Date(h.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</small></p>)
+                : <p className="muted">No headline found for that day. Free news feeds only go back a few days, and the app keeps each day's headlines from now on.</p>}
+            </div>
+          );
+        })()}
+      </div>
     </section>
   );
 }

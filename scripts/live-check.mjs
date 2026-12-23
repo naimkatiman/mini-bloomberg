@@ -3,6 +3,8 @@
 import fs from 'node:fs';
 import { sources, _internal } from '../server/sources.mjs';
 import { cnbcQuotes, cnbcSymbol } from '../server/cnbc.mjs';
+import { bigDays } from '../src/lib/bigdays.ts';
+import { dayOf } from '../server/headlines.mjs';
 import { MY_STOCKS } from '../src/data/universe.ts';
 const MY = MY_STOCKS.map((s) => s.s);
 // The backup source must answer, and agree with Yahoo, for every symbol it is meant to cover.
@@ -35,6 +37,18 @@ const checks = [
       return { src: 'CNBC (backup)', rows: want.map(([s, r, min], i) => ({ s: `${s} ${r}`, n: got[i], ok: typeof got[i] === 'number' && got[i] >= min })), err: _internal.upstream['cnbc-chart']?.err };
     } finally { _internal.yf.chart = real; }
   }, (r) => r.rows.every((x) => x.ok), (r) => r.rows.map((x) => `${x.s}: ${x.n}`).join(', ') + (r.err ? ` (backup said: ${r.err})` : '')],
+  ['Big days on the chart', async () => {
+    const syms = ['NVDA', 'AAPL', 'MSFT', 'TSLA', 'AMZN', 'META', 'AMD', 'NFLX', '1155.KL', '5347.KL'];
+    await sources.quotes({ symbols: syms.join(',') }); // names, for matching headlines to companies
+    const rows = await Promise.all(syms.map(async (s) => {
+      const [h, e] = await Promise.all([sources.history({ symbol: s, range: '1M' }), sources.events({ symbol: s })]);
+      const big = bigDays(h.data, s);
+      const wrong = Object.entries(e.data).flatMap(([d, list]) => list.filter((x) => dayOf(x.t, s) !== d));
+      const saved = Object.values(e.data).flat().length;
+      return { s, marked: big.length, explained: big.filter((b) => e.data[b.day]?.length).length, saved, wrong: wrong.length, days: Object.keys(e.data).sort() };
+    }));
+    return { src: 'Yahoo per-stock feeds', rows };
+  }, (r) => r.rows.every((x) => !x.wrong) && r.rows.some((x) => x.saved), (r) => `${r.rows.reduce((a, x) => a + x.explained, 0)} of ${r.rows.reduce((a, x) => a + x.marked, 0)} marked days have a headline from that day; ${r.rows.reduce((a, x) => a + x.saved, 0)} headlines saved over ${new Set(r.rows.flatMap((x) => x.days)).size} days (${r.rows.map((x) => x.days[0]).filter(Boolean).sort()[0] ?? 'none'} onward); wrong-day: ${r.rows.reduce((a, x) => a + x.wrong, 0)}; per stock ${r.rows.map((x) => `${x.s.replace('.KL', '')} ${x.explained}/${x.marked}`).join(' ')}`],
   ['News wire', () => sources.news({ symbols: 'AAPL' }), (r) => r.data.length >= 5, (r) => `${r.data.length} headlines from ${[...new Set(r.data.map((x) => x.src))].length} feeds, ${r.data.filter((x) => x.region === 'MY').length} Malaysian`],
   ['Macro calendar', () => sources.calendar(), (r) => r.data.length >= 1, (r) => `${r.data.length} events (${r.data.filter((e) => e.country === 'MY').length} Malaysian; next MY: ${r.data.filter((e) => e.country === 'MY' && e.src !== 'bnm.gov.my').slice(0, 2).map((e) => `${e.title} ${new Date(e.t).toISOString().slice(0, 16)}Z`).join(' | ') || 'none'})`],
   ['Yield curve', () => sources.yields(), (r) => r.data.dates.length >= 20, (r) => `${r.data.dates.length} days, latest ${r.data.dates.at(-1)}`],

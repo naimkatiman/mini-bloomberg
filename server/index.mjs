@@ -13,6 +13,7 @@ import { HOME } from './env.mjs';
 import { spawn } from 'node:child_process';
 import { briefText, channels, initNotify, mine, send as push, setupPush, startNotify, sync } from './notify.mjs';
 import { initLan, lanStatus, setLan } from './lan.mjs';
+import { initHeadlines } from './headlines.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEV = process.argv.includes('--dev');
@@ -100,6 +101,10 @@ if (DEV) {
 }
 
 await initNotify(HOME);
+await initHeadlines(HOME);
+// Keep each watched stock's headlines growing, browser open or not: one stock's feed per minute, round and round.
+let turn = 0;
+setInterval(() => { const m = mine(); const list = [...new Set([...m.watchlist, ...Object.keys(m.holdings)])]; if (list.length) sources.events({ symbol: list[turn++ % list.length] }).catch(() => {}); }, 60_000).unref();
 startNotify(sources);
 
 function handle(req, res, url) {
