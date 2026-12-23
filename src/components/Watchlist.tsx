@@ -38,7 +38,7 @@ export function Watchlist() {
       </div>
       {remote && <p className="from-note">{FROM_COMPUTER}</p>}
       {Object.keys(book).length > 0 && (
-        <div className="book" title={remote ? 'Your holdings, from your computer' : 'Your holdings, kept only in this browser'}>
+        <div className="book" title={remote ? 'Your holdings, from your computer' : 'Your holdings, saved on this device'}>
           {Object.entries(book).map(([c, b]) => (
             <div key={c} className="book-row">
               <span><small>Today</small><b className={`num ${tone(b.day)}`}>{money(b.day, c, true, true)}</b></span>

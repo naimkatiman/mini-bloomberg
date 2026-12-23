@@ -84,7 +84,7 @@ export function parse(input: string): Action[] {
   if (hm) {
     const qty = parseFloat(hm[1].replace(/,/g, '')), cost = parseFloat(hm[3].replace(/,/g, ''));
     const sym = resolveSymbol(hm[2]) ?? hm[2].toUpperCase();
-    if (qty > 0 && cost > 0) out.push({ id: 'hold', kind: 'watch', sym, label: `Record ${qty.toLocaleString()} ${sym} at ${cost.toLocaleString()} (stays in this browser)`, hint: 'HOLD', run: () => { st.setHolding(sym, { qty, cost }); st.setSymbol(sym); st.toast({ title: `Holding ${qty.toLocaleString()} ${sym}`, body: 'Your profit and loss now shows on the watchlist', tone: 'neu', sym }); } });
+    if (qty > 0 && cost > 0) out.push({ id: 'hold', kind: 'watch', sym, label: `Record ${qty.toLocaleString()} ${sym} at ${cost.toLocaleString()} (saved on this device)`, hint: 'HOLD', run: () => { st.setHolding(sym, { qty, cost }); st.setSymbol(sym); st.toast({ title: `Holding ${qty.toLocaleString()} ${sym}`, body: 'Your profit and loss now shows on the watchlist', tone: 'neu', sym }); } });
     return out;
   }
   if (hz && /^(sold|sell|remove)/.test(lower) || (hz && /\s(0|all)$/.test(lower))) {

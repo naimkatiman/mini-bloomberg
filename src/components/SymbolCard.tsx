@@ -70,7 +70,7 @@ export function SymbolCard() {
           : q?.vol ? <div><dt>Volume</dt><dd className="num">{q.vol.toLocaleString('en-US', { notation: 'compact', maximumFractionDigits: 1 })}</dd></div> : null}
       </dl>
       {hold && q && (() => { const p = positionPnl(hold, q), c = curOf(symbol, q); return (
-        <div className="position" title={remote ? 'Your holding, from your computer. Change it there.' : 'Your holding, kept only in this browser. Change it by typing: hold 10 NVDA at 120'}>
+        <div className="position" title={remote ? 'Your holding, from your computer. Change it there.' : 'Your holding, saved on this device. Change it by typing: hold 10 NVDA at 120'}>
           <span>You hold <b className="num">{hold.qty.toLocaleString()}</b> at <b className="num">{px(hold.cost)}</b></span>
           <span><small>Today</small><b className={`num ${p.day >= 0 ? 'up' : 'down'}`}>{money(p.day, c)}</b></span>
           <span><small>Total</small><b className={`num ${p.total >= 0 ? 'up' : 'down'}`}>{money(p.total, c)}</b></span>
