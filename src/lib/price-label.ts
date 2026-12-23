@@ -19,3 +19,18 @@ export function priceLabel(quotes: (Quote | undefined)[], open: boolean, closed:
   }
   return { demo: false, text: `${open ? `Live · ${stamp(Math.max(...real.map((q) => q.t ?? 0)))}` : closed}${count(old.length, old.length === 1 ? 'older price' : 'older prices')}${count(missing, 'missing')}` };
 }
+
+/** On screen a price that did not come is filled by a demo one, so say that instead of "missing". */
+export const onScreen = (text: string) => text.replace(/(\d+) missing/, '$1 on demo prices');
+
+/** The world view mixes open and closed exchanges, so it says "Last moves" instead of "Live · time", and keeps every count after it. */
+export function worldLabel(quotes: (Quote | undefined)[], now = Date.now()): { demo: boolean; text: string } {
+  const { demo, text } = priceLabel(quotes, true, '', now);
+  return { demo, text: onScreen(text.replace(/^Live · [^·]*[^·\s]/, 'Last moves, delayed')) };
+}
+
+/** Today's low and high, or null when the price came without its path through the day (then `spark` is only the previous close and the price). */
+export function dayRange(q?: Quote): { lo: number; hi: number } | null {
+  if (!q || q.spark.length <= 3) return null; // the server sends a series only when it has more than 3 prices
+  return { lo: Math.min(q.price, ...q.spark), hi: Math.max(q.price, ...q.spark) };
+}

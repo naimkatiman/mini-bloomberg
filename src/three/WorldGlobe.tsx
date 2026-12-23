@@ -50,6 +50,7 @@ const pct = (p: number, dp: number) => `${p >= 0 ? '+' : '−'}${Math.abs(p).toF
 export function WorldGlobe() {
   const quotes = useStore((s) => s.quotes);
   const cb = useStore((s) => s.colorblind);
+  const anyLive = useStore((s) => !!s.sources.quotes?.live && !s.sources.quotes.stale); // then a "*" marks each price that is not live, as on the 3D map
   const setSymbol = useStore((s) => s.setSymbol);
   const symbol = useStore((s) => s.symbol);
   const baseUniforms = useMemo(() => ({ uSun: { value: sunDirection() } }), []);
@@ -97,7 +98,7 @@ export function WorldGlobe() {
       {MARKETS.map((m) => {
         const q = quotes[m.s], p = q?.pct ?? 0, open = isOpen(m, now);
         const state = q?.saved ? 'Saved price' : q?.live ? 'Delayed' : 'Demo, not real';
-        return <Tower key={m.s} m={m} pct={p} open={open} near={labels.get(m.s)} color={signCss(p, cb)} selected={symbol === m.s}
+        return <Tower key={m.s} m={m} old={anyLive && !!q && (!!q.saved || !q.live)} pct={p} open={open} near={labels.get(m.s)} color={signCss(p, cb)} selected={symbol === m.s}
           onClick={() => setSymbol(m.s)}
           onHover={(e) => setHover({ sym: m.s, x: e.nativeEvent.clientX, y: e.nativeEvent.clientY, title: `${m.n} · ${m.city}`, lines: [['Last move', pct(p, 2)], ['Session', open ? 'Open now' : 'Closed'], ['Hours', `${m.open}–${m.close} local`], ['Price', state]] })} />;
       })}
@@ -105,7 +106,7 @@ export function WorldGlobe() {
   );
 }
 
-function Tower({ m, pct: p, open, color, selected, onClick, onHover, near }: { near?: string[]; m: Market; pct: number; open: boolean; color: string; selected: boolean; onClick: () => void; onHover: (e: ThreeEvent<PointerEvent>) => void }) {
+function Tower({ m, old, pct: p, open, color, selected, onClick, onHover, near }: { near?: string[]; m: Market; old: boolean; pct: number; open: boolean; color: string; selected: boolean; onClick: () => void; onHover: (e: ThreeEvent<PointerEvent>) => void }) {
   const h = Math.max(0.12, Math.min(3, Math.abs(p)) * 1.4); // linear: 1.4 units for 1%, up to 3%
   const base = ll(m.lat, m.lon, R);
   const q = useMemo(() => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), base.clone().normalize()), [base.x, base.y, base.z]);
@@ -150,7 +151,7 @@ function Tower({ m, pct: p, open, color, selected, onClick, onHover, near }: { n
       {near && (
         <Html portal={portal} position={[0, h, 0]} center zIndexRange={[20, 0]} style={{ pointerEvents: 'none' }}>
           <div ref={chip} className={`gchip ${selected ? 'sel' : ''}`}>
-            <b>{SHORT[m.s] ?? m.n}</b><span style={{ color }}>{pct(p, 1)}</span>{near.length > 0 && <small>with {near.join(', ')}</small>}
+            <b>{SHORT[m.s] ?? m.n}{old ? '*' : ''}</b><span style={{ color }}>{pct(p, 1)}</span>{near.length > 0 && <small>with {near.join(', ')}</small>}
           </div>
         </Html>
       )}

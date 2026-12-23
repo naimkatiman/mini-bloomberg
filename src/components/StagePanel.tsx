@@ -5,7 +5,7 @@ import { Minus, Plus, RotateCcw, RotateCw, Share2, Undo2 } from 'lucide-react';
 import { useStore } from '../store';
 import { marketOf, sectorPct, switchUniverse, useUniverse } from '../lib/universe';
 import { moveCss, signCss } from '../lib/color';
-import { priceLabel } from '../lib/price-label';
+import { onScreen, priceLabel, worldLabel } from '../lib/price-label';
 import { MARKETS, MATURITIES, UNIVERSES } from '../data/universe';
 import { isOpen, lastCloseLabel, nextOpen } from '../lib/sessions';
 import { countdown, px } from '../lib/format';
@@ -92,7 +92,7 @@ function MapSummary() {
       <span className="fact breadth-fact"><b className="num">{adv} up · {dec} down</b></span>
       <span className="fact wide-only"><small>Best sector</small><b>{best.sec.name}</b><Pill v={best.p} /></span>
       <span className="fact wide-only worst"><small>Worst sector</small><b>{worst.sec.name}</b><Pill v={worst.p} /></span>
-      <span className={`status ${src.demo ? 'demo' : ''}`}>{src.text.replace(/(\d+) missing/, '$1 on demo prices')}</span>
+      <span className={`status ${src.demo ? 'demo' : ''}`}>{onScreen(src.text)}</span>
     </div>
   );
 }
@@ -171,30 +171,31 @@ function CurveFoot() {
   );
 }
 
-function WorldSummary() {
+export function WorldSummary() {
   const quotes = useStore((s) => s.quotes);
   const setSymbol = useStore((s) => s.setSymbol);
   const openNow = MARKETS.filter((m) => isOpen(m));
   const nxt = openNow.length ? null : nextOpen(MARKETS);
   const rank = MARKETS.filter((m) => quotes[m.s]).sort((a, b) => quotes[b.s].pct - quotes[a.s].pct);
-  const src = priceLabel(MARKETS.map((m) => quotes[m.s]), true, '');
-  const end = (label: string, m?: (typeof MARKETS)[number]) => m && <button className="fact wide-only" onClick={() => setSymbol(m.s)} title={`Chart ${m.n}`}><small>{label}</small><b>{m.n}</b><Pill v={quotes[m.s].pct} /><PriceTag q={quotes[m.s]} /></button>;
+  const src = worldLabel(MARKETS.map((m) => quotes[m.s]));
+  const end = (label: string, m?: (typeof MARKETS)[number], extra = '') => m && <button className={`fact wide-only ${extra}`} onClick={() => setSymbol(m.s)} title={`Chart ${m.n}`}><small>{label}</small><b>{m.n}</b><Pill v={quotes[m.s].pct} /><PriceTag q={quotes[m.s]} /></button>;
   return (
     <div className="summary">
       <span className="lead"><span>Open now</span><b className="num">{openNow.length ? `${openNow.length} of ${MARKETS.length}` : [0, 6].includes(new Date().getDay()) ? 'Weekend · all closed' : 'All closed'}</b></span>
       {nxt && <span className="fact"><small>Next open</small><b>{nxt.m.n}</b><span className="num">in {countdown(nxt.t.getTime())}</span></span>}
-      {end('Strongest', rank[0])}{end('Weakest', rank[rank.length - 1])}
-      <span className={`status ${src.demo ? 'demo' : ''}`}>{src.text.startsWith('Live') ? 'Last moves, delayed' : src.text}</span>
+      {end('Strongest', rank[0])}{end('Weakest', rank[rank.length - 1], src.text.includes(' · ') ? 'worst' : '') /* makes room for a longer line about the prices */}
+      <span className={`status ${src.demo ? 'demo' : ''}`}>{src.text}</span>
     </div>
   );
 }
 
 function WorldFoot() {
   const cb = useStore((s) => s.colorblind);
+  const mixed = useStore((s) => !!s.sources.quotes?.live && !s.sources.quotes.stale && MARKETS.some((m) => { const q = s.quotes[m.s]; return q && (q.saved || !q.live); }));
   return (
     <div className="stage-foot">
       <span className="scale"><i className="bar3" style={{ background: signCss(1, cb) }} />up<i className="bar3" style={{ background: signCss(-1, cb) }} />down</span>
-      <span className="note">Tower height = size of the last move, up to 3% · Ring = open now · Darker side = night</span>
+      <span className="note">Tower height = size of the last move, up to 3% · Ring = open now · Darker side = night{mixed ? ' · * = not a live price' : ''}</span>
       <span className="note end">Land: Natural Earth</span>
     </div>
   );

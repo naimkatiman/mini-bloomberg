@@ -5,6 +5,7 @@ import { isOpen } from '../lib/sessions';
 import { whyMoved } from '../lib/why';
 import { ago, cap, px } from '../lib/format';
 import { signCss } from '../lib/color';
+import { dayRange } from '../lib/price-label';
 import { Pill } from './Pill';
 import { PriceTag } from './PriceTag';
 import { curOf, money, positionPnl } from '../lib/pnl';
@@ -31,8 +32,8 @@ export function SymbolCard() {
   const klse = symbol.endsWith('.KL');
   const market = klse ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0];
   const live = !!q?.live && !q.saved && (symbol.endsWith('-USD') || isOpen(market));
-  const hi = q ? Math.max(q.price, ...q.spark) : 0, lo = q ? Math.min(q.price, ...q.spark) : 0;
-  const pos = q && hi > lo ? ((q.price - lo) / (hi - lo)) * 100 : 50;
+  const range = dayRange(q);
+  const pos = q && range && range.hi > range.lo ? ((q.price - range.lo) / (range.hi - range.lo)) * 100 : 50;
   const quickAlert = () => {
     if (!q) return;
     const up = +(q.price * 1.03).toPrecision(5), dn = +(q.price * 0.97).toPrecision(5);
@@ -56,11 +57,17 @@ export function SymbolCard() {
         {q && <span className="card-chg num" style={{ color: signCss(q.pct, cb) }}><span>{signed(q.price - q.prev)}</span><Pill v={q.pct} size="lg" /></span>}
       </div>
       {q && <Spark data={q.spark} color={signCss(q.pct, cb)} w={308} h={44} base={q.prev} />}
-      <div className="range-bar" title="Where the price sits in today's range">
-        <span className="num"><small>Low</small>{q ? px(lo) : '—'}</span>
-        <div className="rb"><i style={{ left: `${pos}%` }} /></div>
-        <span className="num"><small>High</small>{q ? px(hi) : '—'}</span>
-      </div>
+      {q && !range
+        ? <div className="range-bar" title="Today's low and high did not come with this price, so the line only joins the previous close and the last price">
+            <span className="num"><small>Prev close</small>{px(q.prev)}</span>
+            <div className="rb" />
+            <span className="num"><small>Last</small>{px(q.price)}</span>
+          </div>
+        : <div className="range-bar" title="Where the price sits in today's range">
+            <span className="num"><small>Low</small>{range ? px(range.lo) : '—'}</span>
+            <div className="rb"><i style={{ left: `${pos}%` }} /></div>
+            <span className="num"><small>High</small>{range ? px(range.hi) : '—'}</span>
+          </div>}
       {why && <div className="card-why">{why.url ? <a href={why.url} target="_blank" rel="noopener noreferrer">{why.title}</a> : why.title}<small>{why.src} · {ago(why.t)}</small></div>}
       <dl className="facts">
         <div><dt>Prev close</dt><dd className="num">{q ? px(q.prev) : '—'}</dd></div>
