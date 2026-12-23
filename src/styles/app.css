@@ -494,3 +494,12 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
 .sources-pop li em { font: 10.5px var(--mono); color: var(--muted); font-style: normal; white-space: nowrap; }
 .sources-pop .foot, .sources-pop .muted { color: var(--muted); font-size: 11px; margin: 10px 0 0; line-height: 1.45; }
 @media (max-width: 760px) { .sources-pop { bottom: 64px; } }
+
+/* Phone over Wi-Fi */
+.phone-wifi { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+.phone-wifi h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 13px; }
+.phone-wifi button { padding: 7px 12px; border-radius: 8px; background: #1a2030; color: var(--text); border: 1px solid var(--line); }
+.phone-wifi button:hover { background: #222a3d; }
+.phone-wifi .row-btns { display: flex; gap: 8px; }
+.remote-chip { display: inline-flex; align-items: center; gap: 5px; font: 600 10px var(--mono); letter-spacing: 0.06em; color: #7fb6ff; border: 1px solid #2b4a75; background: #0f1a2b; padding: 4px 8px; border-radius: 7px; white-space: nowrap; }
+@media (max-width: 760px) { .remote-chip .desk { display: none; } .remote-chip { padding: 4px 6px; } }

@@ -34,7 +34,11 @@ export async function sync(body) {
   const al = Array.isArray(body?.alerts)
     ? body.alerts.filter((a) => a && typeof a.id === 'string' && SYM.test(a.s) && (a.op === '>' || a.op === '<') && Number.isFinite(a.px)).slice(0, 200).map((a) => ({ id: a.id.slice(0, 64), s: a.s, op: a.op, px: a.px, fired: a.fired || 0 }))
     : state.alerts;
-  state.watchlist = wl; state.alerts = al;
+  const hd = body?.holdings && typeof body.holdings === 'object' && !Array.isArray(body.holdings)
+    ? Object.fromEntries(Object.entries(body.holdings).filter(([k, h]) => SYM.test(k) && h && Number.isFinite(h.qty) && Number.isFinite(h.cost)).slice(0, 200).map(([k, h]) => [k, { qty: h.qty, cost: h.cost }]))
+    : state.holdings;
+  state.watchlist = wl; state.alerts = al; state.holdings = hd || {};
+  if (body?.universe === 'us' || body?.universe === 'my') state.universe = body.universe;
   for (const a of al) if (a.fired) state.fired[a.id] = state.fired[a.id] || a.fired; // fired in the app already
   await persist();
   return { push: channels(), brief: briefAt() || null };
@@ -120,5 +124,7 @@ export async function setupPush({ brief } = {}) {
   return { push: channels(), brief: at, ntfy: topic ? { server: NTFY_BASE(), topic, url: `${NTFY_BASE()}/${encodeURIComponent(topic)}` } : null };
 }
 
+/** Your watchlist, holdings and alerts as the laptop last sent them, for the phone's read-only copy. */
+export const mine = () => ({ watchlist: state.watchlist || [], holdings: state.holdings || {}, alerts: (state.alerts || []).map(({ id, s, op, px, fired }) => ({ id, s, op, px, fired })), universe: state.universe || 'us' });
 export const _state = () => state; // for tests
 export const _checkAlerts = checkAlerts;

@@ -39,6 +39,7 @@ type S = {
   briefOpen: boolean;
   phoneOpen: boolean;
   push: string[]; // phone channels the local server has set up (ntfy, telegram)
+  remote: boolean; // this is a phone showing the computer's copy over Wi-Fi (read-only)
   toasts: Toast[];
   set: (p: Partial<S>) => void;
   setSymbol: (s: string) => void;
@@ -78,6 +79,7 @@ export const useStore = create<S>((set, get) => ({
   briefOpen: false,
   phoneOpen: false,
   push: [],
+  remote: false,
   toasts: [],
   set: (p) => {
     set(p);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Command, Radio, Search } from 'lucide-react';
+import { Command, Radio, Search, Laptop } from 'lucide-react';
 import { useStore } from '../store';
 import { MACRO as US_MACRO, MY_MACRO, MARKETS } from '../data/universe';
 import { fmtLocal, isOpen, nextOpen } from '../lib/sessions';
@@ -13,6 +13,7 @@ export function TopBar() {
   const MACRO = useStore((st) => st.universe) === 'my' ? MY_MACRO : US_MACRO;
   const quotes = useStore((s) => s.quotes);
   const cb = useStore((s) => s.colorblind);
+  const remote = useStore((s) => s.remote);
   const setSymbol = useStore((s) => s.setSymbol);
   const src = useStore((s) => s.sources.quotes);
   const set = useStore((s) => s.set);
@@ -41,6 +42,7 @@ export function TopBar() {
         })}
       </div>
       <MarketState now={now} />
+      {remote && <span className="remote-chip" title="Your computer's watchlist, holdings and alerts, refreshed every minute. Change them on the computer." aria-label="From your computer"><Laptop size={12} /><span className="desk">FROM YOUR COMPUTER</span></span>}
       <span className={`live ${src?.stale || src?.partial ? 'demo' : live ? 'on' : 'demo'}`} title={src?.stale ? `Offline: showing prices saved at ${new Date(src.t).toLocaleTimeString()}` : live ? `Live: ${src?.src} (${src?.note ?? ''})` : `Demo data: ${src?.note ?? ''}. Run npm run dev for live data.`}>
         <Radio size={13} />{src?.stale ? `SAVED ${new Date(src.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : src?.partial ? src.partial : live ? (isOpen(MARKETS[0], now) ? 'LIVE' : 'REAL DATA') : 'DEMO DATA'}
       </span>

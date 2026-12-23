@@ -11,7 +11,8 @@ import { fileURLToPath } from 'node:url';
 import { sources } from './sources.mjs';
 import { HOME } from './env.mjs';
 import { spawn } from 'node:child_process';
-import { briefText, channels, initNotify, send as push, setupPush, startNotify, sync } from './notify.mjs';
+import { briefText, channels, initNotify, mine, send as push, setupPush, startNotify, sync } from './notify.mjs';
+import { initLan, lanStatus, setLan } from './lan.mjs';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const DEV = process.argv.includes('--dev');
@@ -31,6 +32,14 @@ const readBody = (req) => new Promise((ok, bad) => { let b = ''; req.on('data', 
 
 async function handleApi(req, res, url) {
   const name = url.pathname.replace(/^\/api\//, '');
+  if (req.remote && !(name in sources) && name !== 'mine') return send(res, 403, { ok: false, error: 'read-only on the phone' });
+  if (name === 'mine') return sameSite(req) ? send(res, 200, { ok: true, src: 'your computer', data: mine() }) : send(res, 403, { ok: false, error: 'forbidden' });
+  if (name === 'lan') {
+    if (!sameSite(req)) return send(res, 403, { ok: false, error: 'forbidden' });
+    if (req.method === 'GET') return send(res, 200, { ok: true, src: 'local', data: lanStatus() });
+    if (req.method !== 'POST' || !String(req.headers['content-type']).includes('application/json')) return send(res, 405, { ok: false, error: 'POST json' });
+    try { return send(res, 200, { ok: true, src: 'local', data: await setLan(JSON.parse((await readBody(req)) || '{}')) }); } catch (e) { return send(res, 200, { ok: false, error: `Could not open it on your Wi-Fi: ${String(e.message || e).slice(0, 120)}` }); }
+  }
   if (name === 'sync' || name === 'push-test' || name === 'push-setup') {
     if (!sameSite(req)) return send(res, 403, { ok: false, error: 'forbidden' });
     try {
@@ -52,6 +61,7 @@ async function handleApi(req, res, url) {
   if (!route) return send(res, 404, { ok: false, error: 'unknown route' });
   try {
     const out = await route(Object.fromEntries(url.searchParams));
+    if (name === 'health') out.data = { ...out.data, remote: !!req.remote, lan: lanStatus().on };
     send(res, 200, { ok: true, ...out });
   } catch (err) {
     send(res, 200, { ok: false, error: String(err?.message || err).slice(0, 200) });
@@ -81,12 +91,12 @@ if (DEV) {
 await initNotify(HOME);
 startNotify(sources);
 
-const server = http.createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+function handle(req, res, url) {
   if (url.pathname.startsWith('/api/')) return handleApi(req, res, url);
   if (vite) return vite.middlewares(req, res);
   return serveStatic(req, res, url);
-});
+}
+const server = http.createServer((req, res) => handle(req, res, new URL(req.url, `http://${req.headers.host || 'localhost'}`)));
 
 // If the port is taken (another copy, another app), try the next few instead of failing.
 let tries = 0;
@@ -95,11 +105,13 @@ server.on('error', (e) => {
   console.error(`\n  Could not start on port ${PORT}: ${e.message}\n  Try another: PORT=5199 npm start\n`); process.exit(1);
 });
 server.listen(PORT, HOST);
-server.on('listening', () => {
+server.on('listening', async () => {
+  await initLan(HOME, Number(process.env.LAN_PORT) || PORT + 1, handle);
   const link = `http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`;
   console.log(`\n  \x1b[38;5;214m▮▮▮ Mini Bloomberg\x1b[0m  ${DEV ? 'dev' : 'ready'} on \x1b[1m${link}\x1b[0m`);
   console.log('  Live data: Yahoo (unofficial), Binance, US Treasury, BLS/BEA, Fed, ECB, CNBC, MarketWatch RSS');
   console.log(`  SEC filings: ${process.env.SEC_USER_AGENT ? 'on' : 'off (set SEC_USER_AGENT="Your Name you@example.com")'}  ·  OpenBB: ${process.env.OPENBB_API_URL ? process.env.OPENBB_API_URL : 'off (optional, set OPENBB_API_URL)'}`);
+  if (lanStatus().on) console.log(`  On your phone (same Wi-Fi): on, port ${lanStatus().port} · turn off in the app: Phone, then Open on this phone`);
   console.log(`  Phone alerts: ${channels().length ? `on (${channels().join(', ')})${process.env.BRIEF_AT ? ` · brief at ${process.env.BRIEF_AT}` : ''}` : 'off (optional, set NTFY_TOPIC or TELEGRAM_BOT_TOKEN in .env)'}\n`);
   if (process.env.MB_OPEN && process.stdout.isTTY && !process.env.CI) {
     const cmd = process.platform === 'darwin' ? ['open', [link]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', link]] : ['xdg-open', [link]];
