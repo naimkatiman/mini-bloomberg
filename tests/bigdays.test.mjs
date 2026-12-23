@@ -44,3 +44,10 @@ test('the headline that says why it moved comes first; listicles go last or out'
   assert.equal(rankHeadlines(day, 4)[0].title, 'Apple shares jump on AI deal');
   assert.ok(!rankHeadlines(day, -3.1).slice(0, 2).some((h) => h.title.startsWith('$10,000')));
 });
+
+test('a headline with an intraday figure is flagged, one matching the close is not', async () => {
+  const { otherFigure } = await import('../src/lib/bigdays.ts');
+  assert.equal(otherFigure('Stock Today: Maybank Climbs 1.72% Despite Concerns', 2.53), true);
+  assert.equal(otherFigure('Amazon Stocks Fall 3.2% as capex rises', -3.1), false);
+  assert.equal(otherFigure('Nvidia stock drops amid AI jitters', -7.8), false);
+});

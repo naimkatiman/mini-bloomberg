@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createChart, createSeriesMarkers, CandlestickSeries, HistogramSeries, LineSeries, type IChartApi, type UTCTimestamp } from 'lightweight-charts';
 import { X } from 'lucide-react';
-import { bigDays, rankHeadlines, type BigDay, type Headline } from '../lib/bigdays';
+import { bigDays, otherFigure, rankHeadlines, type BigDay, type Headline } from '../lib/bigdays';
 import { isBait } from '../lib/why';
 import { useStore } from '../store';
 import { api } from '../lib/api';
@@ -133,10 +133,10 @@ export function Chart() {
           const list = rankHeadlines(heads?.[m.day] ?? [], m.pct, isBait);
           return (
             <div className="bigday" role="status">
-              <header><b>{new Date(`${m.day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</b><span className={m.pct >= 0 ? 'up' : 'down'}>{m.pct >= 0 ? '+' : '−'}{Math.abs(m.pct).toFixed(1)}%</span>{pinned && <button aria-label="Close" onClick={() => setPinned(null)}><X size={12} /></button>}</header>
+              <header><b>{new Date(`${m.day}T12:00:00Z`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })}</b><span className={m.pct >= 0 ? 'up' : 'down'} title="From the day before's close to this day's close">{m.pct >= 0 ? '+' : '−'}{Math.abs(m.pct).toFixed(1)}%</span><small className="muted">close to close</small>{pinned && <button aria-label="Close" onClick={() => setPinned(null)}><X size={12} /></button>}</header>
               {live === false ? <p className="muted">Demo prices: run it on your computer to see real moves and headlines.</p>
                 : heads === null ? <p className="muted">Looking for that day's headlines…</p>
-                : list.length ? list.slice(0, 2).map((h) => <p key={h.title}>{h.url ? <a href={h.url} target="_blank" rel="noopener noreferrer">{h.title}</a> : h.title}<small>{h.src} · {new Date(h.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</small></p>)
+                : list.length ? list.slice(0, 2).map((h) => <p key={h.title}>{h.url ? <a href={h.url} target="_blank" rel="noopener noreferrer">{h.title}</a> : h.title}<small>{h.src} · {new Date(h.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}{otherFigure(h.title, m.pct) ? ' · its figure is from during the day' : ''}</small></p>)
                 : <p className="muted">No headline found for that day. Free news feeds only go back a few days, and the app keeps each day's headlines from now on.</p>}
             </div>
           );

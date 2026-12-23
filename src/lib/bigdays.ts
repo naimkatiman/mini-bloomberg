@@ -17,6 +17,9 @@ export function bigDays(c: Candle[], sym: string, n = 5): BigDay[] {
   return moves.filter((m) => Math.abs(m.pct) >= Math.max(1, usual * 2)).sort((a, b) => Math.abs(b.pct) - Math.abs(a.pct)).slice(0, n).sort((a, b) => a.time - b.time);
 }
 
+/** True when a headline prints a move that differs from the day's close-to-close move, usually because it was written during the day. */
+export const otherFigure = (title: string, pct: number) => { const m = title.match(/(\d+(?:\.\d+)?)\s?%/); return !!m && Math.abs(+m[1] - Math.abs(pct)) > 0.4; };
+
 const UP = /\b(jump|jumps|jumped|surge|surges|surged|soar|soars|soared|rall(y|ies|ied)|climb|climbs|climbed|rise|rises|rose|gain|gains|gained|rebound|rebounds|rebounded|pop|pops|spike|spikes|higher|record high|beats?)\b/i;
 const DOWN = /\b(fall|falls|fell|drop|drops|dropped|slide|slides|slid|sink|sinks|sank|plunge|plunges|plunged|tumble|tumbles|tumbled|slump|slumps|slumped|sell-?off|lower|misses?|cuts?|warns?)\b/i;
 const CAUSE = /\b(why|after|on|as|amid|earnings|results|profit|revenue|guidance|forecast|outlook|downgrade|upgrade|deal|acquisition|ruling|probe|lawsuit|launch|tariffs?|rate)\b/i;
