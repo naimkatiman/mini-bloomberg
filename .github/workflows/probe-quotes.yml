@@ -1,0 +1,17 @@
+# Manual: check a backup price source from GitHub's servers before relying on it.
+name: Quote probe
+on:
+  workflow_dispatch:
+    inputs:
+      symbols: { description: 'Space-separated CNBC symbols', required: true }
+permissions: { contents: read }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: node scripts/probe-cnbc.mjs $SYMS
+        env: { SYMS: '${{ inputs.symbols }}' }
