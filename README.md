@@ -29,7 +29,7 @@ No accounts, no keys, no database. If a data source is down or blocked, the term
 
 ## What you get
 
-<sub>These screenshots are taken on live data every Friday by a [workflow](.github/workflows/shots.yml). Prices are delayed.</sub>
+<sub>Shown on the built-in demo data, not real prices. A [workflow](.github/workflows/shots.yml) retakes these screenshots on live data every Friday.</sub>
 
 | | |
 |---|---|
@@ -104,7 +104,7 @@ server/index.mjs ── one Node process: serves the app + proxies free sources
 
 - `src/three/` the three 3D views. Two instanced meshes (gains above the floor, losses below it) draw all 101 towers in two draw calls.
 - **Adaptive quality.** `Max` (pixel ratio up to 2, antialiased), `Balanced` (pixel ratio up to 1.25, antialiased) and `Lite` (pixel ratio 0.75). It starts at Max and steps down automatically when the frame rate drops; the status bar shows the current tier. Phones open on the flat SVG treemap; 3D is one tap away. `prefers-reduced-motion` is respected.
-- **Weight.** The app shell is about 170 KB gzipped and paints first; the 3D bundle (about 416 KB gzipped) loads after it, so panels and the flat map work before WebGL starts. Measured from `npm run build`.
+- **Weight.** The app shell is about 194 KB gzipped (182 KB script, 11 KB styles, fonts not counted) and paints first; the 3D bundle (about 376 KB gzipped) loads after it, so panels and the flat map work before WebGL starts. Measured from `npm run build`.
 - **Not measured yet:** frame rates per tier on real GPUs and Lighthouse scores. The screenshots come from a headless browser with software WebGL, where the quality governor sometimes steps down to Balanced; that is the governor working, not a measurement. Numbers from real machines are welcome in a pull request.
 - `src/lib/command.ts` the command bar grammar. Add a code in one place.
 - `src/data/demo.ts` deterministic demo data, always labelled in the UI.
