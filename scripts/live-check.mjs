@@ -1,14 +1,23 @@
 // Calls every live data source the way the app does and reports what actually works.
 // Run it anywhere with internet: `npm run live-check`. CI runs it daily so a broken source shows up fast.
 import fs from 'node:fs';
-import { sources } from '../server/sources.mjs';
+import { sources, _internal } from '../server/sources.mjs';
+import { cnbcQuotes, cnbcSymbol } from '../server/cnbc.mjs';
 import { MY_STOCKS } from '../src/data/universe.ts';
 const MY = MY_STOCKS.map((s) => s.s);
+// The backup source must answer, and agree with Yahoo, for every symbol it is meant to cover.
+const BACKUP = ['AAPL', 'NVDA', 'BRK-B', 'SPY', 'XLK', '^GSPC', '^VIX', '^KLSE', '^FTSE', 'MYR=X', 'SGDMYR=X', 'EURUSD=X', '^TNX', 'GC=F', 'CL=F', 'BZ=F', 'CPO=F', 'DX-Y.NYB', ...MY].filter(cnbcSymbol);
+async function backupCheck() {
+  const [c, y] = await Promise.all([cnbcQuotes(BACKUP, _internal.get), sources.quotes({ symbols: BACKUP.join(',') })]);
+  const off = BACKUP.filter((s) => c[s] && y.data[s] && !y.data[s].via && Math.abs(c[s].price / y.data[s].price - 1) > 0.03);
+  return { src: 'CNBC', data: c, off, missing: BACKUP.filter((s) => !c[s]) };
+}
 
 const checks = [
   ['Quotes: US stocks', () => sources.quotes({ symbols: 'SPY,AAPL,NVDA,MSFT,JPM' }), (r) => Object.keys(r.data).filter((k) => k !== 'BTC-USD' && k !== 'ETH-USD').length >= 4 && !r.src.startsWith('fallback'), (r) => `${['SPY','AAPL','NVDA','MSFT','JPM'].filter((k) => r.data[k]).length} of 5 · SPY ${r.data.SPY?.price ?? '–'}`],
   ['Quotes: FX, rates, futures', () => sources.quotes({ symbols: 'EURUSD=X,MYR=X,SGDMYR=X,^TNX,GC=F,CL=F,BZ=F,CPO=F,^VIX' }), (r) => Object.keys(r.data).length >= 7, (r) => `${['EURUSD=X','MYR=X','SGDMYR=X','^TNX','GC=F','CL=F','BZ=F','CPO=F','^VIX'].filter((k) => r.data[k]).length} of 9`],
   ['Quotes: Bursa Malaysia', () => sources.quotes({ symbols: ['^KLSE', ...MY].join(',') }), (r) => MY.filter((k) => r.data[k]).length >= MY.length - 2, (r) => `${MY.filter((k) => r.data[k]).length} of ${MY.length} stocks · KLCI ${r.data['^KLSE']?.price ?? '–'}`],
+  ['Backup prices (CNBC)', backupCheck, (r) => r.missing.length <= 2 && r.off.length <= 2, (r) => `${BACKUP.length - r.missing.length} of ${BACKUP.length}${r.missing.length ? `, missing ${r.missing.join(' ')}` : ''}${r.off.length ? `, differ from Yahoo: ${r.off.join(' ')}` : ', agree with Yahoo'}`],
   ['Crypto (Binance)', () => sources.quotes({ symbols: 'BTC-USD' }), (r) => !!r.data['BTC-USD'], (r) => `BTC ${Math.round(r.data['BTC-USD']?.price ?? 0)}`],
   ['Sparklines (intraday)', () => sources.quotes({ symbols: 'AAPL', spark: 'AAPL' }), (r) => (r.data.AAPL?.spark?.length ?? 0) > 3, (r) => `${r.data.AAPL?.spark?.length ?? 0} points`],
   ['Chart history', () => sources.history({ symbol: 'NVDA', range: '6M' }), (r) => r.data.length > 100, (r) => `${r.data.length} candles`],

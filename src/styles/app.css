@@ -477,3 +477,20 @@ kbd, code { font-family: var(--mono); font-size: 11px; padding: 1px 6px; border-
   .share-btn svg { width: 14px; height: 14px; }
   .flatmap { bottom: 64px; }
 }
+
+/* Sources panel: which upstream answered, opened from the status bar */
+.statusbar button.src { padding: 2px 4px; color: inherit; font-size: inherit; }
+.sources-pop { position: fixed; left: 12px; bottom: 34px; z-index: 60; width: min(400px, calc(100vw - 24px)); background: #0e121b; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 18px 48px #0009; padding: 12px 14px; font-size: 12px; color: var(--text); }
+.sources-pop header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.sources-pop header button { color: var(--muted); }
+.sources-pop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.sources-pop li { display: grid; grid-template-columns: 10px 1fr auto; gap: 8px; align-items: start; }
+.sources-pop li i { width: 7px; height: 7px; border-radius: 50%; margin-top: 4px; background: #444; }
+.sources-pop li.ok i { background: var(--up); }
+.sources-pop li.bad i { background: var(--down); }
+.sources-pop li span { display: grid; gap: 1px; }
+.sources-pop li small { color: var(--muted); font-size: 11px; }
+.sources-pop li small.err { color: var(--down); }
+.sources-pop li em { font: 10.5px var(--mono); color: var(--muted); font-style: normal; white-space: nowrap; }
+.sources-pop .foot, .sources-pop .muted { color: var(--muted); font-size: 11px; margin: 10px 0 0; line-height: 1.45; }
+@media (max-width: 760px) { .sources-pop { bottom: 64px; } }

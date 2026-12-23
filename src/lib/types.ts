@@ -13,6 +13,7 @@ export type Quote = {
   earn?: number; // next earnings date (ms), when the source gives one
   cur?: string; // trading currency, when the source gives one
   div?: number; // next dividend payment date (ms), when the source gives one
+  via?: string; // set when a backup source answered instead of the main one
 };
 export type Holding = { qty: number; cost: number }; // cost = average price paid per unit
 export type Candle = { time: number; open: number; high: number; low: number; close: number; volume: number };
