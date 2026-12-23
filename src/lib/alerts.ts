@@ -8,7 +8,7 @@ export type Pending = { a: Alert; price?: number; move?: number; away?: number; 
 
 /** Alerts not yet fired, nearest first. Those without a price go last. */
 export function pendingAlerts(alerts: Alert[], quotes: Record<string, Quote>): Pending[] {
-  return alerts.filter((a) => !a.fired).map((a) => {
+  return alerts.filter((a) => !a.fired).map((a): Pending => {
     const q = quotes[a.s];
     if (!q?.price) return { a, real: false };
     const move = toGo(a, q.price);
