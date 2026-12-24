@@ -4,7 +4,7 @@
 <p align="center"><a href="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/live.yml"><img src="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/live.yml/badge.svg" alt="Live data check" /></a> <a href="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/ci.yml"><img src="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/ci.yml/badge.svg" alt="CI" /></a></p>
 
 <p align="center"><img src="docs/media/hero.webp" alt="Typing show me banks highlights the banks, then typing tour turns the market map into a 3D city and flies the camera over it" width="100%" /></p>
-<p align="center"><b><a href="https://naimkatiman.github.io/mini-bloomberg/">Try the demo in your browser</a></b> (demo data) · or run it with live data in one command below · <a href="https://naimkatiman.github.io/trading/mini-bloomberg/">Mini Bloomberg in 30 seconds</a></p>
+<p align="center"><b><a href="https://naimkatiman.github.io/trading/mini-bloomberg/demo/">Try the demo in your browser</a></b> (demo data) · or run it with live data in one command below · <a href="https://naimkatiman.github.io/trading/mini-bloomberg/">Mini Bloomberg in 30 seconds</a></p>
 <p align="center"><sub>Type <code>show me banks</code>, then <code>tour</code>. Recorded on the built-in demo data; run it locally for live prices.</sub></p>
 
 ## Run it
