@@ -9,7 +9,7 @@ import { FONT } from './fonts';
 import { setHover } from './hover';
 
 const SHOW_TENOR = new Set(['3M', '1Y', '2Y', '5Y', '10Y', '30Y']);
-const W = 34, DEPTH = 24, YS = 8; // world units per 1% of yield above the floor
+const W = 34, DEPTH = 24, YS = 8, TOP = 13; // YS: world units per 1% of yield above the floor; TOP: the tallest surface that still fits the frame
 
 const xOf = (years: number) => (Math.log(1 + years) / Math.log(31) - 0.5) * W;
 const INV = new THREE.Color('#b8434f');
@@ -31,12 +31,13 @@ export function YieldSurface() {
     const g = grid.map((row) => row.map((v, j) => v ?? row[j + 1] ?? row[j - 1] ?? 0) as number[]);
     const all = g.flat();
     const min = Math.min(...all), lo = Math.floor(min * 2) / 2 - 0.25, hi = Math.max(...all);
+    const ys = Math.min(YS, TOP / (hi - lo)); // a quarter with big moves is drawn flatter instead of running off the top
     const pos = new Float32Array(n * m * 3), col = new Float32Array(n * m * 3);
     const c = new THREE.Color();
     const zOf = (i: number) => (i / (n - 1) - 0.5) * DEPTH; // oldest at the back, today at the front
     for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) {
       const k = (i * m + j) * 3;
-      pos[k] = xOf(MATURITIES[j].years); pos[k + 1] = (g[i][j] - lo) * YS; pos[k + 2] = zOf(i);
+      pos[k] = xOf(MATURITIES[j].years); pos[k + 1] = (g[i][j] - lo) * ys; pos[k + 2] = zOf(i);
       levelColour((g[i][j] - min) / (hi - min || 1), c); // colour is yield level and nothing else ...
       if ((g[i][9] ?? 0) < (g[i][5] ?? 0)) c.lerp(INV, 0.6); // ... except on days when 2s10s is inverted
       col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
@@ -51,17 +52,17 @@ export function YieldSurface() {
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const curveAt = (i: number) => MATURITIES.map((mt, j) => new THREE.Vector3(xOf(mt.years), (g[i][j] - lo) * YS + 0.05, zOf(i)));
+    const curveAt = (i: number) => MATURITIES.map((mt, j) => new THREE.Vector3(xOf(mt.years), (g[i][j] - lo) * ys + 0.05, zOf(i)));
     const ticks: number[] = [];
     for (let y = Math.ceil(lo * 2) / 2; y <= hi + 0.01; y += 0.5) ticks.push(+y.toFixed(2));
     const ribs: THREE.Vector3[][] = [];
     for (let i = n - 1; i >= 0; i -= 5) ribs.push(curveAt(i).map((v) => v.clone().setY(v.y - 0.02)));
-    for (let j = 0; j < m; j++) ribs.push(g.map((row, i) => new THREE.Vector3(xOf(MATURITIES[j].years), (row[j] - lo) * YS + 0.03, zOf(i))));
-    return { geo, g, lo, n, ribs, zOf, today: curveAt(n - 1), month: curveAt(Math.max(0, n - 22)), ticks, dates };
+    for (let j = 0; j < m; j++) ribs.push(g.map((row, i) => new THREE.Vector3(xOf(MATURITIES[j].years), (row[j] - lo) * ys + 0.03, zOf(i))));
+    return { ys, geo, g, lo, n, ribs, zOf, today: curveAt(n - 1), month: curveAt(Math.max(0, n - 22)), ticks, dates };
   }, [yields]);
 
   if (!built) return null;
-  const { geo, g, lo, n, ribs, zOf, today, month, ticks, dates } = built;
+  const { ys, geo, g, lo, n, ribs, zOf, today, month, ticks, dates } = built;
 
   const onMove = (e: ThreeEvent<PointerEvent>) => {
     e.stopPropagation();
@@ -100,7 +101,7 @@ export function YieldSurface() {
         </group>
       ))}
       {ticks.map((y) => (
-        <group key={y} position={[X0, (y - lo) * YS, Z0]}>
+        <group key={y} position={[X0, (y - lo) * ys, Z0]}>
           <Line points={[[0, 0, 0], [W, 0, 0]]} color="#2a2f37" lineWidth={1} />
           <Line points={[[0, 0, 0], [0, 0, DEPTH]]} color="#2a2f37" lineWidth={1} />
           <Billboard position={[-0.6, 0, 0]}><Text {...label} anchorX="right">{`${y.toFixed(1)}%`}</Text></Billboard>
