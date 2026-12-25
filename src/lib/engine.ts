@@ -7,6 +7,7 @@ type Mine = { watchlist: string[]; holdings: Record<string, Holding>; alerts: Om
 import { demoNews, demoQuotes, demoYields, seedCalendar, tickDemo } from '../data/demo';
 import { MACRO, MY_MACRO, MARKETS, SECTORS, ALL_STOCKS, nameOf } from '../data/universe';
 import { isOpen } from './sessions';
+import { demoReal } from './demo-real';
 
 const ALL = [...new Set([...MACRO.map((m) => m.s), ...MY_MACRO.map((m) => m.s), ...SECTORS.map((s) => s.etf), ...ALL_STOCKS.map((s) => s.s), ...MARKETS.map((m) => m.s)])];
 
@@ -32,9 +33,21 @@ async function refreshQuotes(first: boolean) {
     st.set({ quotes: asSaved(st.quotes) });
     st.setSource('quotes', { ...st.sources.quotes, note: 'source unavailable: saved copy', stale: true });
   } else {
+    if (DEMO_ONLY) return demoPrices();
     st.set({ quotes: base });
     st.setSource('quotes', { live: false, src: 'Demo generator', t: Date.now(), note: isProxyDown() ? 'proxy offline' : 'live source unavailable' });
   }
+}
+
+/** The browser demo: demo prices, with the few real daily rates that a public page may show put over them. */
+async function demoPrices() {
+  const real = (await demoReal())?.quotes ?? {};
+  const st = useStore.getState(), quotes = Object.keys(st.quotes).length ? { ...st.quotes } : demoQuotes();
+  const made: Record<string, Quote> = Object.keys(quotes).some((k) => quotes[k].daily && !real[k]) ? demoQuotes() : {};
+  for (const k of Object.keys(quotes)) if (quotes[k].daily && !real[k] && made[k]) quotes[k] = made[k]; // it got too old: back to a demo price, marked as one
+  const n = Object.keys(real).length;
+  st.set({ quotes: { ...quotes, ...real } });
+  st.setSource('quotes', { live: false, src: 'Demo generator', t: Date.now(), note: n ? `${n} real daily rates, every other price is demo data` : 'no server on this page', real: n || undefined });
 }
 
 async function refreshNews() {
@@ -71,9 +84,13 @@ async function refreshCalendar() {
 async function refreshYields() {
   const st = useStore.getState();
   const res = await api<YieldGrid>('yields');
+  let real: Awaited<ReturnType<typeof demoReal>> = null;
   if (res && res.data.dates.length > 5) {
     st.set({ yields: res.data });
     st.setSource('yields', { live: true, src: res.src, t: res.stale ?? Date.now(), stale: !!res.stale });
+  } else if (DEMO_ONLY && (real = await demoReal())?.yields) {
+    st.set({ yields: real.yields });
+    st.setSource('yields', { live: true, src: 'US Treasury', t: real.built, note: 'saved once a day', daily: true });
   } else {
     st.set({ yields: demoYields() });
     st.setSource('yields', { live: false, src: 'Demo curve', t: Date.now() });
@@ -110,7 +127,7 @@ function checkAlerts(prev: Record<string, Quote>) {
   }
 }
 
-export const _internal = { refreshQuotes, refreshYields, checkAlerts }; // for the tests
+export const _internal = { demoPrices, refreshQuotes, refreshYields, checkAlerts }; // for the tests
 
 export function useDataEngine() {
   useEffect(() => {

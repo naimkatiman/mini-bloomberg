@@ -31,7 +31,7 @@ export function SymbolCard() {
   const sec = st && SECTORS.find((x) => x.id === st.sec);
   const klse = symbol.endsWith('.KL');
   const market = klse ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0];
-  const live = !!q?.live && !q.saved && (symbol.endsWith('-USD') || isOpen(market));
+  const live = !!q?.live && !q.saved && !q.daily && (symbol.endsWith('-USD') || isOpen(market));
   const range = dayRange(q);
   const pos = q && range && range.hi > range.lo ? ((q.price - range.lo) / (range.hi - range.lo)) * 100 : 50;
   const quickAlert = () => {

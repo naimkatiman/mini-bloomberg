@@ -78,6 +78,7 @@ select { padding-right: 6px; cursor: pointer; width: 156px; }
 .tag { display: inline-block; font: 500 var(--t1)/16px var(--sans); padding: 0 4px; border: 1px solid var(--line-2); border-radius: 2px; color: var(--muted); vertical-align: 1px; white-space: nowrap; }
 .tag.demo { color: var(--amber); border: 1px dashed #8a6420; }
 .tag.saved { color: #0a0b0d; background: #c9ced6; border-color: #c9ced6; }
+.tag.daily { color: var(--text); border-color: var(--muted); }
 .tag.live-tag { color: var(--up); border-color: var(--up); }
 .pct { white-space: nowrap; font-weight: 500; }
 .pct-lg { font-size: var(--t3); }

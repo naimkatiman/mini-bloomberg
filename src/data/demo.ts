@@ -64,6 +64,7 @@ export function demoQuotes(): Record<string, Quote> {
 export function tickDemo(q: Record<string, Quote>, stocksOpen: boolean): Record<string, Quote> {
   const out: Record<string, Quote> = {};
   for (const [k, v] of Object.entries(q)) {
+    if (v.live) { out[k] = v; continue; } // a real rate must never drift
     // Weekends and nights: only crypto moves.
     if (!stocksOpen && !k.endsWith('-USD')) { out[k] = v; continue; }
     const vol = k.endsWith('-USD') ? 0.05 : 0.02;

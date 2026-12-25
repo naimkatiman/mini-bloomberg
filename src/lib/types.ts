@@ -13,6 +13,7 @@ export type Quote = {
   earn?: number; // next earnings date (ms), when the source gives one
   cur?: string; // trading currency, when the source gives one
   div?: number; // next dividend payment date (ms), when the source gives one
+  daily?: string; // set when a real rate is published once a day, not through the day: the day it is for
   via?: string; // set when a backup source answered instead of the main one
 };
 export type Holding = { qty: number; cost: number }; // cost = average price paid per unit
