@@ -19,8 +19,10 @@ import { PhoneSetup } from './components/PhoneSetup';
 export default function App() {
   useDataEngine();
   const cb = useStore((s) => s.colorblind);
+  // On a phone, someone with their own holdings or alerts sees their list first, and the map after it.
+  const mine = useStore((s) => Object.keys(s.holdings).length > 0 || s.alerts.some((a) => !a.fired));
   return (
-    <div className="app" data-palette={cb ? 'cb' : 'classic'}>
+    <div className="app" data-palette={cb ? 'cb' : 'classic'} data-mine={mine || undefined}>
       <div className="head"><TopBar /></div>
       <Brief />
       <div className="deck">

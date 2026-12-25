@@ -505,6 +505,7 @@ button.event:hover { background: var(--raised); }
 @media (max-width: 900px) {
   .deck { display: contents; }
   .head { order: 0; } .stage { order: 1; } .intro { order: 2; } .card { order: 3; } .chart { order: 4; } .watch { order: 5; } .pulse { order: 6; } .news { order: 7; } .cal { order: 8; } .statusbar { order: 9; }
+  .app[data-mine] .intro { order: 1; } .app[data-mine] .watch { order: 2; } .app[data-mine] .stage { order: 3; }
   .desk-only { display: none; }
   .topbar { position: sticky; top: 0; z-index: 30; height: 52px; gap: 10px; padding: 0 4px 0 12px; }
   .topbar .mstate, .topbar .from-chip { display: none; }

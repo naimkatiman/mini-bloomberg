@@ -26,7 +26,7 @@ export function StatusBar() {
           const s = sources[k];
           return (
             <button key={k} className="src" onClick={() => setOpen(true)} aria-haspopup="dialog" title={`${s ? `${s.src}${s.note ? ` · ${s.note}` : ''}` : 'loading'} · click for every source`}>
-              <i className={s ? (s.live && !s.stale && !s.partial ? 'ok' : 'demo') : 'wait'} /><b>{l}</b>{s ? <><small className={s.live && !s.stale ? "src-name" : undefined}>{s.stale ? 'saved' : s.live ? s.src : 'demo'}</small><small className="num">{ago(s.t)}</small></> : <small>…</small>}
+              <i className={s ? (s.live && !s.stale && !s.partial ? 'ok' : 'demo') : 'wait'} /><b>{l}</b>{s ? <><small>{s.stale ? 'saved' : s.partial ? 'part live' : s.live ? 'live' : 'demo'}</small><small className="num">{ago(s.t)}</small></> : <small>…</small>}
             </button>
           );
         })}
