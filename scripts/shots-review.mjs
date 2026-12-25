@@ -14,7 +14,7 @@ const setup = (px) => {
   localStorage.setItem('mb:watchlist', JSON.stringify(['NVDA', 'AAPL', 'TSLA', '1155.KL', '5347.KL', 'BTC-USD', 'GC=F']));
   localStorage.setItem('mb:holdings', JSON.stringify({ NVDA: { qty: 20, cost: 120 }, '1155.KL': { qty: 2000, cost: 9.2 } }));
   localStorage.setItem('mb:alerts', JSON.stringify([{ id: 'r1', s: 'NVDA', op: '>', px: 200, created: 1 }, { id: 'r2', s: '1155.KL', op: '<', px: 9.5, created: 1 }, { id: 'r3', s: 'BTC-USD', op: '<', px: 40000, created: 1 }]));
-  localStorage.setItem('mb:seen', JSON.stringify({ t: Date.now() - 18 * 3600_000, px }));
+  localStorage.setItem('mb:seen', JSON.stringify({ t: Date.now() - 18 * 3600_000, px, live: true }));
 };
 const live = (p) => p.waitForFunction(() => { const t = document.querySelector('.live')?.textContent ?? ''; return t && !t.includes('DEMO'); }, { timeout: 60000 }).catch(() => {});
 const log = [];
