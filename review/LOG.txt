@@ -1,0 +1,7 @@
+1-morning-open-desktop: REAL DATA
+2-morning-open-phone: REAL DATA
+3-alerts: REAL DATA
+4-chart-big-day: REAL DATA
+5-bursa: REAL DATA
+6-holding-symbol: REAL DATA
+7-phone-symbol: REAL DATA
