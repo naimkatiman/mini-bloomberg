@@ -604,3 +604,9 @@ button.event:hover { background: var(--raised); }
   .stage-tools .icon-btn.reset { min-width: 44px; justify-content: center; }
   .icon-btn.reset span { display: none; }
 }
+
+.quote-shut { font: 11px var(--mono); color: var(--muted); padding: 0 4px; }
+
+.book-row .book-ccy { min-width: 34px; }
+.book-row .book-ccy b { color: var(--muted); }
+.book-all { border-top: 1px solid var(--line); }

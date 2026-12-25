@@ -49,7 +49,7 @@ export function SymbolCard() {
         </div>
         {!remote && <div className="card-actions">
           <button className={`icon-btn ${watch ? 'on' : ''}`} aria-pressed={watch} onClick={() => toggle(symbol)} title={watch ? 'Remove from watchlist' : 'Add to watchlist'} aria-label={watch ? 'Remove from watchlist' : 'Add to watchlist'}><Star size={17} strokeWidth={1.75} fill={watch ? 'currentColor' : 'none'} /></button>
-          <button className={`icon-btn ${alerts.length ? 'on' : ''}`} onClick={quickAlert} title="Alert me on a ±3% move" aria-label={`Alert me on a ±3% move${alerts.length ? `, ${alerts.length} set` : ''}`}><Bell size={17} strokeWidth={1.75} />{alerts.length ? <i className="badge num">{alerts.length}</i> : null}</button>
+          <button className={`icon-btn ${alerts.length ? 'on' : ''}`} onClick={quickAlert} title={alerts.length ? `${alerts.length} alert${alerts.length > 1 ? 's' : ''} set on this symbol, none fired. Click to add a ±3% one` : 'Alert me on a ±3% move'} aria-label={`Alert me on a ±3% move${alerts.length ? `, ${alerts.length} set` : ''}`}><Bell size={17} strokeWidth={1.75} />{alerts.length ? <i className="badge num">{alerts.length}</i> : null}</button>
         </div>}
       </div>
       <div className="card-px">

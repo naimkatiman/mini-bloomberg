@@ -135,7 +135,7 @@ export const MY_MACRO: Macro[] = [
   { s: '^KLSE', label: 'KLCI', kind: 'index', base: 1516, vol: 0.5, dp: 2 },
   { s: 'MYR=X', label: 'USD/MYR', kind: 'fx', base: 4.18, vol: 0.3, dp: 4 },
   { s: 'SGDMYR=X', label: 'SGD/MYR', kind: 'fx', base: 3.21, vol: 0.25, dp: 4 },
-  { s: 'CPO=F', label: 'Palm oil', kind: 'cmdty', base: 820, vol: 1.4, dp: 1 },
+  { s: 'CPO=F', label: 'Palm oil $/t', kind: 'cmdty', base: 820, vol: 1.4, dp: 1 },
   { s: 'BZ=F', label: 'Brent', kind: 'cmdty', base: 87.8, vol: 1.8, dp: 2 },
   { s: 'GC=F', label: 'Gold', kind: 'cmdty', base: 4180, vol: 1.1, dp: 1 },
   { s: 'SPY', label: 'SPY', kind: 'index', base: 682, vol: 0.9, dp: 2 },

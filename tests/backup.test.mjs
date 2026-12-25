@@ -103,3 +103,16 @@ test('chart history comes from CNBC when Yahoo fails, with FX gaps filled from t
   assert.equal(r.data.length, 3);
   assert.deepEqual([r.data[0].open, r.data[0].high, r.data[0].low, r.data[0].close], [4.03, 4.03, 4.03, 4.03]);
 });
+
+test('an index whose previous close Yahoo has wrong takes CNBC\u2019s, when both agree on the price', async () => {
+  yf.quote = async (list) => list.map((s) => row(s, 1547.52, s === '^KLSE' ? 1509.6 : 1547.52));
+  globalThis.fetch = async (url) => {
+    if (!String(url).includes('quote.cnbc.com')) throw new Error('offline');
+    return { ok: true, status: 200, json: async () => ({ FormattedQuoteResult: { FormattedQuote: [{ symbol: '.KLSE', code: 0, last: '1,547.52', previous_day_closing: '1,536.77' }, { symbol: '.FTSE', code: 0, last: '1,547.52', previous_day_closing: '1,547.52' }] } }) };
+  };
+  const r = await sources.quotes({ symbols: '^KLSE,^FTSE' });
+  assert.equal(r.data['^KLSE'].prev, 1536.77);
+  assert.equal(r.data['^KLSE'].pct.toFixed(2), '0.70');
+  assert.equal(r.data['^KLSE'].prevFrom, 'CNBC');
+  assert.equal(r.data['^FTSE'].prevFrom, undefined, 'left alone when both agree');
+});

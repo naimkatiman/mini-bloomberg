@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Search } from 'lucide-react';
 import { useStore } from '../store';
 import { MACRO as US_MACRO, MY_MACRO, MARKETS } from '../data/universe';
-import { fmtLocal, isOpen, nextOpen } from '../lib/sessions';
+import { fmtLocal, holidayOn, isOpen, nextOpen } from '../lib/sessions';
 import { countdown, px } from '../lib/format';
 import { signCss } from '../lib/color';
 import { Spark } from './Spark';
@@ -50,7 +50,7 @@ export function TopBar() {
             <button key={m.s} className={`quote ${symbol === m.s ? 'on' : ''}`} onClick={() => setSymbol(m.s)} title={`${m.label} · click to chart`}>
               <span className="quote-text">
                 <span className="quote-label">{m.label}<PriceTag q={q} /></span>
-                <span className="quote-px"><span className="num">{px(q.price, m.dp)}</span><Pill v={q.pct} size="sm" /></span>
+                <span className="quote-px"><span className="num">{px(q.price, m.dp)}</span>{closed && q.pct === 0 && !m.s.endsWith('-USD') ? <span className="quote-shut" title="No trading since the last close">closed</span> : <Pill v={q.pct} size="sm" />}</span>
               </span>
               <span className="quote-spark" style={{ opacity: closed && !m.s.endsWith('-USD') ? 0.5 : 1 }}><Spark data={q.spark.slice(-40)} color={signCss(q.pct, cb)} w={36} h={20} /></span>
             </button>
@@ -63,13 +63,17 @@ export function TopBar() {
 
 const tzShort = new Intl.DateTimeFormat('en-GB', { timeZoneName: 'short' }).formatToParts(new Date()).find((p) => p.type === 'timeZoneName')?.value ?? '';
 function MarketState({ now }: { now: Date }) {
-  const us = MARKETS[0];
-  if (isOpen(us, now)) return <span className="mstate open" title="US regular session"><i />US open</span>;
-  const n = nextOpen([us], now);
+  // The market of the map on screen: US, or Bursa when the Malaysia view is on.
+  const my = useStore((s) => s.universe) === 'my';
+  const mk = my ? MARKETS.find((m) => m.s === '^KLSE') ?? MARKETS[0] : MARKETS[0];
+  const name = my ? 'Bursa' : 'US';
+  if (isOpen(mk, now)) return <span className="mstate open" title={`${mk.n} regular session`}><i />{name} open</span>;
+  const n = nextOpen([mk], now);
   const any = MARKETS.filter((m) => isOpen(m, now));
+  const hol = holidayOn(mk.tz, now);
   return (
     <span className="mstate" title={any.length ? `Open now: ${any.map((m) => m.n).join(', ')}` : 'All tracked exchanges closed'}>
-      <i />US closed{n ? <small>opens {fmtLocal(n.t)} {tzShort} · in {countdown(n.t.getTime(), now.getTime())}</small> : null}
+      <i />{name} closed{hol ? ` (${hol})` : ''}{n ? <small>opens {fmtLocal(n.t)} {tzShort} · in {countdown(n.t.getTime(), now.getTime())}</small> : null}
     </span>
   );
 }

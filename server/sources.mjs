@@ -3,7 +3,7 @@
 // RSS publishers allow headline + link. We only ever show headline, source and link.
 import YahooFinance from 'yahoo-finance2';
 import { XMLParser } from 'fast-xml-parser';
-import { cnbcQuotes, cnbcHistory } from './cnbc.mjs';
+import { cnbcQuotes, cnbcHistory, cnbcSymbol } from './cnbc.mjs';
 import { dayOf, headlinesFor, nameTest, remember } from './headlines.mjs';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'], validation: { logErrors: false, logOptionsErrors: false } });
@@ -150,6 +150,19 @@ async function quotes({ symbols = '', spark = '' }) {
       note('cnbc', since && 'not answering, using its last answer');
       if (n) src = src.startsWith('fallback') ? 'CNBC (backup: Yahoo not answering)' : `${src} + CNBC backup for ${n}`;
     } catch (e) { note('cnbc', e); }
+  }
+  // Second opinion on indices: Yahoo sometimes keeps an old previous close for an index (KLCI on 24 Dec 2026 showed +2.51%
+  // when it rose 0.70%). Where CNBC agrees on the price but not on the previous close, its previous close is used.
+  const idx = list.filter((s) => s.startsWith('^') && data[s] && !readAt[s] && cnbcSymbol(s));
+  if (idx.length && !process.env.NO_BACKUP) {
+    try {
+      const c = await cached(`cnbc-idx:${idx.join(',')}`, 60_000, () => cnbcQuotes(idx, get, lastGood));
+      for (const s of idx) {
+        const y = data[s], v = c[s];
+        if (!v || Math.abs(v.price / y.price - 1) > 0.01 || Math.abs(v.prev / y.prev - 1) < 0.003) continue;
+        data[s] = { ...y, prev: v.prev, pct: ((y.price - v.prev) / v.prev) * 100, prevFrom: 'CNBC' };
+      }
+    } catch { /* second opinion is optional */ }
   }
   for (const s of list) if (!data[s] && lastGood.has(s)) { const g = lastGood.get(s); data[s] = g.q; readAt[s] = g.t; } // its batch failed, or this list is new
   try { const b = await cached('binance', 15_000, binanceQuotes), since = staleSince('binance'); note('binance', since && 'not answering, using its last answer'); for (const [k, v] of Object.entries(b)) {

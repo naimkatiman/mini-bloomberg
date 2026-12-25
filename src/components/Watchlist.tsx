@@ -28,7 +28,7 @@ export function Watchlist() {
     const q = quotes[s], h = holdings[s];
     if (!h || !q) return <small>{nameOf(s)}</small>;
     const p = positionPnl(h, q);
-    return <small className={`num ${tone(p.day)}`}>{h.qty.toLocaleString()} · {money(p.day, curOf(s, q), true, true)}</small>;
+    return <small className={`num ${tone(p.day)}`} title={`You hold ${h.qty.toLocaleString()} · today ${money(p.day, curOf(s, q), true)}`}>{money(p.day, curOf(s, q), true, true)} today</small>;
   };
   return (
     <section className="panel watch">
@@ -41,11 +41,19 @@ export function Watchlist() {
         <div className="book" title={remote ? 'Your holdings, from your computer' : 'Your holdings, saved on this device'}>
           {Object.entries(book).map(([c, b]) => (
             <div key={c} className="book-row">
+              <span className="book-ccy"><small>{c === 'MYR' ? 'Bursa' : c === 'USD' ? 'US' : c}</small><b>{c === 'MYR' ? 'RM' : c === 'USD' ? '$' : c}</b></span>
               <span><small>Today</small><b className={`num ${tone(b.day)}`}>{money(b.day, c, true, true)}</b></span>
               <span><small>Total{b.cost ? ` ${b.total >= 0 ? '+' : '−'}${Math.abs((b.total / b.cost) * 100).toFixed(1)}%` : ''}</small><b className={`num ${tone(b.total)}`}>{money(b.total, c, true, true)}</b></span>
               <span><small>Value</small><b className="num">{money(b.value, c, false, true)}</b></span>
             </div>
           ))}
+          {(() => {
+            // Both currencies held: one total in ringgit at today's USD/MYR rate, so the whole book reads as one number.
+            const fx = quotes['MYR=X']?.price, us = book.USD, my = book.MYR;
+            if (!fx || !us || !my) return null;
+            const v = us.value * fx + my.value, d = us.day * fx + my.day;
+            return <div className="book-row book-all"><span className="book-ccy"><small>All</small><b>RM</b></span><span><small>Today</small><b className={`num ${tone(d)}`}>{money(d, 'MYR', true, true)}</b></span><span title={`At USD/MYR ${fx.toFixed(4)}`}><small>Value at {fx.toFixed(2)}</small><b className="num">{money(v, 'MYR', false, true)}</b></span></div>;
+          })()}
         </div>
       )}
       <ul className={`rows ${remote ? 'look' : ''}`}>
