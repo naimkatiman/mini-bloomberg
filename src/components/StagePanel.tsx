@@ -13,6 +13,7 @@ import { useMedia } from '../lib/useMedia';
 import { SessionStrip } from './SessionStrip';
 import { FlatMap } from './FlatMap';
 import { Pill } from './Pill';
+import { Safe3D } from './Safe3D';
 import { PriceTag } from './PriceTag';
 import type { View } from '../lib/types';
 
@@ -35,7 +36,7 @@ export function StagePanel() {
       {view === 'map' ? <MapSummary /> : view === 'curve' ? <CurveSummary /> : <WorldSummary />}
       <div className="stage-body">
         <div className="stage-view">
-          {flat ? <FlatMap /> : <Suspense fallback={<div className="stage-loading">Loading the 3D view</div>}><Stage /></Suspense>}
+          {flat ? <FlatMap /> : <Safe3D><Suspense fallback={<div className="stage-loading">Loading the 3D view</div>}><Stage /></Suspense></Safe3D>}
         </div>
         {view === 'curve' && <CurveInset />}
         {view === 'globe' && <SessionStrip />}

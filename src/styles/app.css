@@ -177,6 +177,7 @@ button.lead:hover > span:first-child, button.fact:hover b { color: var(--amber);
 [data-view='curve'] .stage-view, [data-view='globe'] .stage-view { margin: 0; }
 .stage-canvas { position: absolute !important; inset: 0; }
 .stage-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+.no3d { place-content: center; gap: 12px; padding: 16px; text-align: center; color: var(--text); }
 .stage-foot { flex: none; display: flex; align-items: center; gap: 4px 12px; min-height: 42px; padding: 5px 8px 5px 12px; color: var(--text); }
 .stage-foot .note.end, .filters { margin-left: auto; }
 .scale { display: flex; align-items: center; gap: 6px; white-space: nowrap; flex: none; }
