@@ -24,6 +24,7 @@ export function Watchlist() {
   const remote = useStore((s) => s.remote);
   const book = portfolio(holdings, quotes);
   const usClosed = !isOpen(MARKETS[0]);
+  const mixedDemo = useStore((s) => !!s.sources.quotes?.real); // each row then carries a demo mark, which needs the room
   const sub = (s: string) => {
     const q = quotes[s], h = holdings[s];
     if (!h || !q) return <small>{nameOf(s)}</small>;
@@ -63,7 +64,7 @@ export function Watchlist() {
             <li key={s} className={`row ${s === symbol ? 'active' : ''}`}>
               <button className="row-main" onClick={() => setSymbol(s)} aria-current={s === symbol || undefined}>
                 <span className="row-id">
-                  <b>{disp(s)}{usClosed && s.endsWith('-USD') && <span className="tag plain">24/7</span>}<PriceTag q={q} /></b>
+                  <b>{disp(s)}{usClosed && s.endsWith('-USD') && (q?.live || !mixedDemo) && <span className="tag plain">24/7</span>}<PriceTag q={q} /></b>
                   {sub(s)}
                 </span>
                 {q ? <Spark data={q.spark} color={signCss(q.pct, cb)} w={52} h={24} /> : <span className="skeleton" />}

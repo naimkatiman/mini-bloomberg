@@ -37,7 +37,7 @@ export function TopBar() {
         <MarketState now={now} />
         <FromComputer />
         <span className={`live ${state}`} title={src?.stale ? `Offline: showing prices saved at ${new Date(src.t).toLocaleTimeString()}` : live ? `Live: ${src?.src} (${src?.note ?? ''})` : `Demo data: ${src?.note ?? ''}. Run npm run dev for live data.`}>
-          <i />{src?.stale ? `SAVED ${new Date(src.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : src?.partial ? src.partial : live ? (isOpen(MARKETS[0], now) ? 'LIVE' : 'REAL DATA') : 'DEMO DATA'}
+          <i />{src?.stale ? `SAVED ${new Date(src.t).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : src?.partial ? src.partial : live ? (isOpen(MARKETS[0], now) ? 'LIVE' : 'REAL DATA') : src?.real ? 'MOSTLY DEMO' : 'DEMO DATA'}
         </span>
       </header>
       <div className="tape">

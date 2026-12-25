@@ -17,19 +17,20 @@ export function Pulse() {
   const rows = u.stocks.map((s) => quotes[s.s]).filter(Boolean);
   const adv = rows.filter((q) => q.pct > 0).length, dec = rows.filter((q) => q.pct < 0).length;
   const allSaved = rows.length > 0 && rows.every((q) => q.live && q.saved); // one mark in the heading then says it for all
+  const allDemo = rows.length > 0 && rows.every((q) => !q.live);
   const sorted = [...rows].sort((a, b) => b.pct - a.pct);
   const show = (kind: 'gainers' | 'losers') => { useStore.getState().setView('map'); set({ highlight: { kind } }); };
   const list = (title: string, kind: 'gainers' | 'losers', qs: typeof rows) => (
     <div className="movers">
       <button className="movers-head" onClick={() => show(kind)} title={`Highlight the top ${kind} on the map`}>{title}</button>
-      <ul>{qs.map((q) => <li key={q.s}><button onClick={() => setSymbol(q.s)} title={nameOf(q.s)}><b>{disp(q.s)}</b>{!allSaved && <PriceTag q={q} />}<Pill v={q.pct} size="sm" /></button></li>)}</ul>
+      <ul>{qs.map((q) => <li key={q.s}><button onClick={() => setSymbol(q.s)} title={nameOf(q.s)}><b>{disp(q.s)}</b>{!allSaved && !allDemo && <PriceTag q={q} />}<Pill v={q.pct} size="sm" /></button></li>)}</ul>
     </div>
   );
   return (
     <section className="panel pulse">
       <div className="panel-head">
-        <h2>Pulse {allSaved && <PriceTag q={rows[0]} />}</h2>
-        <span className="panel-note" title={`${rows.length} ${u.id === 'my' ? 'Bursa ' : ''}large caps`}>{isOpen(marketOf(u)) ? `${rows.length} large caps, today` : lastCloseLabel(marketOf(u))}</span>
+        <h2>Pulse {(allSaved || allDemo) && <PriceTag q={rows[0]} />}</h2>
+        <span className="panel-note" title={`${rows.length} ${u.id === 'my' ? 'Bursa ' : ''}large caps`}>{isOpen(marketOf(u)) || allDemo ? `${rows.length} large caps${allDemo ? '' : ', today'}` : lastCloseLabel(marketOf(u))}</span>
       </div>
       <div className="breadth" title={`${adv} advancing, ${dec} declining of ${rows.length}`}>
         <span className="num">{adv} up</span>

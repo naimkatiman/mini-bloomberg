@@ -1,0 +1,27 @@
+# Saves the real numbers the browser demo shows (Treasury curve, exchange rates) to the demo-data branch. Never touches main.
+name: Demo data
+on:
+  schedule: [{ cron: '17 0,17 * * 1-6' }]   # 00:17 UTC, after Treasury's evening update, and 17:17 UTC, after the European rates
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: demo-data, cancel-in-progress: true }
+jobs:
+  save:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci --omit=dev --ignore-scripts
+      - run: node scripts/demo-data.mjs "$RUNNER_TEMP/demo.json"
+      - name: Publish as a single commit on its own branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan demo-data
+          git rm -rfq .
+          cp "$RUNNER_TEMP/demo.json" demo.json
+          git add demo.json
+          git commit -qm "Demo data $(date -u +%F)"
+          git push -f origin demo-data

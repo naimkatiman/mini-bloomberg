@@ -126,3 +126,26 @@ test('a map whose own prices are all old is not live, even while other lists are
   assert.ok(malaysian.length > 20);
   assert.match(priceLabel(malaysian.map((s) => S().quotes[s]), true, '').text, /^Prices from/);
 });
+
+test('the browser demo puts real daily rates over demo prices, never moves them, and drops them when they get old', async () => {
+  const realFetch = globalThis.fetch, now = Date.now();
+  const d = (back) => new Date(now - back * 86400_000).toISOString().slice(0, 10);
+  const { _reset } = await vite.ssrLoadModule('/src/lib/demo-real.ts');
+  const { tickDemo } = await vite.ssrLoadModule('/src/data/demo.ts');
+  const file = { v: 1, built: now, fx: { dates: [d(1), d(0)], EUR: [0.93, 0.94], MYR: [4.17, 4.16], SGD: [1.3, 1.3] } };
+  try {
+    _reset(); globalThis.fetch = async () => Response.json(file);
+    await engine.demoPrices();
+    assert.deepEqual([S().quotes['MYR=X'].price, S().sources.quotes.live, S().sources.quotes.real], [4.16, false, 3]);
+    assert.ok(S().quotes.AAPL.price > 0 && !S().quotes.AAPL.live);
+    assert.equal(tickDemo(S().quotes, true)['MYR=X'], S().quotes['MYR=X'], 'the demo ticker leaves a real rate alone');
+    const bar = await draw('/src/components/TopBar.tsx', 'TopBar', { quotes: S().quotes, sources: S().sources });
+    const mark = (label) => bar.match(new RegExp(`quote-label">${label}<span class="tag (\\w+)"`))?.[1];
+    assert.deepEqual([mark('SPY'), mark('Bitcoin'), mark('US 10Y'), mark('USD/MYR'), mark('EUR/USD')], ['demo', 'demo', 'demo', 'daily', 'daily'], 'each price says which it is');
+    assert.match(bar, /MOSTLY DEMO/);
+    _reset(); file.fx.dates = [d(20), d(19)];
+    await engine.demoPrices();
+    assert.ok(!S().quotes['MYR=X'].live && !S().quotes['MYR=X'].daily, 'an old rate goes back to a demo price');
+    assert.equal(S().sources.quotes.real, undefined);
+  } finally { globalThis.fetch = realFetch; _reset(); }
+});

@@ -4,7 +4,9 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { bigDays, type BigDay, type Headline } from '../lib/bigdays';
 import { BigDayCard, pctText, type DayMarks, type Heads } from './BigDayCard';
 import { useStore } from '../store';
-import { api } from '../lib/api';
+import { api, DEMO_ONLY } from '../lib/api';
+import { demoReal, inRange, REAL_SYMBOLS } from '../lib/demo-real';
+import { PriceTag } from './PriceTag';
 import { demoCandles } from '../data/demo';
 import { palette } from '../lib/color';
 import { MARKETS, disp } from '../data/universe';
@@ -14,9 +16,14 @@ import type { Candle, Range } from '../lib/types';
 const RANGES: Range[] = ['1D', '5D', '1M', '6M', '1Y', '5Y'];
 const MAIN = '#ffb02e', CMP_COLORS = ['#8ab4f8', '#c9ced6', '#b79cf0'];
 const LABEL_W = 54; // room one marker label needs, in px
-const cache = new Map<string, { t: number; c: Candle[]; live: boolean; saved: boolean }>();
+type Loaded = { c: Candle[]; live: boolean; saved: boolean; daily?: boolean }; // daily: one rate a day, so a line and no candles
+const cache = new Map<string, Loaded & { t: number }>();
 
-async function loadCandles(sym: string, range: Range, last: number): Promise<{ c: Candle[]; live: boolean; saved: boolean }> {
+async function loadCandles(sym: string, range: Range, last: number): Promise<Loaded> {
+  if (DEMO_ONLY && REAL_SYMBOLS.includes(sym)) {
+    const p = inRange((await demoReal())?.history[sym] ?? [], range);
+    if (p.length > 1) return { c: p.map(({ time, value: v }) => ({ time, open: v, high: v, low: v, close: v, volume: 0 })), live: true, saved: false, daily: true };
+  }
   const key = `${sym}|${range}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.t < 60_000) return hit;
@@ -32,11 +39,13 @@ export function Chart() {
   const cb = useStore((s) => s.colorblind);
   const set = useStore((s) => s.set);
   const last = useStore((s) => s.quotes[s.symbol]?.price ?? 0);
-  const realQuotes = useStore((s) => !!s.sources.quotes?.live); // when every price is demo the top bar says it for all
+  const realQuotes = useStore((s) => !!s.sources.quotes?.live || !!s.sources.quotes?.real); // when every price is demo the top bar says it for all
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<IChartApi | null>(null);
   const [live, setLive] = useState<boolean | null>(null);
   const [saved, setSaved] = useState(false);
+  const [daily, setDaily] = useState(false);
+  const quote = useStore((s) => s.quotes[s.symbol]);
   const [loading, setLoading] = useState(true);
   // Big days: the largest moves in view, and what was published those days.
   const [marks, setMarks] = useState<BigDay[]>([]);
@@ -142,6 +151,10 @@ export function Chart() {
         const s0 = c.addSeries(LineSeries, { color: MAIN, lineWidth: 2, priceFormat: { type: 'custom', formatter: (v: number) => `${v.toFixed(1)}%` } });
         s0.setData(norm(main.c)); series.push(s0);
         cmps.forEach((cm, i) => { const s = c.addSeries(LineSeries, { color: CMP_COLORS[i], lineWidth: 2 }); s.setData(norm(cm.c)); series.push(s); });
+      } else if (main.daily) {
+        const ls = c.addSeries(LineSeries, { color: MAIN, lineWidth: 2, priceFormat: { type: 'price', precision: symbol === '^TNX' ? 2 : 4, minMove: symbol === '^TNX' ? 0.01 : 0.0001 } });
+        ls.setData(main.c.map((k) => ({ time: k.time as UTCTimestamp, value: k.close })));
+        series.push(ls);
       } else {
         const cs = c.addSeries(CandlestickSeries, { upColor: pal.up, downColor: pal.down, borderVisible: false, wickUpColor: pal.up, wickDownColor: pal.down });
         cs.setData(main.c.map((k) => ({ ...k, time: k.time as UTCTimestamp })));
@@ -154,11 +167,12 @@ export function Chart() {
         setMarks(big); setPinned(null); setHover(null); setHeads(null); setDayMarks({});
         if (big.length && main.live) api<{ days: Record<string, Headline[]>; marks: DayMarks; cur?: string }>(`events?symbol=${encodeURIComponent(symbol)}&days=${big.map((b) => b.day).join(',')}&check=${big.filter((b) => Math.abs(b.pct) >= 8).map((b) => `${b.day}:${b.pct.toFixed(2)}`).join(',')}`, 30000).then((r) => { if (!cancelled) { setHeads(r?.data.days ?? 'failed'); setDayMarks(r?.data.marks ?? {}); setCur(r?.data.cur); } });
       }
-      if (compare.length) { dots.current = null; setMarks([]); setPinned(null); setHover(null); }
+      if (compare.length || main.daily) { dots.current = null; setMarks([]); setPinned(null); setHover(null); }
       (c as any).__series = series;
-      c.timeScale().applyOptions({ timeVisible: range === '1D' || range === '5D' }); // daily bars have a date, not a time
+      c.timeScale().applyOptions({ timeVisible: !main.daily && (range === '1D' || range === '5D') }); // daily bars have a date, not a time
       c.timeScale().fitContent();
-      setLive(main.live);
+      setLive(main.live && cmps.every((x) => x.live || !DEMO_ONLY));
+      setDaily(!!main.daily);
       setSaved([main, ...cmps].some((x) => x.saved));
       setLoading(false);
     })();
@@ -177,7 +191,8 @@ export function Chart() {
             : disp(symbol)}
           {live === false && realQuotes && <span className="tag demo" title="Demo chart, not real prices">demo</span>}
           {saved && <span className="tag saved" title="The source is not answering: these are the last prices it gave">saved</span>}
-          {closed && <span className="tag plain">{lastCloseLabel(mk).replace(/^\w+ /, '')}</span>}
+          {daily && live && <PriceTag q={quote} />}
+          {closed && !daily && !(DEMO_ONLY && !live) && <span className="tag plain">{lastCloseLabel(mk).replace(/^\w+ /, '')}</span>}
         </h2>
         <div className="seg" role="group" aria-label="Chart range">
           {RANGES.map((r) => <button key={r} className={r === range ? 'on' : ''} aria-pressed={r === range} onClick={() => set({ range: r })}>{r}</button>)}
@@ -195,7 +210,7 @@ export function Chart() {
             <button ref={next} onClick={() => step(1)} aria-label="Next big move" title="Next big move"><ChevronRight size={16} strokeWidth={1.75} /></button>
           </span>
           <p className="bigday-hint"><span>{marks.length === 1 ? 'The dot marks the biggest move.' : `Dots mark the ${marks.length} biggest moves.`}</span> <span>Point at one to see what happened.</span></p>
-        </>) : <span>{compare.length ? '% change since the start of the range' : 'Price and volume'}</span>}
+        </>) : <span>{compare.length ? '% change since the start of the range' : daily ? 'One rate a day' : 'Price and volume'}</span>}
         <a className="chart-attr" href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">Charts by TradingView</a>
       </div>
     </section>
