@@ -1,2 +1,2 @@
-Screenshots taken on the built-in demo data on 2026-12-24: not real prices.
-The "Live screenshots" workflow replaces them with live, delayed data every Friday.
+Screenshots taken on live data by the "Live screenshots" workflow on 2026-12-25 22:37 UTC.
+Prices are delayed and from free sources.
