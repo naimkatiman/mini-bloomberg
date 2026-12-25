@@ -317,7 +317,7 @@ async function events({ symbol = '', days = '', check = '' }) {
   const asks = check.split(',').map((x) => x.split(':')).filter(([d, p]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(+p)).slice(0, 5);
   if (asks.length && !process.env.NO_BACKUP) {
     try {
-      const bars = await cached(`chk:${symbol}`, 6 * 3600_000, () => cnbcHistory(symbol, '5Y', 1900, get));
+      const bars = await cached(`chk:${symbol}`, 6 * 3600_000, () => cnbcHistory(symbol, '1Y', 760, get));
       marks = { ...marks };
       for (const [d] of asks) {
         const i = bars.findIndex((b) => dayOf(b.time * 1000, symbol) === d);
