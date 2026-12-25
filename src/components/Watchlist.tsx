@@ -28,7 +28,7 @@ export function Watchlist() {
     const q = quotes[s], h = holdings[s];
     if (!h || !q) return <small>{nameOf(s)}</small>;
     const p = positionPnl(h, q);
-    return <small className={`num ${tone(p.day)}`} title={`You hold ${h.qty.toLocaleString()} · today ${money(p.day, curOf(s, q), true)}`}>{money(p.day, curOf(s, q), true, true)} today</small>;
+    return <small className={`num ${tone(p.day)}`} title={`You hold ${h.qty.toLocaleString()} · today ${money(p.day, curOf(s, q), true)}`}>{money(p.day, curOf(s, q), true, true)}</small>;
   };
   return (
     <section className="panel watch">
@@ -52,7 +52,7 @@ export function Watchlist() {
             const fx = quotes['MYR=X']?.price, us = book.USD, my = book.MYR;
             if (!fx || !us || !my) return null;
             const v = us.value * fx + my.value, d = us.day * fx + my.day;
-            return <div className="book-row book-all"><span className="book-ccy"><small>All</small><b>RM</b></span><span><small>Today</small><b className={`num ${tone(d)}`}>{money(d, 'MYR', true, true)}</b></span><span title={`At USD/MYR ${fx.toFixed(4)}`}><small>Value at {fx.toFixed(2)}</small><b className="num">{money(v, 'MYR', false, true)}</b></span></div>;
+            return <div className="book-row book-all"><span className="book-ccy"><small>All</small><b>RM</b></span><span><small>Today</small><b className={`num ${tone(d)}`}>{money(d, 'MYR', true, true)}</b></span><span /><span title={`Both at USD/MYR ${fx.toFixed(4)}`}><small>Value</small><b className="num">{money(v, 'MYR', false, true)}</b></span></div>;
           })()}
         </div>
       )}

@@ -261,7 +261,7 @@ button.lead:hover > span:first-child, button.fact:hover b { color: var(--amber);
 .row:hover .row-x, .row-x:focus-visible { opacity: 1; }
 .row:hover .row-main { padding-right: 32px; grid-template-columns: minmax(0, 1fr) 32px 80px; }
 .book { flex: none; padding: 7px 12px; border-bottom: 1px solid var(--line); }
-.book-row { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 8px; }
+.book-row { display: grid; grid-template-columns: 38px repeat(3, auto); justify-content: space-between; gap: 8px; }
 .book-row + .book-row { margin-top: 6px; }
 .book-row > span { display: flex; flex-direction: column; line-height: 18px; }
 .book-row > span:last-child { text-align: right; }
@@ -607,6 +607,6 @@ button.event:hover { background: var(--raised); }
 
 .quote-shut { font: 11px var(--mono); color: var(--muted); padding: 0 4px; }
 
-.book-row .book-ccy { min-width: 34px; }
+.book-row .book-ccy { min-width: 0; }
 .book-row .book-ccy b { color: var(--muted); }
 .book-all { border-top: 1px solid var(--line); }
