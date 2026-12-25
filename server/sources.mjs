@@ -284,7 +284,7 @@ async function news({ symbols = '' }) {
 // ---------- what happened on a stock's big days ----------
 const EQUITY = (s) => /^[A-Z]{1,5}(-[A-Z])?$/.test(s) || /^\d{4}\.KL$/.test(s);
 /** Headlines saved per day for one stock. Reads that stock's own feed first, at most every 3 hours. */
-async function events({ symbol = '', days = '' }) {
+async function events({ symbol = '', days = '', check = '' }) {
   if (!EQUITY(symbol)) return { src: 'none', data: { days: {}, marks: {} } };
   const name = lastGood.get(symbol)?.q?.name, test = nameTest(symbol, name);
   try {
@@ -313,6 +313,18 @@ async function events({ symbol = '', days = '' }) {
       return out;
     });
   } catch { /* optional */ }
+  // A very big day gets a second opinion: the same day's close-to-close move in CNBC's prices.
+  const asks = check.split(',').map((x) => x.split(':')).filter(([d, p]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isFinite(+p)).slice(0, 5);
+  if (asks.length && !process.env.NO_BACKUP) {
+    try {
+      const bars = await cached(`chk:${symbol}`, 6 * 3600_000, () => cnbcHistory(symbol, '5Y', 1900, get));
+      marks = { ...marks };
+      for (const [d] of asks) {
+        const i = bars.findIndex((b) => dayOf(b.time * 1000, symbol) === d);
+        if (i > 0) (marks[d] = { ...(marks[d] || {}) }).second = ((bars[i].close / bars[i - 1].close - 1) * 100);
+      }
+    } catch { /* optional */ }
+  }
   return { src: 'headlines saved on this computer', data: { days: headlinesFor(symbol), marks, cur: lastGood.get(symbol)?.q?.cur } };
 }
 const gLimit = limiter(1);

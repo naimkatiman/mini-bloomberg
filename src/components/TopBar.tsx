@@ -50,7 +50,7 @@ export function TopBar() {
             <button key={m.s} className={`quote ${symbol === m.s ? 'on' : ''}`} onClick={() => setSymbol(m.s)} title={`${m.label} · click to chart`}>
               <span className="quote-text">
                 <span className="quote-label">{m.label}<PriceTag q={q} /></span>
-                <span className="quote-px"><span className="num">{px(q.price, m.dp)}</span>{closed && q.pct === 0 && !m.s.endsWith('-USD') ? <span className="quote-shut" title="No trading since the last close">closed</span> : <Pill v={q.pct} size="sm" />}</span>
+                <span className="quote-px"><span className="num">{px(q.price, m.dp)}</span>{closed && q.pct === 0 && !m.s.endsWith('-USD') ? <span className="quote-shut" title="No trading since the last close">closed</span> : closed && !m.s.endsWith('-USD') ? <span className="quote-last" title="Market closed: this is the last session's change"><Pill v={q.pct} size="sm" /></span> : <Pill v={q.pct} size="sm" />}</span>
               </span>
               <span className="quote-spark" style={{ opacity: closed && !m.s.endsWith('-USD') ? 0.5 : 1 }}><Spark data={q.spark.slice(-40)} color={signCss(q.pct, cb)} w={36} h={20} /></span>
             </button>

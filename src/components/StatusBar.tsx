@@ -11,6 +11,7 @@ const LABEL: Record<string, string> = { quotes: 'Prices', news: 'Wire', calendar
 const ICO = { size: 15, strokeWidth: 1.75 };
 
 export function StatusBar() {
+  const usShut = !isOpen(MARKETS[0]);
   const sources = useStore((s) => s.sources);
   const cb = useStore((s) => s.colorblind);
   const quality = useStore((s) => s.quality);
@@ -26,7 +27,7 @@ export function StatusBar() {
           const s = sources[k];
           return (
             <button key={k} className="src" onClick={() => setOpen(true)} aria-haspopup="dialog" title={`${s ? `${s.src}${s.note ? ` · ${s.note}` : ''}` : 'loading'} · click for every source`}>
-              <i className={s ? (s.live && !s.stale && !s.partial ? 'ok' : 'demo') : 'wait'} /><b>{l}</b>{s ? <><small>{s.stale ? 'saved' : s.partial ? 'part live' : s.live ? 'live' : 'demo'}</small><small className="num">{ago(s.t)}</small></> : <small>…</small>}
+              <i className={s ? (s.live && !s.stale && !s.partial ? 'ok' : 'demo') : 'wait'} /><b>{l}</b>{s ? <><small>{s.stale ? 'saved' : s.partial ? 'part live' : s.live ? (k === 'quotes' && usShut ? 'last close' : k === 'quotes' ? 'delayed' : 'live') : 'demo'}</small><small className="num">{ago(s.t)}</small></> : <small>…</small>}
             </button>
           );
         })}

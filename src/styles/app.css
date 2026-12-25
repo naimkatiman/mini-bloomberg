@@ -611,3 +611,8 @@ button.event:hover { background: var(--raised); }
 .book-row .book-ccy { min-width: 0; }
 .book-row .book-ccy b { color: var(--muted); }
 .book-all { border-top: 1px solid var(--line); }
+
+.bigday .bigday-check { color: var(--up); }
+.quote-last { opacity: 0.6; }
+.nowrap { white-space: nowrap; }
+.ev-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; overflow: hidden; }

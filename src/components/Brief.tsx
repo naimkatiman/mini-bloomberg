@@ -101,7 +101,7 @@ export function Brief() {
       <div className="brief-next">
         {Object.keys(held).length > 0 && <p>Your holdings: {Object.entries(held).map(([c, v]) => <b key={c} className={`num ${v >= 0 ? 'up' : 'down'}`}>{money(v, c)} </b>)}since then</p>}
         {!!fired.length && <p>{fired.length === 1 ? '1 alert fired' : `${fired.length} alerts fired`}: {fired.slice(0, 2).map((a) => `${a.s} ${a.op === '>' ? 'above' : 'below'} ${a.px}`).join(', ')}</p>}
-        {nearest && <p>Nearest alert: {disp(nearest.a.s)} {nearest.a.op === '>' ? 'above' : 'below'} <span className="num">{nearest.a.px.toLocaleString()}</span>, needs to go {moveText(nearest.move!)}{!nearest.real && qsrc?.live ? ` (${nearest.kind} price)` : ''} <button className="linkish" onClick={() => { close(); window.dispatchEvent(new Event('mb:focus-alerts')); }}>all alerts</button></p>}
+        {nearest && <p>Nearest alert: {disp(nearest.a.s)} {nearest.a.op === '>' ? 'above' : 'below'} <span className="num">{nearest.a.px.toLocaleString()}</span>, needs to go <span className="nowrap">{moveText(nearest.move!)}</span>{!nearest.real && qsrc?.live ? ` (${nearest.kind} price)` : ''} <button className="linkish" onClick={() => { close(); window.dispatchEvent(new Event('mb:focus-alerts')); }}>all alerts</button></p>}
         <p>{usOpen ? 'US market is open' : usNext ? `US opens ${fmtLocal(usNext.t)} · in ${countdown(usNext.t.getTime(), now)}` : 'US closed'}</p>
         {next && <p>Next: {next.title} · {fmtLocal(new Date(next.t))} · in {countdown(next.t, now)}</p>}
         {!useStore.getState().push.length && <p><button className="linkish" onClick={() => { close(); set({ phoneOpen: true }); }}>Get this on your phone every morning</button></p>}

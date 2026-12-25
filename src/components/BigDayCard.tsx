@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { otherFigure, rankHeadlines, type BigDay, type Headline } from '../lib/bigdays';
 import { isBait } from '../lib/why';
 
-export type DayMarks = Record<string, { div?: number; split?: string; earn?: boolean }>;
+export type DayMarks = Record<string, { div?: number; split?: string; earn?: boolean; second?: number }>;
 /** null while the headlines are on their way, 'failed' when nothing answered. */
 export type Heads = Record<string, Headline[]> | null | 'failed';
 
@@ -24,6 +24,9 @@ export function BigDayCard({ m, heads, marks, cur, live, side, width, onClose }:
         {onClose && <button className="icon-btn" aria-label="Close" title="Close" onClick={onClose}><X size={16} strokeWidth={1.75} /></button>}
       </header>
       {day?.div !== undefined && <p className="bigday-event">Ex-dividend day: {cur === 'MYR' ? 'RM' : cur === 'USD' ? '$' : ''}{day.div.toFixed(day.div < 1 ? 3 : 2)} a share went to holders, and the price usually drops by about that much.</p>}
+      {day?.second !== undefined && (Math.abs(day.second - m.pct) < 1
+        ? <p className="bigday-check">Checked: CNBC's prices show the same move ({pctText(day.second)}), so this isn't a bad price.</p>
+        : <p className="bigday-event">CNBC's prices show {pctText(day.second)} that day, not {pctText(m.pct)}. One source may have a bad price.</p>)}
       {day?.earn && <p className="bigday-event">Earnings day.</p>}
       {day?.split && <p className="bigday-event">Share split {day.split}.</p>}
       {live === false ? <p>Demo prices: run it on your computer to see real moves and headlines.</p>

@@ -152,7 +152,7 @@ export function Chart() {
         const big = ['1M', '6M', '1Y'].includes(range) ? bigDays(main.c, symbol) : [];
         dots.current = { api: createSeriesMarkers(cs, []), series: cs, close: new Map(main.c.map((k) => [k.time, k.close])), pal };
         setMarks(big); setPinned(null); setHover(null); setHeads(null); setDayMarks({});
-        if (big.length && main.live) api<{ days: Record<string, Headline[]>; marks: DayMarks; cur?: string }>(`events?symbol=${encodeURIComponent(symbol)}&days=${big.map((b) => b.day).join(',')}`, 30000).then((r) => { if (!cancelled) { setHeads(r?.data.days ?? 'failed'); setDayMarks(r?.data.marks ?? {}); setCur(r?.data.cur); } });
+        if (big.length && main.live) api<{ days: Record<string, Headline[]>; marks: DayMarks; cur?: string }>(`events?symbol=${encodeURIComponent(symbol)}&days=${big.map((b) => b.day).join(',')}&check=${big.filter((b) => Math.abs(b.pct) >= 8).map((b) => `${b.day}:${b.pct.toFixed(2)}`).join(',')}`, 30000).then((r) => { if (!cancelled) { setHeads(r?.data.days ?? 'failed'); setDayMarks(r?.data.marks ?? {}); setCur(r?.data.cur); } });
       }
       if (compare.length) { dots.current = null; setMarks([]); setPinned(null); setHover(null); }
       (c as any).__series = series;
