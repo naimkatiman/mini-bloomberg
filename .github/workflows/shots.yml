@@ -26,8 +26,15 @@ jobs:
         run: node scripts/shots-review.mjs http://127.0.0.1:5173 review
         env: { CHROME_PATH: /usr/bin/google-chrome, TZ: Asia/Kuala_Lumpur }
       - if: ${{ inputs.review }}
-        uses: actions/upload-artifact@v4
-        with: { name: review-shots, path: review, retention-days: 7 }
+        name: Put the review shots on their own branch (never on main)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan review-shots
+          git rm -rq --cached .
+          git add -f review
+          git commit -qm "Review shots $(date -u +%F)"
+          git push -f origin review-shots
       - if: ${{ !inputs.review }}
         run: node scripts/shots-live.mjs http://127.0.0.1:5173 docs/screenshots/live
         env: { CHROME_PATH: /usr/bin/google-chrome, TZ: Asia/Kuala_Lumpur }
