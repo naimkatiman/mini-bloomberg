@@ -17,6 +17,7 @@ function sectorMoves() {
   return out;
 }
 const SECTOR_MOVE = sectorMoves();
+const GROWTH = new Set(['tech', 'comm', 'disc']);
 
 function spark(seed: number, endPct: number, n = 78) {
   const r = mulberry32(seed);
@@ -57,7 +58,26 @@ export function demoQuotes(): Record<string, Quote> {
     const r = mulberry32(hash(m.s) ^ daySeed);
     out[m.s] = makeQuote(m.s, REF_PX[m.s] ?? 1000 + (hash(m.s) % 40000), +(gauss(r) * 0.8).toFixed(2), { name: m.n });
   }
+  agreeWithTiles(out);
   return out;
+}
+
+/** Size-weighted move of some stocks, the way an index or sector fund moves. */
+function capMove(out: Record<string, Quote>, pick: (st: (typeof ALL_STOCKS)[number]) => boolean) {
+  let w = 0, v = 0;
+  for (const st of ALL_STOCKS) if (pick(st) && out[st.s]) { w += st.cap; v += st.cap * out[st.s].pct; }
+  return w ? +(v / w).toFixed(2) : 0;
+}
+
+/** Demo indexes and sector funds follow the demo tiles, so the S&P 500 can't be up 1% over a mostly red map. */
+export function agreeWithTiles(out: Record<string, Quote>) {
+  const set = (s: string, pct: number) => { const q = out[s]; if (q) out[s] = { ...makeQuote(s, q.prev, pct), ...(q.name ? { name: q.name } : {}), ...(q.cur ? { cur: q.cur } : {}) }; };
+  const us = (st: { s: string }) => !st.s.endsWith('.KL');
+  for (const sec of SECTORS) set(sec.etf, capMove(out, (st) => us(st) && st.sec === sec.id));
+  const all = capMove(out, us);
+  set('^GSPC', all); set('SPY', all);
+  set('QQQ', capMove(out, (st) => us(st) && GROWTH.has(st.sec)));
+  set('^KLSE', capMove(out, (st) => !us(st)));
 }
 
 /** Small random tick so the demo feels alive. Mutates nothing; returns new objects. */
