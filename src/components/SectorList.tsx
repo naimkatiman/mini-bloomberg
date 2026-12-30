@@ -7,6 +7,7 @@ import { sectorPct, useUniverse } from '../lib/universe';
 import { px } from '../lib/format';
 import { Pill } from './Pill';
 import { PriceTag } from './PriceTag';
+import { showQuote } from '../lib/showQuote';
 
 export function SectorList({ id, onClose }: { id: string; onClose: () => void }) {
   const quotes = useStore((s) => s.quotes);
@@ -27,7 +28,7 @@ export function SectorList({ id, onClose }: { id: string; onClose: () => void })
         {rows.map(({ s }) => {
           const q = quotes[s];
           return (
-            <li key={s}><button className={s === symbol ? 'on' : ''} onClick={() => { setSymbol(s); ref.current?.close(); }}>
+            <li key={s}><button className={s === symbol ? 'on' : ''} onClick={() => { setSymbol(s); ref.current?.close(); showQuote(); }}>
               <b>{disp(s)}</b><span className="sl-name">{nameOf(s)} <PriceTag q={q} /></span><span className="num">{q ? px(q.price) : '—'}</span>{q ? <Pill v={q.pct} /> : <span />}
             </button></li>
           );

@@ -16,6 +16,7 @@ import { Pill } from './Pill';
 import { Safe3D } from './Safe3D';
 import { PriceTag } from './PriceTag';
 import type { View } from '../lib/types';
+import { showQuote } from '../lib/showQuote';
 
 const Stage = lazy(() => import('../three/Stage').then((m) => ({ default: m.Stage })));
 
@@ -95,7 +96,7 @@ function MapSummary() {
   return (
     <>
     <div className="summary">
-      {idx && <button className="lead" onClick={() => setSymbol(m.s)} title={`Chart ${m.n}`}><span>{m.n}</span><b className="num">{px(idx.price)}</b><Pill v={idx.pct} size="lg" /><PriceTag q={idx} /></button>}
+      {idx && <button className="lead" onClick={() => { setSymbol(m.s); showQuote(); }} title={`Chart ${m.n}`}><span>{m.n}</span><b className="num">{px(idx.price)}</b><Pill v={idx.pct} size="lg" /><PriceTag q={idx} /></button>}
       <span className="fact breadth-fact"><b className="num">{adv} up · {dec} down</b></span>
       <span className="fact wide-only"><small>Best sector</small><b>{best.sec.name}</b><Pill v={best.p} /></span>
       <span className="fact wide-only worst"><small>Worst sector</small><b>{worst.sec.name}</b><Pill v={worst.p} /></span>
@@ -190,7 +191,7 @@ export function WorldSummary() {
   const nxt = openNow.length ? null : nextOpen(MARKETS);
   const rank = MARKETS.filter((m) => quotes[m.s]).sort((a, b) => quotes[b.s].pct - quotes[a.s].pct);
   const src = worldLabel(MARKETS.map((m) => quotes[m.s]));
-  const end = (label: string, m?: (typeof MARKETS)[number], extra = '') => m && <button className={`fact wide-only ${extra}`} onClick={() => setSymbol(m.s)} title={`Chart ${m.n}`}><small>{label}</small><b>{m.n}</b><Pill v={quotes[m.s].pct} /><PriceTag q={quotes[m.s]} /></button>;
+  const end = (label: string, m?: (typeof MARKETS)[number], extra = '') => m && <button className={`fact wide-only ${extra}`} onClick={() => { setSymbol(m.s); showQuote(); }} title={`Chart ${m.n}`}><small>{label}</small><b>{m.n}</b><Pill v={quotes[m.s].pct} /><PriceTag q={quotes[m.s]} /></button>;
   return (
     <>
     <div className="summary">

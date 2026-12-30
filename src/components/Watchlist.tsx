@@ -9,6 +9,7 @@ import { curOf, money, portfolio, positionPnl } from '../lib/pnl';
 import { Move } from './Pill';
 import { PriceTag } from './PriceTag';
 import { FROM_COMPUTER } from './FromComputer';
+import { showQuote } from '../lib/showQuote';
 
 const tone = (v: number) => (v >= 0 ? 'up' : 'down');
 
@@ -62,7 +63,7 @@ export function Watchlist() {
           const q = quotes[s];
           return (
             <li key={s} className={`row ${s === symbol ? 'active' : ''}`}>
-              <button className="row-main" onClick={() => setSymbol(s)} aria-current={s === symbol || undefined}>
+              <button className="row-main" onClick={() => { setSymbol(s); showQuote(); }} aria-current={s === symbol || undefined}>
                 <span className="row-id">
                   <b>{disp(s)}{usClosed && s.endsWith('-USD') && (q?.live || !mixedDemo) && <span className="tag plain">24/7</span>}<PriceTag q={q} /></b>
                   {sub(s)}

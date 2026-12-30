@@ -13,6 +13,7 @@ import { FROM_COMPUTER } from './FromComputer';
 import { curOf, money } from '../lib/pnl';
 import { whyMoved } from '../lib/why';
 import { moveText, pendingAlerts } from '../lib/alerts';
+import { showQuote } from '../lib/showQuote';
 
 const when = (t: number) => new Date(t).toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const Close = ({ onClick }: { onClick: () => void }) => <button className="icon-btn" aria-label="Close" title="Close" onClick={onClick}><X size={16} strokeWidth={1.75} /></button>;
@@ -90,7 +91,7 @@ export function Brief() {
           {moves.map((m) => {
             const text = why(m.s, m.pct);
             return (
-              <li key={m.s}><button onClick={() => { setSymbol(m.s); close(); }}>
+              <li key={m.s}><button onClick={() => { setSymbol(m.s); close(); showQuote(); }}>
                 <span className="brief-move"><b>{disp(m.s)}</b><Pill v={m.pct} size="sm" /><PriceTag q={quotes[m.s]} /><span className="num brief-from">{px(m.from)} → {px(m.to)}</span></span>
                 {text && <small className="brief-why" title={text}>{text}</small>}
               </button></li>

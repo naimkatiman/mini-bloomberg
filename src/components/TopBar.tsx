@@ -9,6 +9,7 @@ import { Spark } from './Spark';
 import { Move } from './Pill';
 import { PriceTag } from './PriceTag';
 import { FromComputer } from './FromComputer';
+import { showQuote } from '../lib/showQuote';
 
 export function TopBar() {
   const MACRO = useStore((st) => st.universe) === 'my' ? MY_MACRO : US_MACRO;
@@ -47,7 +48,7 @@ export function TopBar() {
           const q = quotes[m.s];
           if (!q) return null;
           return (
-            <button key={m.s} className={`quote ${symbol === m.s ? 'on' : ''}`} onClick={() => setSymbol(m.s)} title={`${m.label} · click to chart`}>
+            <button key={m.s} className={`quote ${symbol === m.s ? 'on' : ''}`} onClick={() => { setSymbol(m.s); showQuote(); }} title={`${m.label} · click to chart`}>
               <span className="quote-text">
                 <span className="quote-label">{m.label}<PriceTag q={q} /></span>
                 <span className="quote-px"><span className="num">{px(q.price, m.dp)}</span>{closed && q.pct === 0 && !m.s.endsWith('-USD') ? <span className="quote-shut" title="No trading since the last close">closed</span> : closed && !m.s.endsWith('-USD') ? <span className="quote-last" title="Market closed: this is the last session's change"><Move sym={m.s} q={q} /></span> : <Move sym={m.s} q={q} />}</span>

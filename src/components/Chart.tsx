@@ -199,7 +199,7 @@ export function Chart() {
           {live === false && realQuotes && <span className="tag demo" title="Demo chart, not real prices">demo</span>}
           {saved && <span className="tag saved" title="The source is not answering: these are the last prices it gave">saved</span>}
           {daily && live && <PriceTag q={quote} />}
-          {closed && !daily && !(DEMO_ONLY && !live) && <span className="tag plain">{lastCloseLabel(mk).replace(/^\w+ /, '')}</span>}
+          {closed && !daily && live && <span className="tag plain">{lastCloseLabel(mk).replace(/^\w+ /, '')}</span>}
         </h2>
         <div className="seg" role="group" aria-label="Chart range">
           {RANGES.map((r) => <button key={r} className={r === range ? 'on' : ''} aria-pressed={r === range} onClick={() => set({ range: r })}>{r}</button>)}

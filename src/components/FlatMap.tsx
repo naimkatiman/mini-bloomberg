@@ -10,6 +10,7 @@ import { MIN_FS, ems, fmtMove as fmt, groupPct, tileLines, tileText } from '../l
 import { useMedia } from '../lib/useMedia';
 import { setHover } from '../three/hover';
 import { SectorList } from './SectorList';
+import { showQuote } from '../lib/showQuote';
 
 export function FlatMap() {
   const quotes = useStore((s) => s.quotes);
@@ -18,7 +19,7 @@ export function FlatMap() {
   const hl = useStore((s) => s.highlight);
   const live = useStore((s) => !!s.sources.quotes?.live && !s.sources.quotes.stale);
   const set = useStore((s) => s.set);
-  const touch = useMedia('(hover: none), (max-width: 900px)'), noHover = useMedia('(hover: none)'), narrow = useMedia('(max-width: 900px)');
+  const touch = useMedia('(hover: none), (max-width: 900px)'), noHover = useMedia('(hover: none)');
   const min = useMedia('(max-width: 640px)') ? 10 : MIN_FS; // phones are held closer
   const u = useUniverse();
   const SECTORS = u.sectors, STOCKS = u.stocks;
@@ -84,7 +85,7 @@ export function FlatMap() {
                 const { fs, pfs, digits } = tileText(name, w, h, 28, min), y = tileLines(t.y + h / 2, fs, pfs);
                 return (
                   <g key={s} className="ftile" opacity={dimmed(s) ? 0.28 : 1}
-                    onClick={() => { setSymbol(s); if (noHover) setHover(null); if (narrow) showChart(); }}
+                    onClick={() => { setSymbol(s); if (noHover) setHover(null); showQuote(); }}
                     onMouseMove={noHover ? undefined : (e) => setHover({ sym: s, x: e.clientX, y: e.clientY })}
                     onMouseLeave={noHover ? undefined : () => setHover(null)}>
                     <rect x={t.x} y={t.y} width={w} height={h} fill={moveCss(p, cb)} />
@@ -104,7 +105,3 @@ export function FlatMap() {
   );
 }
 
-/** On a phone the chart sits under the map, so a tap on a tile brings the quote and chart into view instead of leaving a hover box over the map. */
-function showChart() {
-  requestAnimationFrame(() => (document.querySelector('.card') ?? document.querySelector('.under'))?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }));
-}

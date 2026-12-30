@@ -8,6 +8,7 @@ import { isBait } from '../lib/why';
 import { moveText, pendingAlerts } from '../lib/alerts';
 import { useWholeRows } from '../lib/useWholeRows';
 import type { NewsItem } from '../lib/types';
+import { showQuote } from '../lib/showQuote';
 
 const TABS = ['Mine', 'All', 'Symbol', 'Macro', 'Alerts'] as const;
 const KIND: Partial<Record<NewsItem['kind'], string>> = { macro: 'Macro', filing: 'Filing', signal: 'Move', alert: 'Alert' };
@@ -61,7 +62,7 @@ export function News() {
             const name = `${disp(a.s)} ${a.op === '>' ? 'above' : 'below'} ${a.px.toLocaleString()}`;
             return (
               <li key={a.id}>
-                <span className="alert-lvl"><button className="tick" onClick={() => setSymbol(a.s)} title={`Chart ${nameOf(a.s)}`}>{disp(a.s)}</button>{a.op === '>' ? 'above' : 'below'} <b className="num">{a.px.toLocaleString()}</b></span>
+                <span className="alert-lvl"><button className="tick" onClick={() => { setSymbol(a.s); showQuote(); }} title={`Chart ${nameOf(a.s)}`}>{disp(a.s)}</button>{a.op === '>' ? 'above' : 'below'} <b className="num">{a.px.toLocaleString()}</b></span>
                 <span className="alert-away" title={price ? `Now ${price.toLocaleString()}${real ? '' : ' (not a live price)'}` : 'No price yet'}>
                   <span className="num">{move === undefined ? 'no price yet' : moveText(move)}</span>
                   {move !== undefined && !real && <small>{kind} price</small>}
@@ -82,7 +83,7 @@ export function News() {
                 {!n.demo && <span className="num">{ago(n.t)}</span>}
                 {!n.demo && <span>{n.src}</span>}
                 {!n.demo && KIND[n.kind] && n.src !== 'Your alert' && <span>{KIND[n.kind]}</span>}
-                {n.syms.slice(0, 3).map((s) => <button key={s} className={`tick ${wl.includes(s) ? 'mine' : ''}`} onClick={() => setSymbol(s)} title={`Chart ${nameOf(s)}`}>{disp(s)}</button>)}
+                {n.syms.slice(0, 3).map((s) => <button key={s} className={`tick ${wl.includes(s) ? 'mine' : ''}`} onClick={() => { setSymbol(s); showQuote(); }} title={`Chart ${nameOf(s)}`}>{disp(s)}</button>)}
               </span>
             </div>
           </li>

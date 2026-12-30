@@ -4,6 +4,7 @@ import { countdown } from '../lib/format';
 import { disp } from '../data/universe';
 import { useWholeRows } from '../lib/useWholeRows';
 import type { CalEvent } from '../lib/types';
+import { showQuote } from '../lib/showQuote';
 
 const IMPACT = { 1: 'low impact', 2: 'medium impact', 3: 'high impact' } as const;
 const KIND: Record<string, string> = { EARN: 'Earnings', DIV: 'Dividend' };
@@ -49,7 +50,7 @@ export function Calendar() {
             </>
           );
           const cls = `event ${e.t - Date.now() < 3 * 86400_000 ? 'soon' : ''}`;
-          return <li key={e.id}>{sym ? <button className={cls} onClick={() => setSymbol(sym)} title="Date from Yahoo; companies sometimes move it">{body}</button> : <div className={cls} title={`${e.title} (${e.src})`}>{body}</div>}</li>;
+          return <li key={e.id}>{sym ? <button className={cls} onClick={() => { setSymbol(sym); showQuote(); }} title="Date from Yahoo; companies sometimes move it">{body}</button> : <div className={cls} title={`${e.title} (${e.src})`}>{body}</div>}</li>;
         })}
         {!next.length && <li className="empty">No upcoming events loaded.</li>}
       </ul>

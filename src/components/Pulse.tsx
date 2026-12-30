@@ -5,6 +5,7 @@ import { palette } from '../lib/color';
 import { Pill } from './Pill';
 import { PriceTag } from './PriceTag';
 import { isOpen, lastCloseLabel } from '../lib/sessions';
+import { showQuote } from '../lib/showQuote';
 
 /** Breadth and the day's biggest movers: the first thing a trader asks. */
 export function Pulse() {
@@ -23,7 +24,7 @@ export function Pulse() {
   const list = (title: string, kind: 'gainers' | 'losers', qs: typeof rows) => (
     <div className="movers">
       <button className="movers-head" onClick={() => show(kind)} title={`Highlight the top ${kind} on the map`}>{title}</button>
-      <ul>{qs.map((q) => <li key={q.s}><button onClick={() => setSymbol(q.s)} title={nameOf(q.s)}><b>{disp(q.s)}</b>{!allSaved && !allDemo && <PriceTag q={q} />}<Pill v={q.pct} size="sm" /></button></li>)}</ul>
+      <ul>{qs.map((q) => <li key={q.s}><button onClick={() => { setSymbol(q.s); showQuote(); }} title={nameOf(q.s)}><b>{disp(q.s)}</b>{!allSaved && !allDemo && <PriceTag q={q} />}<Pill v={q.pct} size="sm" /></button></li>)}</ul>
     </div>
   );
   return (
