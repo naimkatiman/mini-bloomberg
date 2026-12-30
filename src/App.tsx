@@ -15,6 +15,8 @@ import { useDataEngine } from './lib/engine';
 import { useStore } from './store';
 import { Brief } from './components/Brief';
 import { PhoneSetup } from './components/PhoneSetup';
+import { RealStrip } from './components/RealStrip';
+import { DEMO_ONLY } from './lib/api';
 
 export default function App() {
   useDataEngine();
@@ -23,7 +25,7 @@ export default function App() {
   const mine = useStore((s) => Object.keys(s.holdings).length > 0 || s.alerts.some((a) => !a.fired));
   return (
     <div className="app" data-palette={cb ? 'cb' : 'classic'} data-mine={mine || undefined}>
-      <div className="head"><TopBar /></div>
+      <div className="head"><TopBar />{DEMO_ONLY && <RealStrip />}</div>
       <Brief />
       <div className="deck">
         <aside className="col left"><Watchlist /><Pulse /></aside>

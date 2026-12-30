@@ -4,7 +4,7 @@
 <p align="center"><a href="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/live.yml"><img src="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/live.yml/badge.svg" alt="Live data check" /></a> <a href="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/ci.yml"><img src="https://github.com/naimkatiman/mini-bloomberg/actions/workflows/ci.yml/badge.svg" alt="CI" /></a></p>
 
 <p align="center"><img src="docs/media/hero.webp" alt="Typing show me banks highlights the banks, then typing tour turns the market map into a 3D city and flies the camera over it" width="100%" /></p>
-<p align="center"><b><a href="https://naimkatiman.github.io/trading/mini-bloomberg/demo/">Try the demo in your browser</a></b> (demo data, with real Treasury yields and daily exchange rates) · or run it with live data in one command below · <a href="https://naimkatiman.github.io/trading/mini-bloomberg/">Mini Bloomberg in 30 seconds</a></p>
+<p align="center"><b><a href="https://naimkatiman.github.io/trading/mini-bloomberg/demo/">Try the demo in your browser</a></b> (demo data, with real Treasury yields and daily exchange rates, and TradingView's strip of real prices on top) · or run it with live data in one command below · <a href="https://naimkatiman.github.io/trading/mini-bloomberg/">Mini Bloomberg in 30 seconds</a></p>
 <p align="center"><sub>Type <code>show me banks</code>, then <code>tour</code>. Recorded on the built-in demo data; run it locally for live prices.</sub></p>
 
 ## Run it
@@ -109,6 +109,7 @@ server/index.mjs ── one Node process: serves the app + proxies free sources
 - `src/lib/command.ts` the command bar grammar. Add a code in one place.
 - `src/data/demo.ts` deterministic demo data, always labelled in the UI.
 - `src/lib/demo-real.ts` the browser demo's few real numbers: the Treasury curve and daily exchange rates ([Frankfurter](https://frankfurter.dev)), saved by `scripts/demo-data.mjs` in a [daily workflow](.github/workflows/demo-data.yml) and shown with their date. No free stock or crypto source clearly allows a public page, so those stay demo data.
+- `src/components/RealStrip.tsx` the browser demo's strip of real stock, gold and coin prices: TradingView's free ticker tape, drawn by TradingView. The app you run yourself never loads it.
 - `cook/` the design loop: rubric, score log and screenshots for every round. `GATES.md` the acceptance checks, run with `npm run gates`.
 
 ## Contributing
