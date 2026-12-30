@@ -3,7 +3,7 @@ import { ArrowRight, Bell, Boxes, CornerDownLeft, Filter, Globe2, LineChart, Sea
 import { useStore } from '../store';
 import { parse, type Action } from '../lib/command';
 import { px } from '../lib/format';
-import { Pill } from './Pill';
+import { Move } from './Pill';
 
 const EXAMPLES = ['nvda', 'show me banks', 'yield curve', "who's open now", 'alert btc above 100k', 'compare aapl msft', 'top losers', 'add shop'];
 
@@ -87,7 +87,7 @@ export function CommandBar() {
               <li className={k === i ? 'on' : ''} onMouseEnter={() => setI(k)} onClick={() => run(a)}>
                 <span className="cmd-ico"><Icon a={a} /></span>
                 <span className="cmd-label">{a.label}</span>
-                {qq && <span className="cmd-q"><span className="num">{px(qq.price)}</span><Pill v={qq.pct} size="sm" /></span>}
+                {qq && <span className="cmd-q"><span className="num">{px(qq.price)}</span><Move sym={a.sym ?? ''} q={qq} /></span>}
                 {a.hint && <code>{a.kind === 'symbol' ? 'Chart' : a.hint}</code>}
                 {k === i && <CornerDownLeft size={14} strokeWidth={1.75} className="cmd-enter" />}
               </li>

@@ -126,7 +126,14 @@ export function Chart() {
       return near && near.d <= reach ? near.m : null;
     };
     const coarse = matchMedia('(pointer: coarse)').matches;
-    c.subscribeCrosshairMove((p) => { if (p.sourceEvent || !p.point) setHover(at(p.point?.x, coarse ? 16 : 6)); });
+    c.subscribeCrosshairMove((p) => {
+      if (!(p.sourceEvent || !p.point)) return;
+      const m = at(p.point?.x, coarse ? 16 : 6);
+      setHover(m);
+      // A marked day picked from a bar or two away: move the crosshair onto it, so its date matches the card's day.
+      const d = dots.current;
+      if (m && d && p.time !== m.time) c.setCrosshairPosition(d.close.get(m.time) ?? 0, m.time as UTCTimestamp, d.series);
+    });
     c.subscribeClick((p) => setPinned(at(p.point?.x, coarse ? 22 : 10)));
     const redraw = () => draw.current();
     c.timeScale().subscribeVisibleLogicalRangeChange(redraw);

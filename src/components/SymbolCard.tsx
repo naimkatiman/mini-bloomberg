@@ -1,17 +1,20 @@
 import { Bell, Star } from 'lucide-react';
 import { useStore } from '../store';
-import { MARKETS, STOCK_BY_SYMBOL, ALL_SECTORS as SECTORS, disp, nameOf } from '../data/universe';
+import { MACRO, MY_MACRO, MARKETS, STOCK_BY_SYMBOL, ALL_SECTORS as SECTORS, disp, nameOf } from '../data/universe';
 import { isOpen } from '../lib/sessions';
 import { whyMoved } from '../lib/why';
 import { ago, cap, px } from '../lib/format';
 import { signCss } from '../lib/color';
 import { dayRange } from '../lib/price-label';
-import { Pill } from './Pill';
+import { Move } from './Pill';
 import { PriceTag } from './PriceTag';
 import { curOf, money, positionPnl } from '../lib/pnl';
 import { Spark } from './Spark';
 
-const signed = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${px(Math.abs(v))}`;
+/** Decimals for a symbol's price: a rate or currency keeps its own (USD/MYR 4.1632), a share keeps two. */
+const dpOf = (sym: string, price: number) => [...MACRO, ...MY_MACRO].find((m) => m.s === sym)?.dp ?? (Math.abs(price) >= 10000 ? 0 : Math.abs(price) >= 1 ? 2 : 4);
+/** The change in the price's own decimals, so a $512 share reads −0.77, not −0.7692. */
+const signed = (v: number, dp: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${px(Math.abs(v), dp)}`;
 
 export function SymbolCard() {
   const symbol = useStore((s) => s.symbol);
@@ -53,8 +56,8 @@ export function SymbolCard() {
         </div>}
       </div>
       <div className="card-px">
-        <span className="big num">{q ? px(q.price) : '—'}{q && st && <small>{klse ? 'RM' : curOf(symbol, q)}</small>}</span>
-        {q && <span className="card-chg num" style={{ color: signCss(q.pct, cb) }}><span>{signed(q.price - q.prev)}</span><Pill v={q.pct} size="lg" /></span>}
+        <span className="big num">{q ? px(q.price, dpOf(symbol, q.price)) : '—'}{q && st && <small>{klse ? 'RM' : curOf(symbol, q)}</small>}</span>
+        {q && <span className="card-chg num" style={{ color: signCss(q.pct, cb) }}><span>{signed(q.price - q.prev, dpOf(symbol, q.price))}</span><Move sym={symbol} q={q} size="lg" /></span>}
       </div>
       {q && <Spark data={q.spark} color={signCss(q.pct, cb)} w={308} h={44} base={q.prev} />}
       {q && !range

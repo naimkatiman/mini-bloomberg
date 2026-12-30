@@ -6,7 +6,7 @@ import { px } from '../lib/format';
 import { signCss } from '../lib/color';
 import { Spark } from './Spark';
 import { curOf, money, portfolio, positionPnl } from '../lib/pnl';
-import { Pill } from './Pill';
+import { Move } from './Pill';
 import { PriceTag } from './PriceTag';
 import { FROM_COMPUTER } from './FromComputer';
 
@@ -68,7 +68,7 @@ export function Watchlist() {
                   {sub(s)}
                 </span>
                 {q ? <Spark data={q.spark} color={signCss(q.pct, cb)} w={52} h={24} /> : <span className="skeleton" />}
-                <span className="row-px"><span className="num">{q ? `${s.endsWith('.KL') ? 'RM' : ''}${px(q.price)}` : '—'}</span>{q && <Pill v={q.pct} size="sm" />}</span>
+                <span className="row-px"><span className="num">{q ? `${s.endsWith('.KL') ? 'RM' : ''}${px(q.price)}` : '—'}</span>{q && <Move sym={s} q={q} />}</span>
               </button>
               {!remote && <button className="row-x" onClick={() => toggle(s, false)} aria-label={`Remove ${s}`} title={`Remove ${disp(s)}`}><X size={14} strokeWidth={1.75} /></button>}
             </li>

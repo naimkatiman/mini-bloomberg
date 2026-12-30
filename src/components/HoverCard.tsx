@@ -3,7 +3,7 @@ import { useHover, setHover } from '../three/hover';
 import { useStore } from '../store';
 import { STOCK_BY_SYMBOL, disp, nameOf } from '../data/universe';
 import { cap, px } from '../lib/format';
-import { Pill } from './Pill';
+import { Move } from './Pill';
 import { PriceTag } from './PriceTag';
 
 export function HoverCard() {
@@ -20,7 +20,7 @@ export function HoverCard() {
       {h.lines ? (
         <dl>{h.lines.map(([k, v]) => <div key={k}><dt>{k}</dt><dd className="num">{v}</dd></div>)}</dl>
       ) : q ? (
-        <div className="hc-row"><span className="num">{px(q.price)}</span><Pill v={q.pct} size="sm" />{st && <span className="muted num">{cap(q.cap ?? st.cap, h.sym!.endsWith('.KL') ? 'MYR' : 'USD')}</span>}<PriceTag q={q} always /></div>
+        <div className="hc-row"><span className="num">{px(q.price)}</span><Move sym={h.sym!} q={q} />{st && <span className="muted num">{cap(q.cap ?? st.cap, h.sym!.endsWith('.KL') ? 'MYR' : 'USD')}</span>}<PriceTag q={q} always /></div>
       ) : null}
       {why && <div className="hc-why">{why.title}</div>}
       {!h.lines && <div className="hc-hint">Click to chart</div>}
