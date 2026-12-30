@@ -3,7 +3,7 @@
 // feeds the map, the charts or an alert. If it doesn't load, the strip goes away and the demo is as before.
 import { useEffect, useRef, useState } from 'react';
 
-const SRC = 'https://www.tradingview-widget.com/w/en/tv-ticker-tape.js';
+const SRC = 'https://widgets.tradingview-widget.com/w/en/tv-ticker-tape.js';
 const TAG = 'tv-ticker-tape';
 const SYMBOLS = 'FOREXCOM:SPXUSD,FOREXCOM:NSXUSD,NASDAQ:NVDA,NASDAQ:AAPL,NASDAQ:MSFT,NASDAQ:TSLA,CMCMARKETS:GOLD,BITSTAMP:BTCUSD,BITSTAMP:ETHUSD,FX:EURUSD';
 const WAIT = 10_000;
