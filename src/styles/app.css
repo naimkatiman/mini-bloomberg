@@ -48,6 +48,8 @@ kbd, code { font: 500 var(--t1)/1.5 var(--mono); padding: 0 5px; border: 1px sol
 .col { display: flex; flex-direction: column; gap: 1px; min-width: 0; min-height: 0; }
 .under { flex: none; height: 264px; display: grid; grid-template-columns: minmax(0, 1fr) 272px; gap: 1px; }
 .app:has(.intro) .under { height: 236px; }
+/* In a short window the map keeps a readable size, and the chart under it is a scroll away. */
+@media (min-width: 901px) { .center { overflow-y: auto; scrollbar-width: thin; } .center > .stage { flex: 1 0 auto; min-height: 400px; } }
 .panel { background: var(--panel); min-width: 0; min-height: 0; display: flex; flex-direction: column; }
 .panel.flash { outline: 1px solid var(--amber); outline-offset: -1px; }
 .panel-head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; padding: 0 8px 0 12px; border-bottom: 1px solid var(--line); }
@@ -76,7 +78,7 @@ select { padding-right: 6px; cursor: pointer; width: 156px; }
 .seg button:hover { color: var(--text); background: var(--raised); }
 .seg button.on { color: #0a0b0d; background: var(--amber); font-weight: 700; }
 .tag { display: inline-block; font: 500 var(--t1)/16px var(--sans); padding: 0 4px; border: 1px solid var(--line-2); border-radius: 2px; color: var(--muted); vertical-align: 1px; white-space: nowrap; }
-.tag.demo { color: var(--amber); border: 1px dashed #8a6420; }
+.tag.demo { color: #0a0b0d; background: var(--amber); border-color: var(--amber); font-weight: 700; }
 .tag.saved { color: #0a0b0d; background: #c9ced6; border-color: #c9ced6; }
 .tag.daily { color: var(--text); border-color: var(--muted); }
 .tag.live-tag { color: var(--up); border-color: var(--up); }
@@ -103,8 +105,9 @@ select { padding-right: 6px; cursor: pointer; width: 156px; }
 .mstate.open i, .live.on i, .src i.ok, .sclock i.ok { background: var(--up); border-color: var(--up); }
 .live { display: flex; align-items: center; gap: 7px; height: 28px; padding: 0 9px; border: 1px solid var(--line-2); border-radius: 2px; font-size: var(--t1); font-weight: 600; letter-spacing: 0.02em; white-space: nowrap; flex: none; }
 .live.on { color: var(--up); }
-.live.demo { color: var(--amber); border: 1px dashed #8a6420; }
-.live.demo i, .src i.demo { border-color: var(--amber); }
+.live.demo { color: #0a0b0d; background: var(--amber); border-color: var(--amber); font-weight: 700; }
+.live.demo i { border-color: #0a0b0d; }
+.src i.demo { border-color: var(--amber); }
 .live.partial i { border-color: var(--up); }
 .live.saved { color: #0a0b0d; background: #c9ced6; border-color: #c9ced6; }
 .live.saved i { border-color: #0a0b0d; }
@@ -180,7 +183,10 @@ button.lead:hover > span:first-child, button.fact:hover b { color: var(--amber);
 .delta { color: var(--muted); font-size: var(--t1); }
 .breadth-fact { display: none; }
 .status { margin-left: auto; min-width: 0; white-space: normal; text-align: right; line-height: 1.35; font-size: var(--t2); color: var(--text); }
-.status.demo { color: var(--amber); font-weight: 600; }
+/* Made-up numbers: warning stripes at both ends, so it doesn't read as one more selected tab. */
+.demo-band { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0 12px; min-height: 32px; margin: 0 12px 6px; padding: 3px 44px; color: #0a0b0d; font-size: var(--t2); font-weight: 600; line-height: 1.35;
+  background: linear-gradient(var(--amber) 0 0) center / calc(100% - 72px) 100% no-repeat, repeating-linear-gradient(-45deg, var(--amber) 0 9px, #0a0b0d 9px 18px); }
+.demo-band b { font: 800 16px/1.35 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; }
 .stage-body { flex: 1; min-height: 0; display: flex; }
 .stage-view { flex: 1; min-width: 0; position: relative; margin: 0 12px; }
 [data-view='curve'] .stage-view, [data-view='globe'] .stage-view { margin: 0; }
@@ -612,6 +618,7 @@ button.event:hover { background: var(--raised); }
   .cmd-foot span:nth-child(2), .cmd-foot span:first-child { display: none; }
 }
 @media (max-width: 380px) {
+  .live.demo i { display: none; } /* room for the search button */
   [data-view='map'] .stage-view.stage-view { min-height: 440px; }
   .stage-tools .icon-btn.reset { min-width: 44px; justify-content: center; }
   .icon-btn.reset span { display: none; }

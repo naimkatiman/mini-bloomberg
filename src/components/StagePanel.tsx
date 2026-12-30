@@ -77,6 +77,11 @@ function StageHead() {
   );
 }
 
+/** Right on top of a picture drawn from made-up numbers. The browser demo shows real prices close by, so this has to be seen first. */
+function DemoBand({ what = 'Demo prices' }: { what?: string }) {
+  return <p className="demo-band"><b>{what}</b><span>Made up, not real</span></p>;
+}
+
 function MapSummary() {
   const quotes = useStore((s) => s.quotes);
   const setSymbol = useStore((s) => s.setSymbol);
@@ -88,13 +93,16 @@ function MapSummary() {
   // The same rule as the shared picture: never "live" or "close" over old or demo prices.
   const src = priceLabel(u.stocks.map((s) => quotes[s.s]), isOpen(m), lastCloseLabel(m));
   return (
+    <>
     <div className="summary">
       {idx && <button className="lead" onClick={() => setSymbol(m.s)} title={`Chart ${m.n}`}><span>{m.n}</span><b className="num">{px(idx.price)}</b><Pill v={idx.pct} size="lg" /><PriceTag q={idx} /></button>}
       <span className="fact breadth-fact"><b className="num">{adv} up · {dec} down</b></span>
       <span className="fact wide-only"><small>Best sector</small><b>{best.sec.name}</b><Pill v={best.p} /></span>
       <span className="fact wide-only worst"><small>Worst sector</small><b>{worst.sec.name}</b><Pill v={worst.p} /></span>
-      <span className={`status ${src.demo ? 'demo' : ''}`}>{onScreen(src.text)}</span>
+      {!src.demo && <span className="status">{onScreen(src.text)}</span>}
     </div>
+    {src.demo && <DemoBand />}
+    </>
   );
 }
 
@@ -151,13 +159,16 @@ function CurveSummary() {
   const delta = (v: number | null) => <span className="num delta">{bp(v, true)} in 1M</span>;
   const day = new Date(c.yields.dates[c.yields.dates.length - 1]).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   return (
+    <>
     <div className="summary">
       <span className="lead"><span>US 10-year</span><b className="num">{c.y10 != null ? `${c.y10.toFixed(2)}%` : '—'}</b>{delta(c.d10)}</span>
       <span className="fact" title="10-year minus 2-year yield. Below zero, the curve is inverted."><small>2s10s</small><b className="num">{bp(c.s2)}</b>{delta(c.d2)}</span>
       <span className="fact wide-only" title="10-year minus 3-month yield"><small>3m10y</small><b className="num">{bp(c.s3)}</b>{delta(c.d3)}</span>
       <span className={`fact wide-only ${c.s2 != null && c.s2 < 0 ? '' : 'worst'}`}>{c.s2 != null && c.s2 < 0 ? 'Curve inverted' : 'Curve upward sloping'}</span>
-      <span className={`status ${src?.live ? '' : 'demo'}`}>{src?.live ? `US Treasury, ${day}${src.stale ? ' · saved copy' : ''}` : 'demo curve'}</span>
+      {src?.live && <span className="status">{`US Treasury, ${day}${src.stale ? ' · saved copy' : ''}`}</span>}
     </div>
+    {!src?.live && <DemoBand what="Demo rates" />}
+    </>
   );
 }
 
@@ -181,12 +192,15 @@ export function WorldSummary() {
   const src = worldLabel(MARKETS.map((m) => quotes[m.s]));
   const end = (label: string, m?: (typeof MARKETS)[number], extra = '') => m && <button className={`fact wide-only ${extra}`} onClick={() => setSymbol(m.s)} title={`Chart ${m.n}`}><small>{label}</small><b>{m.n}</b><Pill v={quotes[m.s].pct} /><PriceTag q={quotes[m.s]} /></button>;
   return (
+    <>
     <div className="summary">
       <span className="lead"><span>Open now</span><b className="num">{openNow.length ? `${openNow.length} of ${MARKETS.length}` : [0, 6].includes(new Date().getDay()) ? 'Weekend · all closed' : 'All closed'}</b></span>
       {nxt && <span className="fact"><small>Next open</small><b>{nxt.m.n}</b><span className="num">in {countdown(nxt.t.getTime())}</span></span>}
       {end('Strongest', rank[0])}{end('Weakest', rank[rank.length - 1], src.text.includes(' · ') ? 'worst' : '') /* makes room for a longer line about the prices */}
-      <span className={`status ${src.demo ? 'demo' : ''}`}>{src.text}</span>
+      {!src.demo && <span className="status">{src.text}</span>}
     </div>
+    {src.demo && <DemoBand />}
+    </>
   );
 }
 

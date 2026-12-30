@@ -104,11 +104,14 @@ const live = (s, more) => ({ ...quote(s, 100), live: true, t: Date.now(), ...mor
 test('the world view says how many of its prices are demo or old', async () => {
   const { MARKETS } = await vite.ssrLoadModule('/src/data/universe.ts');
   assert.equal(MARKETS.length, 20);
-  const status = async (f) => (await draw('/src/components/StagePanel.tsx', 'WorldSummary', { quotes: Object.fromEntries(MARKETS.map((m, i) => [m.s, f(m.s, i)])), sources: { quotes: { live: true } } })).match(/class="status[^"]*">([^<]*)</)[1];
+  const html = (f) => draw('/src/components/StagePanel.tsx', 'WorldSummary', { quotes: Object.fromEntries(MARKETS.map((m, i) => [m.s, f(m.s, i)])), sources: { quotes: { live: true } } });
+  const status = async (f) => { const h = await html(f); assert.doesNotMatch(h, /demo-band/); return h.match(/class="status">([^<]*)</)[1]; };
   assert.equal(await status((s) => live(s)), 'Last moves, delayed');
   assert.equal(await status((s, i) => (i < 11 ? live(s) : quote(s, 100))), 'Last moves, delayed · 9 on demo prices');
   assert.equal(await status((s, i) => (i ? live(s) : live(s, { saved: true, t: Date.now() - 3_600_000 }))), 'Last moves, delayed · 1 older price');
-  assert.equal(await status((s, i) => (i < 9 ? live(s) : quote(s, 100))), 'Demo data, not real prices');
+  const mostlyDemo = await html((s, i) => (i < 9 ? live(s) : quote(s, 100)));
+  assert.match(mostlyDemo, /class="demo-band"><b>Demo prices<\/b><span>Made up, not real</);
+  assert.doesNotMatch(mostlyDemo, /class="status/, 'the band stands alone, with no line calling them moves or live');
 });
 
 test('the quote card says Low and High only when it has the prices of the day', async () => {
