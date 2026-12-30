@@ -292,11 +292,11 @@ async function events({ symbol = '', days = '', check = '' }) {
     remember(symbol, items, test);
   } catch { /* keep what was saved before */ }
   // Older big days: ask Google News for that one day, once a day at most. Only headlines naming the company, from that day, are kept.
-  const want = days.split(',').filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !headlinesFor(symbol)[d]?.length).slice(0, 5);
+  const want = days.split(',').filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && !headlinesFor(symbol, test)[d]?.length).slice(0, 5);
   const first = String(name || symbol).split(/[ .,()]/)[0];
   for (const d of want) {
     try {
-      const items = await cached(`gn:${symbol}:${d}`, 86400_000, () => gLimit(async () => googleNews(symbol.endsWith('.KL') ? first : `${first} stock`, d, symbol.endsWith('.KL'))));
+      const items = await cached(`gn:${symbol}:${d}`, 86400_000, () => gLimit(async () => googleNews(symbol.endsWith('.KL') ? first : `${symbol} stock`, d, symbol.endsWith('.KL'))));
       remember(symbol, items.filter((x) => dayOf(x.t, symbol) === d), test);
     } catch { /* optional */ }
   }
@@ -325,7 +325,7 @@ async function events({ symbol = '', days = '', check = '' }) {
       }
     } catch { /* optional */ }
   }
-  return { src: 'headlines saved on this computer', data: { days: headlinesFor(symbol), marks, cur: lastGood.get(symbol)?.q?.cur } };
+  return { src: 'headlines saved on this computer', data: { days: headlinesFor(symbol, test), marks, cur: lastGood.get(symbol)?.q?.cur } };
 }
 const gLimit = limiter(1);
 /** Google News search for one day. Titles end in " - Publisher": that becomes the source. */

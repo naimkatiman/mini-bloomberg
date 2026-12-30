@@ -51,3 +51,12 @@ test('a headline with an intraday figure is flagged, one matching the close is n
   assert.equal(otherFigure('Amazon Stocks Fall 3.2% as capex rises', -3.1), false);
   assert.equal(otherFigure('Nvidia stock drops amid AI jitters', -7.8), false);
 });
+
+test('a shared first word does not pull in another company', () => {
+  const amd = nameTest('AMD', 'Advanced Micro Devices, Inc.');
+  assert.equal(amd.test('Does Advanced Energy (AEIS) Have the Potential to Rally'), false);
+  assert.equal(amd.test('Advanced Micro Devices jumps on AI chip deal'), true);
+  assert.equal(amd.test('AMD stock soars'), true);
+  assert.equal(nameTest('HD', 'The Home Depot, Inc.').test('Home Depot beats estimates'), true);
+  assert.equal(nameTest('5183.KL', 'Petronas Chemicals Group Berhad').test('Petronas Gas raises tariff'), false);
+});

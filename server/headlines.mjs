@@ -12,13 +12,19 @@ const TZ = (s) => (s.endsWith('.KL') ? 'Asia/Kuala_Lumpur' : s.endsWith('-USD') 
 export const dayOf = (t, sym) => new Date(t).toLocaleDateString('en-CA', { timeZone: TZ(sym) });
 
 /** Words that show a headline is about this company: the ticker or board name, and the first word of its name. */
+const SHARED = /^(advanced|texas|home|applied|intuitive|morgan|union|philip|phillips|public|press|hong|thermo|wells|american|general|lam|simon|southern|constellation|petronas|genting|sunway|ytl|eli|bank|united|international|global|first)$/i;
+const SKIP = new RegExp(`${SHARED.source.slice(0, -2)}|the|group|corp)$`, 'i');
 export function nameTest(sym, name = '', label = '') {
   const words = new Set();
   const bare = sym.replace(/\.KL$|-USD$/, '');
   if (!/^\d+$/.test(bare) && bare.length >= 2) words.add(bare);
   if (label && label.length >= 2) words.add(label);
-  const first = String(name).split(/[ .,()]/)[0];
-  if (first.length >= 4 && !/^(the|bank|group|corp|first|united|american|international|global)$/i.test(first)) words.add(first);
+  const parts = String(name).split(/[ ,()]+/).filter((w) => w && !/^(inc|corp|corporation|co|ltd|plc|bhd|berhad|company)\.?$/i.test(w));
+  if (/^the$/i.test(parts[0] ?? '')) parts.shift();
+  const first = (parts[0] ?? '').replace(/\.$/, '');
+  if (first.length >= 4 && !SKIP.test(first)) words.add(first);
+  // A first word that other companies share ("Advanced" Micro Devices, "Texas" Instruments, "Petronas" Gas) needs the second word too.
+  else if (SHARED.test(first) && parts[1] && parts[1].length >= 3) words.add(`${first} ${parts[1].replace(/\.$/, '')}`);
   if (!words.size) return null;
   const esc = [...words].map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
   return new RegExp(`\\b(${esc.join('|')})\\b`, 'i');
@@ -49,7 +55,14 @@ export function remember(sym, items, test) {
   return added;
 }
 
-export const headlinesFor = (sym) => store[sym] || {};
+/** Saved headlines per day; with a test, only those that still name the company (older copies kept some that didn't). */
+export function headlinesFor(sym, test) {
+  const days = store[sym] || {};
+  if (!test) return days;
+  const out = {};
+  for (const [d, list] of Object.entries(days)) { const keep = list.filter((x) => test.test(x.title)); if (keep.length) out[d] = keep; }
+  return out;
+}
 
 function save() {
   dirty = true;
