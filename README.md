@@ -27,6 +27,20 @@ No accounts, no keys, no database. If a data source is down or blocked, the term
 
 `npm start` serves an optimised build · `docker build -t mb . && docker run -p 127.0.0.1:5173:5173 -e TRUST_NETWORK=1 mb` (without `TRUST_NETWORK`, a Docker copy serves market data but keeps watchlist sync and phone setup off, since it can't tell your browser from another device) · `npm run build:demo` makes a static demo for GitHub Pages.
 
+## For AI agents
+
+One command answers from public data and exits, with no browser and no server. Nothing is made up: if a source doesn't answer, it exits 2 and says why.
+
+```bash
+npx -y github:naimkatiman/mini-bloomberg ask calendar --country MY --days 7 --json   # economic data due in Malaysia (DOSM, Bank Negara) or the US (BLS, BEA)
+npx -y github:naimkatiman/mini-bloomberg ask curve --json                            # US Treasury curve: 2s10s and 3m10y in bp, inverted or not, change over a month
+```
+
+- **Inputs:** `--country US|MY|all` (default all), `--days 1-60` (default 7), `--json` for machines.
+- **Answer:** `summary` (one sentence), the data, `source`, `as_of`, `stale`, `synthetic: false`, and `warnings` for anything missing.
+- **Exit codes:** 0 answered, 1 bad input (the message names the closest valid command or flag), 2 the source didn't answer.
+- **Not for:** live share prices, trade ideas or placing orders. The first run builds the app once, so it takes about 30 seconds.
+
 ## What you get
 
 <sub>Shown on the built-in demo data, not real prices. A [workflow](.github/workflows/shots.yml) retakes these screenshots on live data every Friday.</sub>
