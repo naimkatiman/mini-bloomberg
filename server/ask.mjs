@@ -1,5 +1,5 @@
 // `mini-bloomberg ask ...`: one answer, printed, then exit. For people at a terminal and for AI agents.
-// Public data only: US Treasury yields and official release calendars (BLS, BEA, DOSM, Bank Negara).
+// Public data only: US Treasury yields and official release calendars (BLS, BEA, DOSM, the Fed, Bank Negara).
 // It never makes up numbers: if every source fails it says so and exits 2, with no demo data.
 import { sources } from './sources.mjs';
 
@@ -69,8 +69,10 @@ export async function askCalendar({ country = 'all', days = 7 } = {}, src = sour
     .filter((e) => e.t >= now - 3600_000 && e.t <= until && (country === 'all' || e.country === country))
     .map((e) => ({ when_utc: new Date(e.t).toISOString(), when_local: fmtLocal(e.t, TZ[e.country] ?? 'UTC'), country: e.country, title: e.title, impact: e.impact === 3 ? 'high' : 'medium', source: e.src }));
   const warnings = [];
-  const myAsked = country !== 'US';
-  if (myAsked && !/DOSM/.test(r.src)) warnings.push("DOSM's calendar didn't answer, so Malaysian releases other than Bank Negara's may be missing.");
+  const myAsked = country !== 'US', usAsked = country !== 'MY', missing = r.missing ?? [];
+  if (myAsked && (missing.includes('dosm.gov.my') || !/DOSM/.test(r.src))) warnings.push("DOSM's calendar didn't answer, so Malaysian releases other than Bank Negara's may be missing.");
+  const usGone = missing.filter((m) => m === 'bls.gov' || m === 'bea.gov');
+  if (usAsked && usGone.length) warnings.push(`${usGone.join(' and ')} didn't answer, so US releases from ${usGone.length > 1 ? 'them' : 'it'} may be missing; Fed rate decisions are built in.`);
   if (myAsked) warnings.push('Bank Negara has one 2027 rate decision built in (21 Jan); its other 2027 dates are not included yet.');
   const where = country === 'all' ? 'the US and Malaysia' : country === 'US' ? 'the US' : 'Malaysia';
   const high = events.filter((e) => e.impact === 'high');

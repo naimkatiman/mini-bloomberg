@@ -43,9 +43,12 @@ test('calendar: only the asked country and window, with sources and the Bank Neg
   assert.match(all.summary, /Nonfarm payrolls/);
 });
 
-test('calendar warns when DOSM did not answer', async () => {
-  const a = JSON.parse((await runAsk(['calendar', '--json'], cal({ src: 'BLS + BEA release calendars' }), NOW)).out);
+test('calendar warns when a calendar did not answer', async () => {
+  const a = JSON.parse((await runAsk(['calendar', '--json'], cal({ src: 'BLS + BEA release calendars', missing: ['dosm.gov.my'] }), NOW)).out);
   assert.ok(a.warnings.some((w) => /DOSM/.test(w)));
+  const b = JSON.parse((await runAsk(['calendar', '--country', 'US', '--json'], cal({ src: 'DOSM release calendars', missing: ['bls.gov', 'bea.gov'] }), NOW)).out);
+  assert.ok(b.warnings.some((w) => /bls\.gov and bea\.gov didn't answer/.test(w)));
+  assert.ok(!b.warnings.some((w) => /Bank Negara/.test(w)));
 });
 
 test('curve: spreads in bp, inversion, change over about a month', async () => {
