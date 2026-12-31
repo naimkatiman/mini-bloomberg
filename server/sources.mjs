@@ -365,6 +365,11 @@ function parseIcs(text, src, country = 'US') {
 }
 // Bank Negara rate decisions (3pm Malaysia time). Only dates BNM has named; add the rest when it publishes the 2027 schedule.
 const BNM_MPC = [['2027-01-21', 'BNM rate decision (OPR)']].map(([d, title]) => ({ id: `bnm:${d}`, t: Date.parse(`${d}T07:00:00Z`), title, country: 'MY', impact: 3, src: 'bnm.gov.my' }));
+// BLS's main 2027 releases, 8:30am New York time, from its published schedule. Used only when its calendar feed doesn't answer.
+const BLS_2027 = [
+  ...['2027-01-08', '2027-02-05', '2027-03-05', '2027-04-02', '2027-05-07', '2027-06-04', '2027-07-02', '2027-08-06', '2027-09-03', '2027-10-08', '2027-11-05', '2027-12-03'].map((d) => [d, 'Nonfarm payrolls (Employment Situation)', 3]),
+  ['2027-01-13', 'CPI (Dec)', 3], ['2027-01-14', 'PPI (Dec)', 2],
+].map(([d, title, impact]) => ({ id: `bls-built-in:${d}:${title}`, t: newYorkToUtc(Date.parse(`${d}T08:30:00Z`)), title, country: 'US', impact, src: 'bls.gov (built-in schedule)' }));
 // FOMC rate decisions, 2pm New York time, from the Fed's published 2027 calendar. Not in the BLS or BEA feeds.
 const FOMC = ['2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-10-27', '2027-11-17']
   .map((d) => ({ id: `fomc:${d}`, t: newYorkToUtc(Date.parse(`${d}T14:00:00Z`)), title: 'FOMC rate decision', country: 'US', impact: 3, src: 'federalreserve.gov' }));
@@ -377,6 +382,8 @@ async function calendar() {
   const data = settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])).filter((e) => e.t > now - 3600_000 && e.t < horizon && e.impact >= 2);
   if (!data.length) throw new Error('calendar feeds unreachable');
   for (const e of [...BNM_MPC, ...FOMC]) if (e.t > now && e.t < horizon) data.push(e);
+  // BLS often turns away cloud servers. Then its main 2027 dates, from its published schedule, stand in, marked as built in.
+  if (settled[0].status !== 'fulfilled') for (const e of BLS_2027) if (e.t > now && e.t < horizon) data.push(e);
   data.sort((a, b) => a.t - b.t);
   // Name only the calendars that answered, so a missing one shows instead of hiding behind the label.
   const answered = feeds.map(([, s], i) => settled[i].status === 'fulfilled' && s.replace('.gov', '').replace('.my', '').toUpperCase()).filter(Boolean);
