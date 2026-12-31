@@ -365,6 +365,9 @@ function parseIcs(text, src, country = 'US') {
 }
 // Bank Negara rate decisions (3pm Malaysia time). Only dates BNM has named; add the rest when it publishes the 2027 schedule.
 const BNM_MPC = [['2027-01-21', 'BNM rate decision (OPR)']].map(([d, title]) => ({ id: `bnm:${d}`, t: Date.parse(`${d}T07:00:00Z`), title, country: 'MY', impact: 3, src: 'bnm.gov.my' }));
+// FOMC rate decisions, 2pm New York time, from the Fed's published 2027 calendar. Not in the BLS or BEA feeds.
+const FOMC = ['2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-10-27', '2027-11-17']
+  .map((d) => ({ id: `fomc:${d}`, t: newYorkToUtc(Date.parse(`${d}T14:00:00Z`)), title: 'FOMC rate decision', country: 'US', impact: 3, src: 'federalreserve.gov' }));
 
 async function calendar() {
   const now = Date.now(), horizon = now + 75 * 86400_000;
@@ -373,9 +376,12 @@ async function calendar() {
   const settled = await Promise.allSettled(feeds.map(([u, s, c]) => cached(`ics:${u}`, 6 * 3600_000, async () => parseIcs(await get(u, { headers: { accept: 'text/calendar' } }), s, c))));
   const data = settled.flatMap((r) => (r.status === 'fulfilled' ? r.value : [])).filter((e) => e.t > now - 3600_000 && e.t < horizon && e.impact >= 2);
   if (!data.length) throw new Error('calendar feeds unreachable');
-  for (const e of BNM_MPC) if (e.t > now && e.t < horizon) data.push(e);
+  for (const e of [...BNM_MPC, ...FOMC]) if (e.t > now && e.t < horizon) data.push(e);
   data.sort((a, b) => a.t - b.t);
-  return { src: `BLS + BEA${settled[2].status === 'fulfilled' ? ' + DOSM' : ''} release calendars`, data };
+  // Name only the calendars that answered, so a missing one shows instead of hiding behind the label.
+  const answered = feeds.map(([, s], i) => settled[i].status === 'fulfilled' && s.replace('.gov', '').replace('.my', '').toUpperCase()).filter(Boolean);
+  const missing = feeds.map(([, s], i) => settled[i].status !== 'fulfilled' && s).filter(Boolean);
+  return { src: `${answered.join(' + ')} release calendars`, missing, data };
 }
 
 // ---------- US Treasury par yield curve ----------
