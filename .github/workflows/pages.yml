@@ -1,5 +1,7 @@
-# Publishes the zero-backend demo build (demo data only) to GitHub Pages on every push to main.
-name: Demo on GitHub Pages
+# Builds the zero-backend demo on every push to main, so a broken demo build shows here.
+# The public demo is served from naimkatiman.github.io/trading/mini-bloomberg/demo/, so this repo's own
+# Pages deploy runs only when started by hand (and needs Settings > Pages > Source: GitHub Actions).
+name: Demo build
 on:
   push: { branches: [main] }
   workflow_dispatch:
@@ -18,8 +20,7 @@ jobs:
         with: { path: dist }
   deploy:
     needs: build
-    # Pages needs a public repo (or a paid plan) and Pages turned on: Settings > Pages > Source: GitHub Actions.
-    if: ${{ !github.event.repository.private }}
+    if: ${{ github.event_name == 'workflow_dispatch' && !github.event.repository.private }}
     runs-on: ubuntu-latest
     environment: { name: github-pages, url: '${{ steps.d.outputs.page_url }}' }
     steps:
