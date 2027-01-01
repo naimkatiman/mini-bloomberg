@@ -2,6 +2,7 @@
 // Run it anywhere with internet: `npm run live-check`. CI runs it daily so a broken source shows up fast.
 import fs from 'node:fs';
 import { sources, _internal } from '../server/sources.mjs';
+import { runAsk } from '../server/ask.mjs';
 import { cnbcQuotes, cnbcSymbol } from '../server/cnbc.mjs';
 import { bigDays, rankHeadlines } from '../src/lib/bigdays.ts';
 import { isBait } from '../src/lib/why.ts';
@@ -57,6 +58,11 @@ const checks = [
   ['News wire', () => sources.news({ symbols: 'AAPL' }), (r) => r.data.length >= 5, (r) => `${r.data.length} headlines from ${[...new Set(r.data.map((x) => x.src))].length} feeds, ${r.data.filter((x) => x.region === 'MY').length} Malaysian`],
   ['Macro calendar', () => sources.calendar(), (r) => r.data.length >= 1 && r.data.some((e) => e.country === 'US' && e.src !== 'federalreserve.gov'), (r) => `${r.missing?.length ? `MISSING ${r.missing.join(', ')} · ` : ''}${r.data.length} events (${r.data.filter((e) => e.country === 'MY').length} Malaysian; next MY: ${r.data.filter((e) => e.country === 'MY' && e.src !== 'bnm.gov.my').slice(0, 2).map((e) => `${e.title} ${new Date(e.t).toISOString().slice(0, 16)}Z`).join(' | ') || 'none'})`],
   ['Yield curve', () => sources.yields(), (r) => r.data.dates.length >= 20, (r) => `${r.data.dates.length} days, latest ${r.data.dates.at(-1)}`],
+  // The agent command, run as an agent would: real answers, no demo numbers, exit 0.
+  ['Agent command: ask', async () => {
+    const [c, y] = await Promise.all([runAsk(['calendar', '--days', '14', '--json']), runAsk(['curve', '--json'])]);
+    return { src: 'mini-bloomberg ask', c, y, cal: c.code === 0 ? JSON.parse(c.out) : null, cur: y.code === 0 ? JSON.parse(y.out) : null };
+  }, (r) => r.c.code === 0 && r.y.code === 0 && r.cal.synthetic === false && r.cur.synthetic === false && typeof r.cur.spreads_bp['2s10s'] === 'number', (r) => `calendar exit ${r.c.code}: ${r.cal?.summary ?? r.c.out} || curve exit ${r.y.code}: ${r.cur?.summary ?? r.y.out}`],
 ];
 
 const rows = [];
